@@ -195,9 +195,11 @@ final class ScreenBlanker {
     /// still on, a press on a dark display's overlay has nothing else to catch it. Once the
     /// monitor is armed (or a global session runs) it owns wake input, grace period included, and
     /// the press is left to it. The same grace period as the other wakes applies, so the click
-    /// that blanked the display cannot immediately wake it again.
+    /// that blanked the display cannot immediately wake it again. An Escape-only setting (direct
+    /// edition) ignores the press, as it did before overlays reported clicks.
     func overlayWasPressed(_ displayID: CGDirectDisplayID) {
-        guard !state.isGlobal,
+        guard !wakesOnlyOnEscape,
+              !state.isGlobal,
               !state.recoveryArmed,
               state.perDisplayCovered.contains(displayID),
               clock.now - (state.perDisplayBlankedAt[displayID] ?? activationTime) >= gracePeriod
@@ -329,7 +331,7 @@ final class ScreenBlanker {
               !state.perDisplayCovered.contains(displayID),
               displays.activeDisplayIDs.contains(displayID),
               displays.hasScreen(for: displayID),
-              windows.showWindow(for: displayID, showsEscapeHint: wakesOnlyOnEscape)
+              windows.showWindow(for: displayID, showsEscapeHint: false)
         else {
             return
         }
@@ -338,14 +340,7 @@ final class ScreenBlanker {
         state.perDisplayCovered.insert(displayID)
         state.perDisplayBlankedAt[displayID] = clock.now
 
-        guard Self.shouldEnablePerDisplayRecovery(
-            blankedDisplayIDs: state.perDisplayCovered,
-            activeDisplayIDs: displays.activeDisplayIDs
-        ) else {
-            return
-        }
-
-        startPerDisplayRecovery()
+        updatePerDisplayRecovery(for: displays.activeDisplayIDs)
     }
 
     func unblankDisplay(_ displayID: CGDirectDisplayID) {
@@ -355,6 +350,7 @@ final class ScreenBlanker {
         restore(displayID)
         windows.removeWindow(for: displayID)
         state.perDisplayCovered.remove(displayID)
+        updatePerDisplayWakeHints()
     }
 
     func isDisplayBlanked(_ displayID: CGDirectDisplayID) -> Bool {
@@ -414,22 +410,34 @@ final class ScreenBlanker {
             windows.removeWindow(for: displayID)
         }
         state.perDisplayCovered.subtract(disconnectedDisplayIDs)
+        updatePerDisplayRecovery(for: Array(activeDisplayIDs))
+    }
 
-        guard !state.perDisplayCovered.isEmpty else {
-            stopPerDisplayRecovery()
-            return
-        }
-
-        let shouldRecover = Self.shouldEnablePerDisplayRecovery(
+    private func updatePerDisplayRecovery(for activeDisplayIDs: [CGDirectDisplayID]) {
+        if Self.shouldEnablePerDisplayRecovery(
             blankedDisplayIDs: state.perDisplayCovered,
-            activeDisplayIDs: Array(activeDisplayIDs)
-        )
-        if shouldRecover {
-            guard !state.recoveryArmed else { return }
-            startPerDisplayRecovery()
+            activeDisplayIDs: activeDisplayIDs
+        ) {
+            if !state.recoveryArmed {
+                startPerDisplayRecovery()
+            }
         } else {
             stopPerDisplayRecovery()
         }
+        updatePerDisplayWakeHints()
+    }
+
+    private func updatePerDisplayWakeHints() {
+        #if !APPSTORE
+            let hint: BlankingOverlayWakeHint? = switch (state.recoveryArmed, wakesOnlyOnEscape) {
+            case (true, true): .escape
+            case (false, false): .click
+            default: nil
+            }
+            for displayID in state.perDisplayCovered.sorted() {
+                windows.setWakeHint(hint, for: displayID)
+            }
+        #endif
     }
 
     /// Puts windows up for the active displays not yet covered, returning the new covered set.
@@ -450,6 +458,23 @@ final class ScreenBlanker {
             return nil
         }
         return alreadyCovered.union(readyDisplayIDs)
+    }
+
+    /// How a display dimmed from the menu can be woken, mirroring the sessions' behavior: a click
+    /// reaches it only in partial coverage without Escape only (`overlayWasPressed`), and the
+    /// keyboard monitor, which honors Escape only, runs only once every display is covered.
+    enum DimWakeInstruction: Equatable {
+        /// Click the display now; any key once every display is black.
+        case clickOrAnyKey
+        /// Escape only with other displays still on: restore it from the menu; Esc once all are black.
+        case restoreFromMenuThenEscape
+        /// Escape only and this display is the last one on: Esc.
+        case escape
+    }
+
+    static func dimWakeInstruction(wakesOnlyOnEscape: Bool, completesCoverage: Bool) -> DimWakeInstruction {
+        guard wakesOnlyOnEscape else { return .clickOrAnyKey }
+        return completesCoverage ? .escape : .restoreFromMenuThenEscape
     }
 
     static func shouldEnablePerDisplayRecovery(

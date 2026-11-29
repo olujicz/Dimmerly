@@ -119,8 +119,8 @@
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly は、スケジュールと自動色温度のために日の出と日の入りの時刻を計算する目的で位置情報を使用します。"
+            "state" : "needs_review",
+            "value" : "Dimmerlyは、スケジュールと自動色温度に必要な日の出・日の入りの時刻を計算するために、位置情報を使用します。"
           }
         },
         "ko" : {
@@ -137,20 +137,20 @@
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Dimmerly usa sua localização para calcular os horários de nascer e pôr do sol para agendas e temperatura de cor automática."
+            "state" : "needs_review",
+            "value" : "O Dimmerly usa sua localização para calcular os horários de nascer e pôr do sol para os agendamentos e a temperatura de cor automática."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dimmerly koristi vašu lokaciju za izračunavanje vremena izlaska i zalaska sunca za rasporede i automatsku temperaturu boje."
+            "value" : "Dimmerly koristi tvoju lokaciju za izračunavanje vremena izlaska i zalaska sunca za rasporede i automatsku temperaturu boje."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dimmerly 使用您的位置来计算日出和日落时间，用于计划任务和自动色温。"
+            "value" : "Dimmerly 使用位置信息来计算日出和日落时间，用于计划任务和自动色温。"
           }
         }
       }
@@ -190,8 +190,8 @@
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly は、スケジュールと自動色温度のために日の出と日の入りの時刻を計算する目的で位置情報を使用します。"
+            "state" : "needs_review",
+            "value" : "Dimmerlyは、スケジュールと自動色温度に必要な日の出・日の入りの時刻を計算するために、位置情報を使用します。"
           }
         },
         "ko" : {
@@ -208,20 +208,20 @@
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Dimmerly usa sua localização para calcular os horários de nascer e pôr do sol para agendas e temperatura de cor automática."
+            "state" : "needs_review",
+            "value" : "O Dimmerly usa sua localização para calcular os horários de nascer e pôr do sol para os agendamentos e a temperatura de cor automática."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dimmerly koristi vašu lokaciju za izračunavanje vremena izlaska i zalaska sunca za rasporede i automatsku temperaturu boje."
+            "value" : "Dimmerly koristi tvoju lokaciju za izračunavanje vremena izlaska i zalaska sunca za rasporede i automatsku temperaturu boje."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dimmerly 使用您的位置来计算日出和日落时间，用于计划任务和自动色温。"
+            "value" : "Dimmerly 使用位置信息来计算日出和日落时间，用于计划任务和自动色温。"
           }
         }
       }

@@ -370,6 +370,8 @@ struct DisplayBrightnessRow: View {
 
     let display: ExternalDisplay
     let isBlanked: Bool
+    /// True when dimming this display would leave every connected display black.
+    let dimmingCompletesCoverage: Bool
     let isAutoColorTemp: Bool
     let onChange: (Double) -> Void
     let onWarmthChange: (Double) -> Void
@@ -410,6 +412,7 @@ struct DisplayBrightnessRow: View {
     init(
         display: ExternalDisplay,
         isBlanked: Bool,
+        dimmingCompletesCoverage: Bool = false,
         isAutoColorTemp: Bool = false,
         onChange: @escaping (Double) -> Void,
         onWarmthChange: @escaping (Double) -> Void,
@@ -418,6 +421,7 @@ struct DisplayBrightnessRow: View {
     ) {
         self.display = display
         self.isBlanked = isBlanked
+        self.dimmingCompletesCoverage = dimmingCompletesCoverage
         self.isAutoColorTemp = isAutoColorTemp
         self.onChange = onChange
         self.onWarmthChange = onWarmthChange
@@ -439,20 +443,26 @@ struct DisplayBrightnessRow: View {
         #endif
     }
 
-    /// How to wake the display the dim button turns black. In the App Store edition, wake input
-    /// only reaches Dimmerly while it is active: a press on this display's black screen wakes it
-    /// (the one way back while another display is still on), and a key works once every display
-    /// is black.
+    /// Follows `ScreenBlanker.dimWakeInstruction`: a click wakes a partially dimmed display unless
+    /// Escape only applies, and the keyboard wake only runs once every display is black.
     private var dimHint: Text {
-        #if APPSTORE
-            Text("Turns the display black. Click it to wake it, or press any key once every display is black.")
-        #else
-            if settings.wakesOnlyOnEscape {
-                Text("Turns the display black. Press Esc to wake it.")
-            } else {
-                Text("Turns the display black. Press any key to wake it.")
+        #if !APPSTORE
+            switch ScreenBlanker.dimWakeInstruction(
+                wakesOnlyOnEscape: settings.wakesOnlyOnEscape,
+                completesCoverage: dimmingCompletesCoverage
+            ) {
+            case .restoreFromMenuThenEscape:
+                return Text("""
+                Turns the display black. While another display is on, restore it from the menu. \
+                Press Esc once every display is black.
+                """)
+            case .escape:
+                return Text("Turns the display black. Press Esc to wake it.")
+            case .clickOrAnyKey:
+                break
             }
         #endif
+        return Text("Turns the display black. Click it to wake it, or press any key once every display is black.")
     }
 
     var body: some View {
