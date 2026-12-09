@@ -357,7 +357,7 @@ final class AppServices {
     private func performLaunchSetup() {
         #if !APPSTORE
             DisplayStandbyCoordinator.shared.startObserving()
-            if DisplayStandbyCoordinator.shared.blocksSleep {
+            if DisplayStandbyCoordinator.shared.needsLaunchRecovery {
                 Task {
                     await DisplayStandbyCoordinator.shared.recoverPending()
                     finishLaunchSetup()

@@ -124,6 +124,39 @@ import Testing
             #expect(coordinator.qualifications.count == 1)
         }
 
+        @Test(arguments: ["hold", "entry", "unlock", "abort", "new ID"])
+        func targetDropoutRevokesOnlyTheDroppedMonitor(reason: String) async {
+            let fixture = StandbyFixture()
+            let other = StandbyTarget(
+                route: StandbyRoute(path: "other", vendor: 1, product: 2, serial: 4, address: 0x37),
+                id: 2, proxy: 3, x: 100, y: 0
+            )
+            fixture.otherTarget = other
+            fixture.samplesBeforeInput = .max
+            if reason == "entry" {
+                fixture.afterStandby = { $0.targetActive = false }
+            }
+            let coordinator = fixture.coordinator
+            fixture.afterSleep = { fixture in
+                if fixture.elapsed >= .milliseconds(1350), fixture.standbyAt != nil {
+                    fixture.targetActive = false
+                    if reason == "unlock" { fixture.locked = false }
+                    if reason == "abort" { coordinator.interrupt() }
+                    if reason == "new ID" {
+                        fixture.reenumeratedTarget = StandbyTarget(
+                            route: fixture.target.route, id: 3, proxy: fixture.target.proxy, x: 0, y: 0
+                        )
+                    }
+                }
+            }
+            await coordinator.perform(enabled: true)
+            fixture.afterSleep = { _ in }
+            #expect(fixture.events.suffix(4) == ["wake", "clear", "release", "disarm"])
+            let expected = reason == "hold" || reason == "entry"
+                ? Set([other.route]) : Set([fixture.target.route, other.route])
+            #expect(Set(coordinator.qualifications.map(\.route)) == expected)
+        }
+
         @Test func pendingWakeRetriesAfterForegroundBudget() async throws {
             let fixture = StandbyFixture()
             fixture.wakeResult = { $0.elapsed >= .seconds(17) ? .verified : .unverified }
@@ -138,14 +171,14 @@ import Testing
             await coordinator.prepareToQuit()
         }
 
-        @Test func eachNewInputBypassesTheBackgroundBackoff() async throws {
+        @Test func frequentInputRetriesWakeWithAtLeastTwoSecondsBetweenAttempts() async {
             let fixture = StandbyFixture()
             fixture.wakeResult = { $0.retryInputs >= 2 ? .verified : .unverified }
             let coordinator = fixture.coordinator
             await coordinator.perform(enabled: true)
             let start = fixture.elapsed
             let foregroundAttempts = fixture.wakeTimes.count
-            // Produce another click after each attempted wake. Both must beat the two-second timer.
+            // Produce another click shortly after each attempted wake.
             fixture.afterSleep = { fixture in
                 if fixture.elapsed >= start + .milliseconds(300), fixture.retryInputs < 2,
                    fixture.wakeTimes.count >= foregroundAttempts + fixture.retryInputs
@@ -156,7 +189,11 @@ import Testing
             await fixture.waitUntil { coordinator.pending.isEmpty }
             #expect(coordinator.pending.isEmpty)
             #expect(fixture.wakeTimes.count == foregroundAttempts + 2)
-            #expect(try #require(fixture.wakeTimes.last) < start + .seconds(2))
+            let wakeTimes = fixture.wakeTimes.suffix(3)
+            for (previous, next) in zip(wakeTimes, wakeTimes.dropFirst()) {
+                #expect(next - previous >= .seconds(2))
+                #expect(next - previous < .milliseconds(2200))
+            }
             await coordinator.prepareToQuit()
         }
 
@@ -172,14 +209,37 @@ import Testing
             #expect(fixture.holds.last?.routes.isEmpty == true)
         }
 
-        @Test func earlierBootRecordIsForgottenAfterOneWakeAttempt() async {
+        @Test(arguments: [false, true])
+        func recoveryRetainsRecordsWhileDisplaysSleep(earlierBoot: Bool) async {
+            let fixture = StandbyFixture(pending: true)
+            fixture.recordBoot = earlierBoot ? "earlier" : "current"
+            fixture.bootSession = "current"
+            fixture.afterSleep = { fixture in
+                fixture.canAgeRecovery = fixture.elapsed < .seconds(3) || fixture.elapsed >= .seconds(18)
+            }
+            fixture.wakeResult = { fixture in
+                if fixture.elapsed >= .seconds(24) { return .verified }
+                return earlierBoot ? .unverified : .absent
+            }
+            let coordinator = fixture.coordinator
+            await coordinator.recoverPending()
+            #expect(coordinator.pending.count == 1)
+            await fixture.waitUntil { coordinator.pending.isEmpty }
+            #expect(fixture.wakeTimes.last.map { $0 >= .seconds(24) } == true)
+            #expect(coordinator.pending.isEmpty)
+            await coordinator.prepareToQuit()
+        }
+
+        @Test(arguments: [false, true])
+        func earlierBootRecordRetriesUntilWakeOrBudgetExpiry(recovers: Bool) async {
             let fixture = StandbyFixture(pending: true)
             fixture.recordBoot = "earlier"
             fixture.bootSession = "current"
-            fixture.wakeResult = { _ in .unverified }
+            fixture.wakeResult = { recovers && $0.elapsed >= .seconds(3) ? .verified : .unverified }
             let coordinator = fixture.coordinator
             await coordinator.recoverPending()
-            #expect(fixture.events == ["wake", "clear"])
+            #expect(fixture.wakeTimes.last == .seconds(recovers ? 3 : 15))
+            #expect(fixture.events.last == "clear")
             #expect(!coordinator.blocksSleep)
         }
 
@@ -268,8 +328,12 @@ import Testing
             fixture.journalReadable = StandbyJournal.loadForApp(from: url) != nil
             let coordinator = fixture.coordinator
             #expect(!coordinator.blocksSleep)
+            #expect(coordinator.needsLaunchRecovery)
+            await coordinator.recoverPending()
+            #expect(!coordinator.needsLaunchRecovery)
+            await coordinator.recoverPending()
             await coordinator.perform(enabled: true)
-            #expect(fixture.events == ["native"])
+            #expect(fixture.events == ["quarantine probe", "native"])
             #expect(fixture.holds.last?.routes.isEmpty == true)
             #expect(!FileManager.default.fileExists(atPath: url.path()))
             let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
@@ -280,6 +344,16 @@ import Testing
         }
 
         #if arch(arm64)
+            @Test(arguments: [nil, UInt16(1), 2, 3, 4, 5] as [UInt16?])
+            func quarantineProbeReadsOnceAndWakesOnlyStandby(mode: UInt16?) {
+                var events: [String] = []
+                DDCController.wakeQuarantinedMonitor(
+                    read: { events.append("read"); return mode },
+                    wake: { events.append("wake") }
+                )
+                #expect(events == (mode == 2 || mode == 4 ? ["read", "wake"] : ["read"]))
+            }
+
             @Test func alternateReadRegisterIsTriedBeforeFinalRetries() {
                 #expect(DDCController.standbyReadRegisters(legacy: false) == [0x51, 0x51, 0, 0x51, 0x51])
                 #expect(DDCController.standbyReadRegisters(legacy: true) == [0, 0, 0])
@@ -407,6 +481,10 @@ import Testing
         var locked = true
         var inputReadable = true
         var targetsAvailable = true
+        var targetActive = true
+        var otherTarget: StandbyTarget?
+        var reenumeratedTarget: StandbyTarget?
+        var canAgeRecovery = true
         var journalReadable = true
         var holds: [StandbyDDCHold] = []
         var standbyAt: Duration?
@@ -419,6 +497,7 @@ import Testing
         var elapsed: Duration = .zero
         var sleepMultiplier = 1
         var afterSleep: (StandbyFixture) -> Void = { _ in }
+        var afterStandby: (StandbyFixture) -> Void = { _ in }
         var wakeResult: (StandbyFixture) -> StandbyWakeResult = { _ in .verified }
 
         init(
@@ -438,13 +517,20 @@ import Testing
         }
 
         var coordinator: DisplayStandbyCoordinator {
-            DisplayStandbyCoordinator(
+            let setup = Set(([target] + [otherTarget].compactMap(\.self)).map(\.route))
+            let qualifications = Set(setup.map { StandbyQualification(route: $0, setup: setup) })
+            return DisplayStandbyCoordinator(
                 operations: .init(
-                    targets: { self.targetsAvailable ? [self.target] : nil },
+                    targets: {
+                        guard self.targetsAvailable else { return nil }
+                        let first = self.targetActive ? self.target : self.reenumeratedTarget
+                        return [first, self.otherTarget].compactMap(\.self)
+                    },
                     read: { _ in self.events.append("read"); return 1 },
                     standby: { _, _, _, _ in
                         self.events.append("off")
                         self.standbyAt = self.elapsed
+                        self.afterStandby(self)
                         return .readback(self.reply)
                     },
                     wake: { _ in
@@ -452,6 +538,9 @@ import Testing
                         self.wakeTimes.append(self.elapsed)
                         return self.wakeResult(self)
                     },
+                    targetIsActive: { $0 != self.target || self.targetActive },
+                    canAgeRecovery: { self.canAgeRecovery },
+                    recoverQuarantinedJournal: { self.events.append("quarantine probe") },
                     assertDisplaySleep: {
                         self.events.append("assert")
                         return { self.events.append("release") }
@@ -490,7 +579,7 @@ import Testing
                 pending: journalReadable
                     ? (pending ? [StandbyRecord(session: UUID(), route: target.route, bootSession: recordBoot)] : [])
                     : nil,
-                qualifications: qualified ? [StandbyQualification(route: target.route, setup: [target.route])] : [],
+                qualifications: qualified ? qualifications : [],
                 saveQualifications: { _ in }
             )
         }

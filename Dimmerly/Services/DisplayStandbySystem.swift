@@ -28,6 +28,13 @@
                 && session?["kCGSSessionOnConsoleKey"] as? Bool == true
         }
 
+        @MainActor
+        static func canAgeRecovery() -> Bool {
+            guard !ScreenSleepState.shared.isAsleep, StandbyJournal.consoleSessionID != nil else { return false }
+            var count: UInt32 = 0
+            return CGGetActiveDisplayList(0, nil, &count) == .success && count > 0
+        }
+
         static func input() -> [Double]? {
             let eventTypes: [CGEventType] = [.keyDown, .flagsChanged, .leftMouseDown, .rightMouseDown, .otherMouseDown]
             let uptime = ProcessInfo.processInfo.systemUptime
@@ -144,6 +151,7 @@
         static let shared = live()
 
         func startObserving() {
+            _ = ScreenSleepState.shared
             let workspace = NSWorkspace.shared.notificationCenter
             for name in [
                 NSWorkspace.willSleepNotification,
@@ -152,7 +160,7 @@
                 NSWorkspace.willPowerOffNotification,
             ] {
                 workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.interrupt() }
+                    MainActor.assumeIsolated { self?.handleSleepOrSessionLoss() }
                 }
             }
             let wake = WorkspaceWakeMonitor(delay: .milliseconds(400)) { [weak self] in
@@ -211,6 +219,13 @@
                             await hardware.performStandbyIO { DDCController.standbyWake(record) }
                         #else
                             .unverified
+                        #endif
+                    },
+                    targetIsActive: { CGDisplayIsActive($0.id) != 0 },
+                    canAgeRecovery: DisplayStandbySystem.canAgeRecovery,
+                    recoverQuarantinedJournal: {
+                        #if arch(arm64)
+                            await hardware.performStandbyIO { DDCController.recoverQuarantinedStandby() }
                         #endif
                     },
                     assertDisplaySleep: DisplayStandbySystem.holdDisplaySleep,

@@ -76,6 +76,9 @@
             var read: (StandbyTarget) async -> UInt16?
             var standby: (StandbyTarget, [StandbyTarget], [Double], StandbyEntryPermission) async -> StandbySetResult
             var wake: (StandbyRecord) async -> StandbyWakeResult
+            var targetIsActive: (StandbyTarget) -> Bool
+            var canAgeRecovery: () -> Bool
+            var recoverQuarantinedJournal: () async -> Void
             var assertDisplaySleep: () -> (() -> Void)?
             var confirmLock: () async -> Bool
             var isLocked: () -> Bool
@@ -106,18 +109,21 @@
         private let operations: Operations
         private let saveQualifications: (Set<StandbyQualification>) -> Void
         private var journalAvailable: Bool
+        private var needsQuarantineProbe: Bool
         private(set) var pending: [StandbyRecord]
         private(set) var qualifications: Set<StandbyQualification>
         private(set) var isBusy = false
         private var stopRequested = false
         private var writePermission: StandbyEntryPermission?
         private var recoveryHelper: StandbyHelper?
-        private var absentSince: [StandbyRoute: ContinuousClock.Instant] = [:]
+        private var recoveryExpiryStarted: [StandbyRoute: ContinuousClock.Instant] = [:]
+        private var lastRecoveryEnded: ContinuousClock.Instant?
         @ObservationIgnored private var retryTask: Task<Void, Never>?
         var wakeMonitor: WorkspaceWakeMonitor?
         private var terminating = false
         private static let logger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "DisplayStandby")
         private static let wakeBudget = Duration.seconds(15)
+        private static let minimumRetryInterval = Duration.seconds(2)
 
         init(
             operations: Operations,
@@ -128,12 +134,14 @@
             self.operations = operations
             self.pending = pending ?? []
             journalAvailable = pending != nil
+            needsQuarantineProbe = pending == nil
             self.qualifications = qualifications
             self.saveQualifications = saveQualifications
             updateDDCHold()
         }
 
         var blocksSleep: Bool { isBusy || !pending.isEmpty }
+        var needsLaunchRecovery: Bool { needsQuarantineProbe || blocksSleep }
 
         func perform(enabled: Bool) async {
             guard !terminating, !isBusy, !Task.isCancelled else { return }
@@ -173,6 +181,11 @@
             writePermission?.cancel()
         }
 
+        func handleSleepOrSessionLoss() {
+            recoveryExpiryStarted.removeAll()
+            interrupt()
+        }
+
         func prepareToQuit() async {
             terminating = true
             retryTask?.cancel()
@@ -186,10 +199,15 @@
         }
 
         func recoverPending() async {
-            guard !isBusy, !pending.isEmpty else { return }
+            guard !isBusy, needsQuarantineProbe || !pending.isEmpty else { return }
             begin()
             defer { finish() }
-            _ = await recover()
+            if needsQuarantineProbe {
+                needsQuarantineProbe = false
+                await operations.recoverQuarantinedJournal()
+            } else {
+                _ = await recover()
+            }
         }
 
         private func begin() {
@@ -261,7 +279,7 @@
             if outcome == .verified {
                 let enrollmentDeadline = operations.now() + .seconds(8)
                 let limit = candidate == nil ? assertionDeadline : min(enrollmentDeadline, assertionDeadline)
-                outcome = await hold(topology: targets, baseline: baseline, permission: permission,
+                outcome = await hold(selected, topology: targets, baseline: baseline,
                                      enrollment: candidate != nil, until: limit)
             }
             writePermission = nil
@@ -333,16 +351,20 @@
             baseline: [Double]
         ) async -> HoldOutcome {
             guard let permission = writePermission else { return .aborted }
+            var entered: [StandbyTarget] = []
             for target in targets {
                 let record = StandbyRecord(
                     session: session, route: target.route, readLegacyShape: operations.readLegacyShape,
                     proxy: target.proxy, bootSession: operations.bootSession
                 )
-                guard canHold(permission), await operations.targets() == topology,
+                guard canHold(permission),
+                      await checkTopology(topology, entered: entered, baseline: baseline, permission: permission),
                       canHold(permission), unchangedInput(since: baseline), save(pending + [record])
                 else { return .aborted }
                 let result = await operations.standby(target, topology, baseline, permission)
-                guard await operations.targets() == topology, canHold(permission), unchangedInput(since: baseline)
+                if case .readback = result { entered.append(target) }
+                guard await checkTopology(topology, entered: entered, baseline: baseline, permission: permission),
+                      canHold(permission), unchangedInput(since: baseline)
                 else { return .aborted }
                 guard case let .readback(value) = result else { return .aborted }
                 guard let mode = value, mode == 2 || mode == 4 else { return .badReadback }
@@ -352,9 +374,10 @@
         }
 
         private func hold(
-            topology: [StandbyTarget], baseline: [Double], permission: StandbyEntryPermission,
+            _ entered: [StandbyTarget], topology: [StandbyTarget], baseline: [Double],
             enrollment: Bool, until limit: ContinuousClock.Instant
         ) async -> HoldOutcome {
+            guard let permission = writePermission else { return .aborted }
             var nextTopologyCheck = operations.now() + .seconds(1)
             while canHold(permission), let current = operations.input() {
                 if Self.newInput(since: baseline, in: current) {
@@ -366,11 +389,26 @@
                 if operations.now() >= limit { return .verified }
                 await operations.sleep(.milliseconds(150))
                 if operations.now() >= nextTopologyCheck {
-                    guard await operations.targets() == topology else { return .aborted }
+                    guard await checkTopology(
+                        topology, entered: entered, baseline: baseline, permission: permission
+                    ) else { return .aborted }
                     nextTopologyCheck = operations.now() + .seconds(1)
                 }
             }
             return .aborted
+        }
+
+        private func checkTopology(
+            _ topology: [StandbyTarget], entered: [StandbyTarget], baseline: [Double],
+            permission: StandbyEntryPermission
+        ) async -> Bool {
+            let current = await operations.targets()
+            if current == topology { return true }
+            guard !entered.isEmpty, canHold(permission), unchangedInput(since: baseline) else { return false }
+            let activeRoutes = Set(current?.map(\.route) ?? [])
+            let dropped = entered.filter { !activeRoutes.contains($0.route) && !operations.targetIsActive($0) }
+            if !dropped.isEmpty { revoke(dropped) }
+            return false
         }
 
         private func unchangedInput(since baseline: [Double]) -> Bool {
@@ -405,24 +443,15 @@
         }
 
         private func recoverOnce() async -> Bool {
+            defer { lastRecoveryEnded = operations.now() }
             var forgotRecord = false
             for record in pending {
-                let started = operations.now()
+                if !operations.canAgeRecovery() { recoveryExpiryStarted.removeAll() }
                 let result = await operations.wake(record)
-                if result == .absent {
-                    absentSince[record.route] = absentSince[record.route] ?? started
-                } else {
-                    absentSince[record.route] = nil
-                }
                 if result == .verified {
                     Self.logger.notice("Verified monitor wake with D6 readback 01")
-                } else if record.bootSession != nil, operations.bootSession != nil,
-                          record.bootSession != operations.bootSession
-                {
-                    Self.logger.notice("Forgetting pending monitor wake from an earlier boot")
-                    forgotRecord = true
-                } else if let absent = absentSince[record.route], started >= absent + Self.wakeBudget {
-                    Self.logger.notice("Forgetting pending wake for a disconnected monitor")
+                } else if recoveryExpired(record, result: result) {
+                    Self.logger.notice("Forgetting pending monitor wake after exhausting its recovery budget")
                     forgotRecord = true
                 } else {
                     continue
@@ -434,19 +463,36 @@
                     pending = remaining
                     updateDDCHold()
                 }
-                absentSince[record.route] = nil
+                recoveryExpiryStarted[record.route] = nil
             }
             return forgotRecord
+        }
+
+        private func recoveryExpired(_ record: StandbyRecord, result: StandbyWakeResult) -> Bool {
+            guard operations.canAgeRecovery() else {
+                recoveryExpiryStarted.removeAll()
+                return false
+            }
+            let earlierBoot = record.bootSession != nil && operations.bootSession != nil
+                && record.bootSession != operations.bootSession
+            guard result == .absent || earlierBoot else {
+                recoveryExpiryStarted[record.route] = nil
+                return false
+            }
+            let now = operations.now()
+            let started = recoveryExpiryStarted[record.route] ?? now
+            recoveryExpiryStarted[record.route] = started
+            return now >= started + Self.wakeBudget
         }
 
         private func startBackgroundRecovery() {
             guard retryTask == nil else { return }
             let initialInput = operations.input()
-            let firstRetry = operations.now() + .seconds(2)
+            let firstRetry = operations.now() + Self.minimumRetryInterval
             retryTask = Task { [weak self] in
                 defer { self?.retryTask = nil }
                 var baseline = initialInput
-                var delay = Duration.seconds(2)
+                var delay = Self.minimumRetryInterval
                 var nextRetry = firstRetry
                 while !Task.isCancelled, let self, !pending.isEmpty, !terminating {
                     if !isBusy {
@@ -454,12 +500,16 @@
                         let triggered = baseline.flatMap { prior in
                             input.map { Self.newInput(since: prior, in: $0) }
                         } ?? false
-                        if triggered || baseline == nil { baseline = input }
-                        if triggered || operations.now() >= nextRetry {
+                        if baseline == nil { baseline = input }
+                        let retryAllowed = lastRecoveryEnded.map {
+                            operations.now() >= $0 + Self.minimumRetryInterval
+                        } ?? true
+                        if retryAllowed, triggered || operations.now() >= nextRetry {
+                            baseline = input ?? baseline
                             begin()
                             _ = await recoverOnce()
                             finish()
-                            delay = triggered ? .seconds(2) : min(delay * 2, .seconds(30))
+                            delay = triggered ? Self.minimumRetryInterval : min(delay * 2, .seconds(30))
                             nextRetry = operations.now() + delay
                         }
                     }

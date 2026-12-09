@@ -32,10 +32,36 @@
         private static func isDeskCandidate(_ route: StandbyRoute) -> Bool {
             // The desk build admits only the two reference displays. All other models,
             // including the known hazardous power-control profiles, are excluded.
-            route.address == 0x37 && (
-                (route.vendor == 0x410C && route.product == 0xC18F)
-                    || (route.vendor == 0x4A8B && route.product == 0x2555)
-            )
+            route.address == 0x37 && isReferenceMonitor(vendor: route.vendor, product: route.product)
+        }
+
+        private static func isReferenceMonitor(vendor: UInt32, product: UInt32) -> Bool {
+            (vendor == 0x410C && product == 0xC18F) || (vendor == 0x4A8B && product == 0x2555)
+        }
+
+        static func recoverQuarantinedStandby() {
+            guard let online = standbyOnlineDisplays() else { return }
+            let endpoints = online.filter {
+                isReferenceMonitor(vendor: CGDisplayVendorNumber($0), product: CGDisplayModelNumber($0))
+            }.compactMap {
+                standbyEndpoint(for: $0, online: online, requireActive: false)
+            }.filter {
+                isDeskCandidate($0.target.route)
+            }
+            let legacy = DisplayStandbySystem.useLegacyRead
+            for matches in Dictionary(grouping: endpoints, by: { $0.target.proxy }).values {
+                guard matches.count == 1, let endpoint = matches.first else { continue }
+                wakeQuarantinedMonitor(read: {
+                    readStandbyPower(endpoint.transport, legacy: legacy, singleAttempt: true)
+                }, wake: {
+                    _ = setStandbyPower(1, on: endpoint.transport)
+                })
+            }
+        }
+
+        static func wakeQuarantinedMonitor(read: () -> UInt16?, wake: () -> Void) {
+            let mode = read()
+            if mode == 2 || mode == 4 { wake() }
         }
 
         static func standbyRead(_ target: StandbyTarget) -> UInt16? {
@@ -235,10 +261,13 @@
             return matches.count == 1 && !matches.contains(proxyID)
         }
 
-        private static func readStandbyPower(_ transport: AppleSiliconDDCTransport, legacy: Bool) -> UInt16? {
+        private static func readStandbyPower(
+            _ transport: AppleSiliconDDCTransport, legacy: Bool, singleAttempt: Bool = false
+        ) -> UInt16? {
             let clock = ContinuousClock()
             let deadline = clock.now + .milliseconds(700)
-            let registers = standbyReadRegisters(legacy: legacy)
+            let readRegisters = standbyReadRegisters(legacy: legacy)
+            let registers = readRegisters.prefix(singleAttempt ? 1 : readRegisters.count)
             for (attempt, register) in registers.enumerated() {
                 guard clock.now < deadline else { break }
                 var request = DDCPacketCodec.getRequest(for: .powerMode, includeHostAddress: false)
