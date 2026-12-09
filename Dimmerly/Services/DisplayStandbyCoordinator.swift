@@ -30,6 +30,11 @@
         let disarm: () -> Void
     }
 
+    struct StandbyDisplayPower {
+        let declareUserActivity: () -> Void
+        let release: () -> Void
+    }
+
     struct StandbyDDCHold: Equatable, Sendable {
         let routes: Set<StandbyRoute>
 
@@ -79,7 +84,7 @@
             var targetIsActive: (StandbyTarget) -> Bool
             var canAgeRecovery: () -> Bool
             var recoverQuarantinedJournal: () async -> Void
-            var assertDisplaySleep: () -> (() -> Void)?
+            var assertDisplaySleep: () -> StandbyDisplayPower?
             var confirmLock: () async -> Bool
             var isLocked: () -> Bool
             var keysReleased: () -> Bool
@@ -96,6 +101,7 @@
 
         private enum HoldOutcome {
             case verified
+            case wakeRequested
             case aborted
             case badReadback
         }
@@ -104,6 +110,15 @@
             case verified
             case forgotten
             case pending
+        }
+
+        private struct LockedSession {
+            let id: UUID
+            let selected: [StandbyTarget]
+            let topology: [StandbyTarget]
+            let enrollment: Bool
+            let assertionDeadline: ContinuousClock.Instant
+            let helper: StandbyHelper
         }
 
         private let operations: Operations
@@ -115,6 +130,8 @@
         private(set) var isBusy = false
         private var stopRequested = false
         private var writePermission: StandbyEntryPermission?
+        private var lockedDisplayPower: StandbyDisplayPower?
+        private var lockedDisplaySlept = false
         private var recoveryHelper: StandbyHelper?
         private var recoveryExpiryStarted: [StandbyRoute: ContinuousClock.Instant] = [:]
         private var lastRecoveryEnded: ContinuousClock.Instant?
@@ -124,6 +141,7 @@
         private static let logger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "DisplayStandby")
         private static let wakeBudget = Duration.seconds(15)
         private static let minimumRetryInterval = Duration.seconds(2)
+        private static let lockedIdleGrace = Duration.seconds(60)
 
         init(
             operations: Operations,
@@ -184,6 +202,20 @@
         func handleSleepOrSessionLoss() {
             recoveryExpiryStarted.removeAll()
             interrupt()
+        }
+
+        func handleDisplaysDidSleep() {
+            recoveryExpiryStarted.removeAll()
+            guard let power = lockedDisplayPower, canStayLocked else {
+                interrupt()
+                return
+            }
+            // Escape can make loginwindow request display sleep even while we hold the idle assertion.
+            Self.logger.notice("macOS put the displays to sleep during locked monitor standby")
+            lockedDisplaySlept = true
+            writePermission?.cancel()
+            // Restore the signal even if a DDC wake is already running.
+            power.declareUserActivity()
         }
 
         func prepareToQuit() async {
@@ -254,42 +286,97 @@
                 }
                 return nil
             }
-            guard let release = operations.assertDisplaySleep() else {
+            guard let power = operations.assertDisplaySleep() else {
                 await useNativeFallback(enrolling: candidate)
                 return nil
             }
             let assertionDeadline = operations.now() + .seconds(8 * 3600 - 30)
             guard await operations.confirmLock() else {
-                release()
+                power.release()
                 await useNativeFallback(enrolling: candidate)
                 return nil
             }
+            defer { power.release() }
 
-            let session = UUID()
+            let id = UUID()
             guard await waitForInvocationRelease(), let baseline = operations.input(),
-                  let helper = await operations.startHelper(session)
-            else {
-                release()
-                return nil
-            }
+                  let helper = await operations.startHelper(id)
+            else { return nil }
             recoveryHelper = helper
-            let permission = StandbyEntryPermission(helperRunning: helper.isRunning)
-            writePermission = permission
-            var outcome = await enter(selected, topology: targets, session: session, baseline: baseline)
-            if outcome == .verified {
-                let enrollmentDeadline = operations.now() + .seconds(8)
-                let limit = candidate == nil ? assertionDeadline : min(enrollmentDeadline, assertionDeadline)
-                outcome = await hold(selected, topology: targets, baseline: baseline,
-                                     enrollment: candidate != nil, until: limit)
-            }
-            writePermission = nil
-            let wake = await recover()
-            release()
-            if outcome == .badReadback || (outcome == .verified && wake == .pending) {
-                revoke(selected)
-            }
-            guard outcome == .verified, wake == .verified, !stopRequested, let candidate else { return nil }
+            lockedDisplayPower = power
+            lockedDisplaySlept = false
+            defer { lockedDisplayPower = nil }
+            let session = LockedSession(
+                id: id, selected: selected, topology: targets, enrollment: candidate != nil,
+                assertionDeadline: assertionDeadline, helper: helper
+            )
+            guard await runLocked(session, baseline: baseline, power: power), let candidate else { return nil }
             return qualification(for: candidate.route, setup: setup)
+        }
+
+        private func runLocked(
+            _ session: LockedSession, baseline: [Double], power: StandbyDisplayPower
+        ) async -> Bool {
+            var baseline = baseline
+            var hasWoken = false
+            while canStayLocked, journalAvailable, operations.now() < session.assertionDeadline {
+                writePermission = StandbyEntryPermission(helperRunning: session.helper.isRunning)
+                var outcome = await enter(
+                    session.selected, topology: session.topology, session: session.id, baseline: baseline
+                )
+                if outcome == .verified {
+                    let limit = session.enrollment
+                        ? min(operations.now() + .seconds(8), session.assertionDeadline)
+                        : session.assertionDeadline
+                    outcome = await hold(session.selected, topology: session.topology, baseline: baseline, until: limit)
+                }
+                writePermission = nil
+                let inputDuringEntry = outcome == .aborted && (hasWoken || !pending.isEmpty)
+                    && operations.input().map { Self.newInput(since: baseline, in: $0) } == true
+                let wantsWake = outcome == .wakeRequested || lockedDisplaySlept || inputDuringEntry
+                if wantsWake, !lockedDisplaySlept, canStayLocked {
+                    power.declareUserActivity()
+                }
+                lockedDisplaySlept = false
+                let wake = await recover()
+                let verifiedStandby = outcome == .verified || outcome == .wakeRequested
+                if outcome == .badReadback || (verifiedStandby && wake == .pending) {
+                    revoke(session.selected)
+                }
+                if session.enrollment {
+                    return outcome == .verified && !lockedDisplaySlept && wake == .verified && !stopRequested
+                }
+                guard wantsWake || lockedDisplaySlept, outcome != .badReadback,
+                      wake == .verified, journalAvailable, session.helper.isRunning(),
+                      let nextBaseline = await waitToReenter(until: session.assertionDeadline)
+                else { return false }
+                baseline = nextBaseline
+                hasWoken = true
+            }
+            return false
+        }
+
+        private func waitToReenter(until limit: ContinuousClock.Instant) async -> [Double]? {
+            Self.logger.notice("Holding the display signal while the console is locked")
+            var idleDeadline = operations.now() + Self.lockedIdleGrace
+            var baseline = operations.input()
+            while canStayLocked, operations.now() < limit {
+                if lockedDisplaySlept {
+                    lockedDisplaySlept = false
+                    idleDeadline = operations.now() + Self.lockedIdleGrace
+                }
+                guard let current = operations.input(), let prior = baseline else { return nil }
+                if Self.newInput(since: prior, in: current) {
+                    baseline = current
+                    idleDeadline = operations.now() + Self.lockedIdleGrace
+                }
+                if operations.now() >= idleDeadline, operations.keysReleased() {
+                    Self.logger.notice("Locked console is idle, re-entering monitor standby")
+                    return current
+                }
+                await operations.sleep(.milliseconds(150))
+            }
+            return nil
         }
 
         private func waitForInvocationRelease() async -> Bool {
@@ -375,7 +462,7 @@
 
         private func hold(
             _ entered: [StandbyTarget], topology: [StandbyTarget], baseline: [Double],
-            enrollment: Bool, until limit: ContinuousClock.Instant
+            until limit: ContinuousClock.Instant
         ) async -> HoldOutcome {
             guard let permission = writePermission else { return .aborted }
             var nextTopologyCheck = operations.now() + .seconds(1)
@@ -384,7 +471,7 @@
                     let key = Self.newInput(since: Array(baseline.prefix(2)), in: Array(current.prefix(2)))
                     let category = key ? "key" : "click"
                     Self.logger.notice("Monitor standby wake input: \(category, privacy: .public)")
-                    return enrollment ? .aborted : .verified
+                    return .wakeRequested
                 }
                 if operations.now() >= limit { return .verified }
                 await operations.sleep(.milliseconds(150))
@@ -416,7 +503,11 @@
         }
 
         private func canHold(_ permission: StandbyEntryPermission) -> Bool {
-            !stopRequested && !Task.isCancelled && permission.allowsWrite && operations.isLocked()
+            canStayLocked && permission.allowsWrite
+        }
+
+        private var canStayLocked: Bool {
+            !stopRequested && !Task.isCancelled && operations.isLocked()
         }
 
         nonisolated static func newInput(since baseline: [Double], in current: [Double]) -> Bool {

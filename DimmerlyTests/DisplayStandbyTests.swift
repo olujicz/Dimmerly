@@ -3,6 +3,7 @@
 //  DimmerlyTests
 //
 
+import CoreGraphics
 @testable import Dimmerly
 import Foundation
 import Testing
@@ -15,14 +16,106 @@ import Testing
             let fixture = StandbyFixture(reply: reply, inputIndex: inputIndex)
             await fixture.coordinator.perform(enabled: true)
             #expect(fixture.events == [
-                "read", "assert", "lock", "helper", "journal", "off", "wake", "clear", "release", "disarm",
+                "read", "assert", "lock", "helper", "journal", "off", "activity", "wake", "clear", "release", "disarm",
             ])
+        }
+
+        @Test func lockScreenDisplaySleepWakesWithoutAQuartzKeySample() async {
+            let fixture = StandbyFixture()
+            fixture.samplesBeforeInput = .max
+            let coordinator = fixture.coordinator
+            fixture.afterSleep = { fixture in
+                guard fixture.standbyAt != nil, fixture.locked else { return }
+                if fixture.wakeTimes.isEmpty {
+                    coordinator.handleDisplaysDidSleep()
+                } else {
+                    fixture.locked = false
+                }
+            }
+            await coordinator.perform(enabled: true)
+            fixture.afterSleep = { _ in }
+            #expect(fixture.events.suffix(5) == ["activity", "wake", "clear", "release", "disarm"])
+            #expect(coordinator.qualifications.count == 1)
         }
 
         @Test func lockTimeoutUsesNativeSleep() async {
             let fixture = StandbyFixture(locks: false)
             await fixture.coordinator.perform(enabled: true)
             #expect(fixture.events == ["read", "assert", "lock", "release", "native"])
+        }
+
+        @Test func lockedWakeRepeatsStandbyAndKeepsAssertionUntilUnlock() async throws {
+            let fixture = StandbyFixture()
+            var inputAt: Duration?
+            fixture.afterSleep = { fixture in
+                if fixture.wakeTimes.count == 1, inputAt == nil, fixture.elapsed >= .seconds(45) {
+                    inputAt = fixture.elapsed
+                    fixture.retryInputs += 1
+                }
+                if fixture.events.count(where: { $0 == "off" }) == 2, fixture.wakeTimes.count == 1 {
+                    fixture.retryInputs = 2
+                }
+                if fixture.wakeTimes.count == 2 {
+                    fixture.locked = false
+                }
+            }
+            let coordinator = fixture.coordinator
+            await coordinator.perform(enabled: true)
+            #expect(try #require(fixture.standbyAt) >= #require(inputAt) + .seconds(60))
+            #expect(fixture.events == [
+                "read", "assert", "lock", "helper",
+                "journal", "off", "activity", "wake", "clear",
+                "journal", "off", "activity", "wake", "clear", "release", "disarm",
+            ])
+            #expect(coordinator.pending.isEmpty)
+            #expect(!coordinator.blocksSleep)
+        }
+
+        @Test func lockScreenCancellingAgainDuringGraceRestoresDisplayActivity() async {
+            let fixture = StandbyFixture()
+            let coordinator = fixture.coordinator
+            fixture.afterSleep = { fixture in
+                if fixture.events.last == "clear" {
+                    coordinator.handleDisplaysDidSleep()
+                } else if fixture.events.last == "activity" {
+                    fixture.locked = false
+                }
+            }
+            await coordinator.perform(enabled: true)
+            fixture.afterSleep = { _ in }
+            #expect(fixture.events.suffix(6) == ["activity", "wake", "clear", "activity", "release", "disarm"])
+        }
+
+        @Test func displaySleepDuringDDCWakeRestoresSignalBeforeRecoveryCompletes() async {
+            let fixture = StandbyFixture()
+            let coordinator = fixture.coordinator
+            fixture.wakeResult = { _ in
+                coordinator.handleDisplaysDidSleep()
+                return .verified
+            }
+            await coordinator.perform(enabled: true)
+            fixture.wakeResult = { _ in .verified }
+            #expect(fixture.events.suffix(6) == ["activity", "wake", "activity", "clear", "release", "disarm"])
+        }
+
+        @Test func graceDoesNotExtendTheOriginalAssertionDeadline() async {
+            let fixture = StandbyFixture()
+            fixture.samplesBeforeInput = .max
+            let deadline = Duration.seconds(8 * 3600 - 30)
+            fixture.afterSleep = { fixture in
+                if fixture.standbyAt != nil, fixture.retryInputs == 0 {
+                    fixture.elapsed = deadline - .seconds(1)
+                    fixture.retryInputs = 1
+                }
+            }
+            let coordinator = fixture.coordinator
+            await coordinator.perform(enabled: true)
+            #expect(fixture.locked)
+            #expect(fixture.wakeTimes == [deadline - .seconds(1)])
+            #expect(fixture.elapsed >= deadline && fixture.elapsed < .seconds(8 * 3600))
+            #expect(fixture.events.count(where: { $0 == "off" }) == 1)
+            #expect(fixture.events.suffix(2) == ["release", "disarm"])
+            #expect(coordinator.pending.isEmpty)
         }
 
         @Test func unqualifiedSetupUsesNativeSleep() async {
@@ -364,6 +457,26 @@ import Testing
             #expect(!DisplayStandbyCoordinator.newInput(since: [10, 0, 8, 0, 0], in: [10.001, 0, 8.002, 0, 0]))
         }
 
+        @Test(arguments: [
+            CGEventType.keyDown, .keyUp, .flagsChanged, .leftMouseDown, .rightMouseDown, .otherMouseDown,
+        ], [CGEventSourceStateID.hidSystemState, .combinedSessionState])
+        func lockedInputPollRecognizesKeyAndClickEvents(event: CGEventType, state: CGEventSourceStateID) throws {
+            let baseline = try #require(DisplayStandbySystem.input(uptime: 100) { _, _ in 5 })
+            let current = try #require(DisplayStandbySystem.input(uptime: 101) {
+                $0 == state && $1 == event ? 0 : 6
+            })
+            #expect(DisplayStandbyCoordinator.newInput(since: baseline, in: current))
+        }
+
+        @Test(arguments: [
+            CGEventType.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged, .scrollWheel,
+        ])
+        func lockedInputPollIgnoresPointerMotion(event: CGEventType) throws {
+            let baseline = try #require(DisplayStandbySystem.input(uptime: 100) { _, _ in 5 })
+            let current = try #require(DisplayStandbySystem.input(uptime: 101) { _, type in type == event ? 0 : 6 })
+            #expect(!DisplayStandbyCoordinator.newInput(since: baseline, in: current))
+        }
+
         @Test func helperRequiresItsOwnPendingRecordAndAnActiveSession() {
             let session = UUID()
             let pending = [StandbyRecord(session: session, route: StandbyFixture().target.route)]
@@ -496,7 +609,10 @@ import Testing
         let start = ContinuousClock.now
         var elapsed: Duration = .zero
         var sleepMultiplier = 1
-        var afterSleep: (StandbyFixture) -> Void = { _ in }
+        var afterSleep: (StandbyFixture) -> Void = { fixture in
+            if fixture.events.last == "clear" { fixture.locked = false }
+        }
+
         var afterStandby: (StandbyFixture) -> Void = { _ in }
         var wakeResult: (StandbyFixture) -> StandbyWakeResult = { _ in .verified }
 
@@ -543,7 +659,10 @@ import Testing
                     recoverQuarantinedJournal: { self.events.append("quarantine probe") },
                     assertDisplaySleep: {
                         self.events.append("assert")
-                        return { self.events.append("release") }
+                        return StandbyDisplayPower(
+                            declareUserActivity: { self.events.append("activity") },
+                            release: { self.events.append("release") }
+                        )
                     },
                     confirmLock: { self.events.append("lock"); return self.locks },
                     isLocked: { self.locked },

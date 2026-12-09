@@ -35,12 +35,23 @@
             return CGGetActiveDisplayList(0, nil, &count) == .success && count > 0
         }
 
-        static func input() -> [Double]? {
-            let eventTypes: [CGEventType] = [.keyDown, .flagsChanged, .leftMouseDown, .rightMouseDown, .otherMouseDown]
-            let uptime = ProcessInfo.processInfo.systemUptime
-            let ages = eventTypes.map { CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: $0) }
-            guard ages.allSatisfy({ $0.isFinite && $0 >= 0 }) else { return nil }
-            return ages.map { uptime - $0 }
+        static func input(
+            uptime: Double = ProcessInfo.processInfo.systemUptime,
+            secondsSinceEvent: (CGEventSourceStateID, CGEventType) -> Double = CGEventSource.secondsSinceLastEventType
+        ) -> [Double]? {
+            // Read only timestamps. Pointer motion and scroll deliberately do not wake standby.
+            let groups: [[CGEventType]] = [
+                [.keyDown, .keyUp], [.flagsChanged], [.leftMouseDown], [.rightMouseDown], [.otherMouseDown],
+            ]
+            var timestamps: [Double] = []
+            for group in groups {
+                let ages = group.flatMap { event in
+                    [CGEventSourceStateID.hidSystemState, .combinedSessionState].map { secondsSinceEvent($0, event) }
+                }.filter { $0.isFinite && $0 >= 0 }
+                guard let age = ages.min() else { return nil }
+                timestamps.append(uptime - age)
+            }
+            return timestamps
         }
 
         static func keysReleased() -> Bool {
@@ -49,7 +60,7 @@
                 && (0 ..< 128).allSatisfy { !CGEventSource.keyState(.hidSystemState, key: CGKeyCode($0)) }
         }
 
-        static func holdDisplaySleep() -> (() -> Void)? {
+        static func holdDisplaySleep() -> StandbyDisplayPower? {
             var assertion = IOPMAssertionID(0)
             let result = IOPMAssertionCreateWithDescription(
                 kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
@@ -57,10 +68,24 @@
                 kIOPMAssertionTimeoutActionRelease as CFString, &assertion
             )
             guard result == kIOReturnSuccess else { return nil }
-            return {
-                IOPMAssertionRelease(assertion)
-                logger.notice("Released monitor standby display-sleep assertion")
-            }
+            var activity = IOPMAssertionID(0)
+            return StandbyDisplayPower(
+                declareUserActivity: {
+                    let status = IOPMAssertionDeclareUserActivity(
+                        "Dimmerly monitor standby wake" as CFString, kIOPMUserActiveLocal, &activity
+                    )
+                    if status == kIOReturnSuccess {
+                        logger.notice("Declared local user activity for monitor standby wake")
+                    } else {
+                        logger.error("Could not declare local user activity for monitor standby wake: \(status)")
+                    }
+                },
+                release: {
+                    if activity != 0 { IOPMAssertionRelease(activity) }
+                    IOPMAssertionRelease(assertion)
+                    logger.notice("Released monitor standby display-sleep assertion")
+                }
+            )
         }
 
         private typealias Lock = @convention(c) () -> Int32
@@ -155,13 +180,16 @@
             let workspace = NSWorkspace.shared.notificationCenter
             for name in [
                 NSWorkspace.willSleepNotification,
-                NSWorkspace.screensDidSleepNotification,
                 NSWorkspace.sessionDidResignActiveNotification,
                 NSWorkspace.willPowerOffNotification,
             ] {
                 workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                     MainActor.assumeIsolated { self?.handleSleepOrSessionLoss() }
                 }
+            }
+            let displaysDidSleep = NSWorkspace.screensDidSleepNotification
+            workspace.addObserver(forName: displaysDidSleep, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.handleDisplaysDidSleep() }
             }
             let wake = WorkspaceWakeMonitor(delay: .milliseconds(400)) { [weak self] in
                 Task { await self?.recoverPending() }
@@ -232,7 +260,7 @@
                     confirmLock: DisplayStandbySystem.confirmLock,
                     isLocked: DisplayStandbySystem.isLocked,
                     keysReleased: DisplayStandbySystem.keysReleased,
-                    input: DisplayStandbySystem.input,
+                    input: { DisplayStandbySystem.input() },
                     startHelper: StandbyHelper.start,
                     persist: { try StandbyJournal.write($0) },
                     holdDDC: { hardware.setStandbyDDCHold($0) },
