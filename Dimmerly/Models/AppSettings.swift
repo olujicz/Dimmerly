@@ -205,6 +205,11 @@ class AppSettings {
     }
 
     #if !APPSTORE
+        /// Lets a qualified setup use monitor standby for Sleep & lock.
+        var monitorStandbyEnabled: Bool {
+            didSet { defaults.set(monitorStandbyEnabled, forKey: "dimmerlyMonitorStandbyEnabled") }
+        }
+
         /// Whether DDC/CI hardware display control is enabled.
         /// When disabled, all displays use software-only gamma control.
         var ddcEnabled: Bool {
@@ -323,6 +328,7 @@ class AppSettings {
         )
 
         #if !APPSTORE
+            monitorStandbyEnabled = d.object(forKey: "dimmerlyMonitorStandbyEnabled") as? Bool ?? true
             ddcEnabled = d.object(forKey: "dimmerlyDDCEnabled") != nil
                 ? d.bool(forKey: "dimmerlyDDCEnabled") : true
             experimentalNativeBrightnessEnabled = d.bool(forKey: Self.experimentalNativeBrightnessEnabledKey)

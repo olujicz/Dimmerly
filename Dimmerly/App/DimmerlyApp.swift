@@ -141,6 +141,9 @@ struct DimmerlyApp: App {
                 ControlCenterStatePublisher.live.publishAutoWarmthState(settings.autoColorTempEnabled)
             }
             .onChange(of: settings.preventScreenLock) { _, _ in
+                #if !APPSTORE
+                    if settings.preventScreenLock { DisplayStandbyCoordinator.shared.interrupt() }
+                #endif
                 ControlCenterStatePublisher.live.publishDisplayOffMode(DisplayAction.offMode(settings: settings))
             }
             .onChange(of: screenBlanker.isBlankingAnyDisplay) { _, isBlanking in
@@ -352,6 +355,20 @@ final class AppServices {
     }
 
     private func performLaunchSetup() {
+        #if !APPSTORE
+            DisplayStandbyCoordinator.shared.startObserving()
+            if DisplayStandbyCoordinator.shared.blocksSleep {
+                Task {
+                    await DisplayStandbyCoordinator.shared.recoverPending()
+                    finishLaunchSetup()
+                }
+                return
+            }
+        #endif
+        finishLaunchSetup()
+    }
+
+    private func finishLaunchSetup() {
         RatingPrompt.appLaunched()
         // Load saved shortcut before starting monitoring
         shortcutManager.updateShortcut(settings.keyboardShortcut)
@@ -389,6 +406,9 @@ final class AppServices {
     /// a one-time `syncManagerStateFromSettings()` at launch.
     private func configureIdleTimer() {
         idleTimerManager.onIdleThresholdReached = { [settings] in
+            #if !APPSTORE
+                guard !DisplayStandbyCoordinator.shared.blocksSleep else { return }
+            #endif
             DisplayAction.performSleep(settings: settings)
         }
     }
@@ -535,6 +555,19 @@ final class DimmerlyAppDelegate: NSObject, NSApplicationDelegate {
         #endif
         services.configure()
     }
+
+    #if !APPSTORE
+        func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+            guard !isHostingUnitTests, services.isConfigured, DisplayStandbyCoordinator.shared.blocksSleep else {
+                return .terminateNow
+            }
+            Task {
+                await DisplayStandbyCoordinator.shared.prepareToQuit()
+                sender.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
+    #endif
 
     func application(_: NSApplication, open urls: [URL]) {
         guard urls.contains(where: DimmerlyURL.opensPanel) else { return }

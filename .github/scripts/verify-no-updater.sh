@@ -38,6 +38,10 @@ if [[ -e "$bundle/Contents/MacOS/DimmerlyHiDPIHelper" ]]; then
     fail "bundle contains the HiDPI helper Contents/MacOS/DimmerlyHiDPIHelper"
 fi
 
+if [[ -e "$bundle/Contents/MacOS/DimmerlyStandbyHelper" ]]; then
+    fail "bundle contains the direct-edition standby helper"
+fi
+
 # The bundle must name a main executable that exists; otherwise there's nothing to check.
 main_executable="$(plutil -extract CFBundleExecutable raw -o - "$bundle/Contents/Info.plist" 2>/dev/null || true)"
 if [[ -z "$main_executable" ]]; then

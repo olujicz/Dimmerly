@@ -83,6 +83,10 @@ struct DisplaySettingsTab: View {
                         help: Text("Open macOS Lock Screen settings")
                     )
                     .font(.caption)
+
+                    if DisplayStandbySystem.deskTesting {
+                        DisplayStandbySettings()
+                    }
                 } else {
                     Text("Dims screens without putting displays to sleep. Your session stays unlocked.")
                         .font(.caption)
@@ -236,6 +240,7 @@ struct DisplaySettingsTab: View {
                     .onChange(of: settings.ddcEnabled) { _, isEnabled in
                         Task {
                             guard settings.ddcEnabled == isEnabled else { return }
+                            if !isEnabled { DisplayStandbyCoordinator.shared.interrupt() }
                             await applyDDCEnabledChange(
                                 isEnabled,
                                 settings: settings,

@@ -39,7 +39,7 @@ enum DisplayAction {
     /// Decision tree:
     /// 1. If App Store build → always use ScreenBlanker (sandbox restriction)
     /// 2. If "Prevent Screen Lock" enabled → use ScreenBlanker (user preference)
-    /// 3. Otherwise → use pmset displaysleepnow (real display sleep)
+    /// 3. Otherwise → try qualified monitor standby, with native display sleep as the fallback
     ///
     /// User preferences applied to ScreenBlanker:
     /// - `ignoreMouseMovement`: Whether to ignore mouse movement (only wake on click/key)
@@ -61,12 +61,10 @@ enum DisplayAction {
                 // User wants blanking to avoid triggering screen lock
                 return blankWithSettings(settings)
             } else {
-                // Use real display sleep via pmset
                 Task {
-                    let result = await DisplayController.sleepDisplays()
-                    if case let .failure(error) = result {
-                        AlertPresenter.showError(error)
-                    }
+                    await DisplayStandbyCoordinator.shared.perform(
+                        enabled: settings.monitorStandbyEnabled && settings.ddcEnabled
+                    )
                 }
                 return true
             }
