@@ -53,28 +53,48 @@
         static func standbyOff(
             _ target: StandbyTarget, topology: [StandbyTarget], baseline: [Double],
             permission: StandbyEntryPermission
-        ) -> UInt16? {
-            guard standbyTargets() == topology, let endpoint = standbyEndpoint(matching: target) else { return nil }
-            let canWrite = {
-                permission.allowsWrite && DisplayStandbySystem.isLocked() && DisplayStandbySystem.input().map {
+        ) -> StandbySetResult {
+            guard standbyTargets() == topology, let endpoint = standbyEndpoint(matching: target)
+            else { return .aborted }
+            var attempted = false
+            let sent = setStandbyPower(4, on: endpoint.transport) {
+                guard permission.allowsWrite, DisplayStandbySystem.isLocked(), DisplayStandbySystem.input().map({
                     !DisplayStandbyCoordinator.newInput(since: baseline, in: $0)
-                } == true
+                }) == true else { return false }
+                attempted = true
+                return true
             }
-            guard setStandbyPower(4, on: endpoint.transport, permitted: canWrite) else { return nil }
-            return readStandbyPower(endpoint.transport, legacy: DisplayStandbySystem.useLegacyRead)
+            guard attempted else { return .aborted }
+            guard sent else { return .readback(nil) }
+            return .readback(readStandbyPower(endpoint.transport, legacy: DisplayStandbySystem.useLegacyRead))
         }
 
-        static func standbyWake(_ record: StandbyRecord) -> Bool {
-            let ids = standbyOnlineDisplays() ?? []
+        static func standbyWake(_ record: StandbyRecord) -> StandbyWakeResult {
+            let online = standbyOnlineDisplays()
+            let ids = online ?? []
             let route = record.route
-            guard isDeskCandidate(route) else { return false }
+            guard isDeskCandidate(route) else { return .absent }
             let matches = ids.compactMap { standbyEndpoint(for: $0, online: ids, requireActive: false) }
                 .filter { $0.target.route == route }
-            guard matches.count <= 1,
-                  let transport = matches.first?.transport ?? standbyWakeTransportWithoutDisplayID(record)
-            else { return false }
-            if readStandbyPower(transport, legacy: record.readLegacyShape) == 1 { return true }
-            return setStandbyPower(1, on: transport) && readStandbyPower(transport, legacy: record.readLegacyShape) == 1
+            guard matches.count <= 1 else { return .unverified }
+            guard let transport = matches.first?.transport ?? standbyWakeTransportWithoutDisplayID(record) else {
+                guard online != nil, !ids.contains(where: { standbyDisplayCouldMatch($0, route: route) })
+                else { return .unverified }
+                return .absent
+            }
+            if readStandbyPower(transport, legacy: record.readLegacyShape) == 1 { return .verified }
+            if setStandbyPower(1, on: transport), readStandbyPower(transport, legacy: record.readLegacyShape) == 1 {
+                return .verified
+            }
+            return .unverified
+        }
+
+        private static func standbyDisplayCouldMatch(_ id: UInt32, route: StandbyRoute) -> Bool {
+            guard route.matches(vendor: CGDisplayVendorNumber(id), product: CGDisplayModelNumber(id),
+                                serial: CGDisplaySerialNumber(id)) else { return false }
+            let properties = standbyDisplayProperties?(id)?.takeRetainedValue() as? [String: Any]
+            // Missing route metadata is inconclusive, even when we can't open the wake transport.
+            return (properties?["IODisplayLocation"] as? String).map { $0 == route.path } ?? true
         }
 
         private static func standbyWakeTransportWithoutDisplayID(
@@ -108,7 +128,8 @@
 
         private static func standbyOnlineDisplays() -> [UInt32]? {
             var count: UInt32 = 0
-            guard CGGetOnlineDisplayList(0, nil, &count) == .success, (1 ... 32).contains(count) else { return nil }
+            guard CGGetOnlineDisplayList(0, nil, &count) == .success, count <= 32 else { return nil }
+            if count == 0 { return [] }
             var ids = [UInt32](repeating: 0, count: Int(count))
             guard CGGetOnlineDisplayList(count, &ids, &count) == .success, count == ids.count else { return nil }
             return ids.sorted()
@@ -216,8 +237,9 @@
 
         private static func readStandbyPower(_ transport: AppleSiliconDDCTransport, legacy: Bool) -> UInt16? {
             let clock = ContinuousClock()
-            let deadline = clock.now + .milliseconds(550)
-            for attempt in 0 ..< (legacy ? 3 : 5) {
+            let deadline = clock.now + .milliseconds(700)
+            let registers = standbyReadRegisters(legacy: legacy)
+            for (attempt, register) in registers.enumerated() {
                 guard clock.now < deadline else { break }
                 var request = DDCPacketCodec.getRequest(for: .powerMode, includeHostAddress: false)
                 var sent = false
@@ -229,19 +251,24 @@
                 }
                 if sent {
                     busSleep(50)
-                    let register: UInt32 = legacy || attempt == 4 ? 0 : 0x51
                     var bytes = [UInt8](repeating: 0, count: legacy ? 11 : 12)
                     if IOAVServiceReadI2C(
                            transport.service, transport.chipAddress, register, &bytes, UInt32(bytes.count)
                        ) == KERN_SUCCESS,
                        let reply = DDCPacketCodec.parseGetReply(bytes, expectedVCP: .powerMode)
                     {
+                        standbyLog.info("Verified D6 Get at register \(register), attempt \(attempt + 1)")
                         return reply.currentValue
                     }
                 }
-                if attempt < (legacy ? 2 : 4) { busSleep(50) }
+                if attempt < registers.count - 1 { busSleep(50) }
             }
             return nil
+        }
+
+        static func standbyReadRegisters(legacy: Bool) -> [UInt32] {
+            // Try the alternate register early enough that slow I/O can't starve it.
+            legacy ? [0, 0, 0] : [0x51, 0x51, 0, 0x51, 0x51]
         }
 
         private static func setStandbyPower(

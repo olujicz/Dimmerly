@@ -36,6 +36,12 @@
             return ages.map { uptime - $0 }
         }
 
+        static func keysReleased() -> Bool {
+            let modifiers: CGEventFlags = [.maskShift, .maskControl, .maskAlternate, .maskCommand, .maskSecondaryFn]
+            return CGEventSource.flagsState(.hidSystemState).isDisjoint(with: modifiers)
+                && (0 ..< 128).allSatisfy { !CGEventSource.keyState(.hidSystemState, key: CGKeyCode($0)) }
+        }
+
         static func holdDisplaySleep() -> (() -> Void)? {
             var assertion = IOPMAssertionID(0)
             let result = IOPMAssertionCreateWithDescription(
@@ -115,15 +121,21 @@
         }
 
         private static func postLockChord() -> Bool {
-            guard AXIsProcessTrusted(), let source = CGEventSource(stateID: .privateState),
-                  let down = CGEvent(keyboardEventSource: source, virtualKey: 12, keyDown: true),
-                  let up = CGEvent(keyboardEventSource: source, virtualKey: 12, keyDown: false)
-            else { return false }
-            down.flags = [.maskControl, .maskCommand]
-            up.flags = down.flags
-            down.post(tap: .cghidEventTap)
-            up.post(tap: .cghidEventTap)
-            return true
+            #if DEBUG
+                // This desk-only chord uses the ANSI Q position. On other mappings,
+                // missing lock confirmation falls back to native display sleep.
+                guard deskTesting, AXIsProcessTrusted(), let source = CGEventSource(stateID: .privateState),
+                      let down = CGEvent(keyboardEventSource: source, virtualKey: 12, keyDown: true),
+                      let up = CGEvent(keyboardEventSource: source, virtualKey: 12, keyDown: false)
+                else { return false }
+                down.flags = [.maskControl, .maskCommand]
+                up.flags = down.flags
+                down.post(tap: .cghidEventTap)
+                up.post(tap: .cghidEventTap)
+                return true
+            #else
+                return false
+            #endif
         }
     }
 
@@ -191,19 +203,20 @@
                                 )
                             }
                         #else
-                            nil
+                            .aborted
                         #endif
                     },
                     wake: { record in
                         #if arch(arm64)
                             await hardware.performStandbyIO { DDCController.standbyWake(record) }
                         #else
-                            false
+                            .unverified
                         #endif
                     },
                     assertDisplaySleep: DisplayStandbySystem.holdDisplaySleep,
                     confirmLock: DisplayStandbySystem.confirmLock,
                     isLocked: DisplayStandbySystem.isLocked,
+                    keysReleased: DisplayStandbySystem.keysReleased,
                     input: DisplayStandbySystem.input,
                     startHelper: StandbyHelper.start,
                     persist: { try StandbyJournal.write($0) },
@@ -229,7 +242,7 @@
             #if DEBUG
                 if ScreenshotStage.isActive { return [] }
             #endif
-            return StandbyJournal.read()
+            return StandbyJournal.loadForApp()
         }
     }
 #endif

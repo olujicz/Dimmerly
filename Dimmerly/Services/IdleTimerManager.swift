@@ -35,6 +35,7 @@ class IdleTimerManager {
 
     /// Callback invoked once when the idle threshold is reached
     var onIdleThresholdReached: (() -> Void)?
+    var mayFireIdleAction: () -> Bool = { true }
 
     /// Polls idle time every 10 seconds.
     private let pollingTimer = PollingTimer()
@@ -150,7 +151,7 @@ class IdleTimerManager {
         // A video or presentation keeps the display awake on purpose; do not blank over it.
         // The flag stays clear, so blanking still happens once the assertion is released
         // if the user is still idle.
-        guard !displaySleepPreventedProvider() else { return }
+        guard !displaySleepPreventedProvider(), mayFireIdleAction() else { return }
         hasFiredForCurrentIdle = true
         onIdleThresholdReached?()
     }

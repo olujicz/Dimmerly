@@ -405,10 +405,10 @@ final class AppServices {
     /// on `settings.idleTimerEnabled` / `.idleTimerMinutes` in the app's scene body, plus
     /// a one-time `syncManagerStateFromSettings()` at launch.
     private func configureIdleTimer() {
+        #if !APPSTORE
+            idleTimerManager.mayFireIdleAction = { !DisplayStandbyCoordinator.shared.blocksSleep }
+        #endif
         idleTimerManager.onIdleThresholdReached = { [settings] in
-            #if !APPSTORE
-                guard !DisplayStandbyCoordinator.shared.blocksSleep else { return }
-            #endif
             DisplayAction.performSleep(settings: settings)
         }
     }

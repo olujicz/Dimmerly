@@ -185,14 +185,14 @@
         /// Serial queue for DDC I/O operations (prevents interleaved transactions).
         private let ddcQueue = DispatchQueue(label: "com.dimmerly.ddc", qos: .userInitiated)
 
-        private let standbyDDCHold = Mutex(StandbyDDCHold.targets([]))
+        private let standbyDDCHold = Mutex(StandbyDDCHold(routes: []))
 
         func setStandbyDDCHold(_ hold: StandbyDDCHold) {
             let previous = standbyDDCHold.withLock { value in
                 defer { value = hold }
                 return value
             }
-            if previous != .targets([]), previous != hold { probeAllDisplays(force: false) }
+            if !previous.routes.isEmpty, previous != hold { probeAllDisplays(force: false) }
         }
 
         private nonisolated func isStandbyIOPaused(for displayID: CGDirectDisplayID) -> Bool {

@@ -6,6 +6,7 @@
 #if !APPSTORE
     import CoreGraphics
     import Foundation
+    import OSLog
     import Security
 
     struct StandbyRoute: Codable, Hashable, Sendable {
@@ -35,6 +36,7 @@
     }
 
     enum StandbyJournal {
+        private static let logger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "DisplayStandby")
         private struct Contents: Codable {
             let revision: Int
             let records: [StandbyRecord]
@@ -71,6 +73,19 @@
             } catch {
                 return nil
             }
+        }
+
+        static func loadForApp(from url: URL = url) -> [StandbyRecord]? {
+            if let records = read(from: url) { return records }
+            let quarantine = url.deletingLastPathComponent()
+                .appending(path: "pending-wake-invalid-\(UUID().uuidString).json")
+            do {
+                try FileManager.default.moveItem(at: url, to: quarantine)
+                logger.error("Quarantined unreadable monitor wake journal; using native display sleep")
+            } catch {
+                logger.error("Using native display sleep after monitor wake journal quarantine failed: \(error)")
+            }
+            return nil
         }
 
         static func write(_ records: [StandbyRecord], to url: URL = url) throws {

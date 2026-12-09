@@ -19,6 +19,13 @@
 
         let workspace = NSWorkspace.shared
         let notifications = workspace.notificationCenter
+        #if DEBUG
+            let environment = ProcessInfo.processInfo.environment
+            let suppressRelaunch = environment["DIMMERLY_STANDBY_NO_RELAUNCH"] == "1"
+            let testJournal = suppressRelaunch
+                ? environment["DIMMERLY_STANDBY_TEST_JOURNAL"].map { URL(fileURLWithPath: $0) }
+                : nil
+        #endif
         for name in [NSWorkspace.willPowerOffNotification, NSWorkspace.sessionDidResignActiveNotification] {
             notifications.addObserver(forName: name, object: nil, queue: .main) { _ in exit(EXIT_SUCCESS) }
         }
@@ -32,14 +39,20 @@
             channel.cancel()
             guard count == 0 else { exit(EXIT_SUCCESS) }
             DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(150)) {
+                #if DEBUG
+                    let records = StandbyJournal.read(from: testJournal ?? StandbyJournal.url)
+                #else
+                    let records = StandbyJournal.read()
+                #endif
                 guard getppid() != parent,
                       StandbyJournal.shouldRelaunch(
-                          session: standbySession, records: StandbyJournal.read(), disarmed: false,
+                          session: standbySession, records: records, disarmed: false,
                           consoleSessionActive: StandbyJournal.consoleSessionID == session
                       )
                 else { exit(EXIT_SUCCESS) }
                 #if DEBUG
-                    if ProcessInfo.processInfo.environment["DIMMERLY_STANDBY_NO_RELAUNCH"] == "1" {
+                    if suppressRelaunch {
+                        if testJournal != nil { try? FileHandle.standardOutput.write(contentsOf: Data([2])) }
                         exit(EXIT_SUCCESS)
                     }
                 #endif

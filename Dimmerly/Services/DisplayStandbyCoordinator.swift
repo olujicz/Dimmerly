@@ -30,23 +30,29 @@
         let disarm: () -> Void
     }
 
-    enum StandbyDDCHold: Equatable, Sendable {
-        case targets(Set<StandbyRoute>)
-        case all
+    struct StandbyDDCHold: Equatable, Sendable {
+        let routes: Set<StandbyRoute>
 
         func contains(displayID: UInt32) -> Bool {
-            switch self {
-            case .all: true
-            case let .targets(routes):
-                routes.contains { route in
-                    route.matches(
-                        vendor: CGDisplayVendorNumber(displayID),
-                        product: CGDisplayModelNumber(displayID),
-                        serial: CGDisplaySerialNumber(displayID)
-                    )
-                }
+            routes.contains { route in
+                route.matches(
+                    vendor: CGDisplayVendorNumber(displayID),
+                    product: CGDisplayModelNumber(displayID),
+                    serial: CGDisplaySerialNumber(displayID)
+                )
             }
         }
+    }
+
+    enum StandbySetResult {
+        case aborted
+        case readback(UInt16?)
+    }
+
+    enum StandbyWakeResult {
+        case verified
+        case unverified
+        case absent
     }
 
     final class StandbyEntryPermission: Sendable {
@@ -68,11 +74,12 @@
         struct Operations {
             var targets: () async -> [StandbyTarget]?
             var read: (StandbyTarget) async -> UInt16?
-            var standby: (StandbyTarget, [StandbyTarget], [Double], StandbyEntryPermission) async -> UInt16?
-            var wake: (StandbyRecord) async -> Bool
+            var standby: (StandbyTarget, [StandbyTarget], [Double], StandbyEntryPermission) async -> StandbySetResult
+            var wake: (StandbyRecord) async -> StandbyWakeResult
             var assertDisplaySleep: () -> (() -> Void)?
             var confirmLock: () async -> Bool
             var isLocked: () -> Bool
+            var keysReleased: () -> Bool
             var input: () -> [Double]?
             var startHelper: (UUID) async -> StandbyHelper?
             var persist: ([StandbyRecord]) throws -> Void
@@ -80,19 +87,37 @@
             var native: () async -> Void
             var readLegacyShape = false
             var bootSession: String?
+            var now: () -> ContinuousClock.Instant = { ContinuousClock.now }
+            var sleep: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+        }
+
+        private enum HoldOutcome {
+            case verified
+            case aborted
+            case badReadback
+        }
+
+        private enum RecoveryOutcome {
+            case verified
+            case forgotten
+            case pending
         }
 
         private let operations: Operations
         private let saveQualifications: (Set<StandbyQualification>) -> Void
-        private let journalReadable: Bool
+        private var journalAvailable: Bool
         private(set) var pending: [StandbyRecord]
         private(set) var qualifications: Set<StandbyQualification>
         private(set) var isBusy = false
         private var stopRequested = false
         private var writePermission: StandbyEntryPermission?
+        private var recoveryHelper: StandbyHelper?
+        private var absentSince: [StandbyRoute: ContinuousClock.Instant] = [:]
+        @ObservationIgnored private var retryTask: Task<Void, Never>?
         var wakeMonitor: WorkspaceWakeMonitor?
         private var terminating = false
         private static let logger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "DisplayStandby")
+        private static let wakeBudget = Duration.seconds(15)
 
         init(
             operations: Operations,
@@ -102,21 +127,25 @@
         ) {
             self.operations = operations
             self.pending = pending ?? []
-            journalReadable = pending != nil
+            journalAvailable = pending != nil
             self.qualifications = qualifications
             self.saveQualifications = saveQualifications
             updateDDCHold()
         }
 
-        var blocksSleep: Bool { isBusy || !pending.isEmpty || !journalReadable }
+        var blocksSleep: Bool { isBusy || !pending.isEmpty }
 
         func perform(enabled: Bool) async {
-            guard !terminating, !isBusy, journalReadable else { return }
+            guard !terminating, !isBusy, !Task.isCancelled else { return }
             if !pending.isEmpty {
-                await recoverPending()
+                begin()
+                defer { finish() }
+                if await recover() == .forgotten, !terminating, !stopRequested, !Task.isCancelled {
+                    await operations.native()
+                }
                 return
             }
-            guard enabled else {
+            guard enabled, journalAvailable else {
                 await operations.native()
                 return
             }
@@ -124,13 +153,12 @@
         }
 
         func enrollmentTargets() async -> [StandbyTarget] {
-            guard !blocksSleep, !terminating else { return [] }
+            guard !blocksSleep, !terminating, journalAvailable else { return [] }
             return await operations.targets() ?? []
         }
 
         func enroll(_ target: StandbyTarget) async -> StandbyQualification? {
-            guard !blocksSleep, !terminating else { return nil }
-            revoke([target])
+            guard !blocksSleep, !terminating, journalAvailable, !Task.isCancelled else { return nil }
             return await run(enrolling: target)
         }
 
@@ -147,12 +175,14 @@
 
         func prepareToQuit() async {
             terminating = true
+            retryTask?.cancel()
             if isBusy {
                 interrupt()
-                while isBusy { try? await Task.sleep(for: .milliseconds(50)) }
-            } else {
+                while isBusy { await operations.sleep(.milliseconds(50)) }
+            } else if !pending.isEmpty {
                 await recoverPending()
             }
+            disarmHelper()
         }
 
         func recoverPending() async {
@@ -169,6 +199,16 @@
 
         private func finish() {
             isBusy = false
+            if pending.isEmpty || terminating {
+                disarmHelper()
+            } else {
+                startBackgroundRecovery()
+            }
+        }
+
+        private func disarmHelper() {
+            recoveryHelper?.disarm()
+            recoveryHelper = nil
         }
 
         private func run(enrolling candidate: StandbyTarget?) async -> StandbyQualification? {
@@ -189,8 +229,8 @@
                 await useNativeFallback(enrolling: candidate)
                 return nil
             }
-            guard await preflight(selected), !stopRequested else {
-                if !stopRequested {
+            guard await preflight(selected), !stopRequested, !Task.isCancelled else {
+                if !stopRequested, !Task.isCancelled {
                     revoke(selected)
                     await useNativeFallback(enrolling: candidate)
                 }
@@ -200,6 +240,7 @@
                 await useNativeFallback(enrolling: candidate)
                 return nil
             }
+            let assertionDeadline = operations.now() + .seconds(8 * 3600 - 30)
             guard await operations.confirmLock() else {
                 release()
                 await useNativeFallback(enrolling: candidate)
@@ -207,27 +248,50 @@
             }
 
             let session = UUID()
-            guard !stopRequested, let baseline = operations.input(), let helper = await operations.startHelper(session)
+            guard await waitForInvocationRelease(), let baseline = operations.input(),
+                  let helper = await operations.startHelper(session)
             else {
                 release()
                 return nil
             }
-            writePermission = StandbyEntryPermission(helperRunning: helper.isRunning)
-            let verified = await enterAndHold(selected, topology: targets, session: session,
-                                              baseline: baseline, enrollment: candidate != nil)
+            recoveryHelper = helper
+            let permission = StandbyEntryPermission(helperRunning: helper.isRunning)
+            writePermission = permission
+            var outcome = await enter(selected, topology: targets, session: session, baseline: baseline)
+            if outcome == .verified {
+                let enrollmentDeadline = operations.now() + .seconds(8)
+                let limit = candidate == nil ? assertionDeadline : min(enrollmentDeadline, assertionDeadline)
+                outcome = await hold(topology: targets, baseline: baseline, permission: permission,
+                                     enrollment: candidate != nil, until: limit)
+            }
             writePermission = nil
-            let woke = await recover()
+            let wake = await recover()
             release()
-            helper.disarm()
-            if !verified || !woke {
+            if outcome == .badReadback || (outcome == .verified && wake == .pending) {
                 revoke(selected)
             }
-            guard verified, woke, let candidate else { return nil }
+            guard outcome == .verified, wake == .verified, !stopRequested, let candidate else { return nil }
             return qualification(for: candidate.route, setup: setup)
         }
 
+        private func waitForInvocationRelease() async -> Bool {
+            let deadline = operations.now() + .milliseconds(1300)
+            var releasedAt: ContinuousClock.Instant?
+            while !stopRequested, !Task.isCancelled, operations.isLocked(), operations.now() <= deadline {
+                let now = operations.now()
+                if operations.keysReleased() {
+                    if let releasedAt, now >= releasedAt + .milliseconds(300) { return true }
+                    releasedAt = releasedAt ?? now
+                } else {
+                    releasedAt = nil
+                }
+                await operations.sleep(.milliseconds(50))
+            }
+            return false
+        }
+
         private func useNativeFallback(enrolling candidate: StandbyTarget?) async {
-            guard candidate == nil, !stopRequested else { return }
+            guard candidate == nil, !stopRequested, !Task.isCancelled else { return }
             Self.logger.notice("Monitor standby preflight fell back to native display sleep")
             await operations.native()
         }
@@ -257,52 +321,60 @@
 
         private func preflight(_ targets: [StandbyTarget]) async -> Bool {
             for target in targets {
-                guard !stopRequested, await operations.read(target) == 1 else { return false }
+                guard !stopRequested, !Task.isCancelled, await operations.read(target) == 1 else { return false }
             }
             return true
         }
 
-        private func enterAndHold(
+        private func enter(
             _ targets: [StandbyTarget],
             topology: [StandbyTarget],
             session: UUID,
-            baseline: [Double],
-            enrollment: Bool
-        ) async -> Bool {
-            guard let permission = writePermission else { return false }
+            baseline: [Double]
+        ) async -> HoldOutcome {
+            guard let permission = writePermission else { return .aborted }
             for target in targets {
                 let record = StandbyRecord(
                     session: session, route: target.route, readLegacyShape: operations.readLegacyShape,
                     proxy: target.proxy, bootSession: operations.bootSession
                 )
                 guard canHold(permission), await operations.targets() == topology,
-                      canHold(permission), operations.input().map({ !Self.newInput(since: baseline, in: $0) }) == true,
-                      save(pending + [record]),
-                      let mode = await operations.standby(target, topology, baseline, permission),
-                      mode == 2 || mode == 4,
-                      await operations.targets() == topology
-                else { return false }
+                      canHold(permission), unchangedInput(since: baseline), save(pending + [record])
+                else { return .aborted }
+                let result = await operations.standby(target, topology, baseline, permission)
+                guard await operations.targets() == topology, canHold(permission), unchangedInput(since: baseline)
+                else { return .aborted }
+                guard case let .readback(value) = result else { return .aborted }
+                guard let mode = value, mode == 2 || mode == 4 else { return .badReadback }
                 Self.logger.notice("Verified monitor standby with D6 readback \(mode)")
             }
-            let clock = ContinuousClock()
-            let started = clock.now
-            let limit = started + (enrollment ? .seconds(8) : .seconds(8 * 3600 - 30))
-            var nextTopologyCheck = started + .seconds(1)
+            return .verified
+        }
+
+        private func hold(
+            topology: [StandbyTarget], baseline: [Double], permission: StandbyEntryPermission,
+            enrollment: Bool, until limit: ContinuousClock.Instant
+        ) async -> HoldOutcome {
+            var nextTopologyCheck = operations.now() + .seconds(1)
             while canHold(permission), let current = operations.input() {
                 if Self.newInput(since: baseline, in: current) {
                     let key = Self.newInput(since: Array(baseline.prefix(2)), in: Array(current.prefix(2)))
                     let category = key ? "key" : "click"
                     Self.logger.notice("Monitor standby wake input: \(category, privacy: .public)")
-                    return !enrollment
+                    return enrollment ? .aborted : .verified
                 }
-                if clock.now >= limit { return true }
-                try? await Task.sleep(for: .milliseconds(150))
-                if clock.now >= nextTopologyCheck {
-                    guard await operations.targets() == topology else { return false }
-                    nextTopologyCheck = clock.now + .seconds(1)
+                if operations.now() >= limit { return .verified }
+                await operations.sleep(.milliseconds(150))
+                if operations.now() >= nextTopologyCheck {
+                    guard await operations.targets() == topology else { return .aborted }
+                    nextTopologyCheck = operations.now() + .seconds(1)
                 }
             }
-            return stopRequested && !enrollment
+            return .aborted
+        }
+
+        private func unchangedInput(since baseline: [Double]) -> Bool {
+            operations.input().map { !Self.newInput(since: baseline, in: $0) } == true
         }
 
         private func canHold(_ permission: StandbyEntryPermission) -> Bool {
@@ -315,25 +387,89 @@
             }
         }
 
-        private func recover() async -> Bool {
-            guard !pending.isEmpty else { return true }
-            let clock = ContinuousClock()
-            let deadline = clock.now + .seconds(15)
+        private func recover() async -> RecoveryOutcome {
+            guard !pending.isEmpty else { return .verified }
+            let deadline = operations.now() + Self.wakeBudget
+            var forgotRecord = false
             repeat {
-                let next = clock.now + .seconds(1)
-                for record in pending where await operations.wake(record) {
-                    Self.logger.notice("Verified monitor wake with D6 readback 01")
-                    _ = save(pending.filter { $0 != record })
-                }
-                if pending.isEmpty { return true }
-                guard clock.now < deadline else { break }
-                try? await clock.sleep(until: next)
-            } while clock.now < deadline && !Task.isCancelled
+                let started = operations.now()
+                let forgotThisPass = await recoverOnce()
+                forgotRecord = forgotRecord || forgotThisPass
+                if pending.isEmpty { return forgotRecord ? .forgotten : .verified }
+                guard started < deadline else { break }
+                let next = min(started + .seconds(1), deadline)
+                await operations.sleep(max(.zero, next - operations.now()))
+            } while !Task.isCancelled
             Self.logger.error("Monitor standby wake remains pending")
-            return false
+            return .pending
         }
 
-        @discardableResult
+        private func recoverOnce() async -> Bool {
+            var forgotRecord = false
+            for record in pending {
+                let started = operations.now()
+                let result = await operations.wake(record)
+                if result == .absent {
+                    absentSince[record.route] = absentSince[record.route] ?? started
+                } else {
+                    absentSince[record.route] = nil
+                }
+                if result == .verified {
+                    Self.logger.notice("Verified monitor wake with D6 readback 01")
+                } else if record.bootSession != nil, operations.bootSession != nil,
+                          record.bootSession != operations.bootSession
+                {
+                    Self.logger.notice("Forgetting pending monitor wake from an earlier boot")
+                    forgotRecord = true
+                } else if let absent = absentSince[record.route], started >= absent + Self.wakeBudget {
+                    Self.logger.notice("Forgetting pending wake for a disconnected monitor")
+                    forgotRecord = true
+                } else {
+                    continue
+                }
+                let remaining = pending.filter { $0 != record }
+                if !save(remaining) {
+                    // Release a resolved hold now. A restart can safely retry the stale copy.
+                    journalAvailable = false
+                    pending = remaining
+                    updateDDCHold()
+                }
+                absentSince[record.route] = nil
+            }
+            return forgotRecord
+        }
+
+        private func startBackgroundRecovery() {
+            guard retryTask == nil else { return }
+            let initialInput = operations.input()
+            let firstRetry = operations.now() + .seconds(2)
+            retryTask = Task { [weak self] in
+                defer { self?.retryTask = nil }
+                var baseline = initialInput
+                var delay = Duration.seconds(2)
+                var nextRetry = firstRetry
+                while !Task.isCancelled, let self, !pending.isEmpty, !terminating {
+                    if !isBusy {
+                        let input = operations.input()
+                        let triggered = baseline.flatMap { prior in
+                            input.map { Self.newInput(since: prior, in: $0) }
+                        } ?? false
+                        if triggered || baseline == nil { baseline = input }
+                        if triggered || operations.now() >= nextRetry {
+                            begin()
+                            _ = await recoverOnce()
+                            finish()
+                            delay = triggered ? .seconds(2) : min(delay * 2, .seconds(30))
+                            nextRetry = operations.now() + delay
+                        }
+                    }
+                    if !pending.isEmpty {
+                        await operations.sleep(.milliseconds(150))
+                    }
+                }
+            }
+        }
+
         private func save(_ records: [StandbyRecord]) -> Bool {
             do {
                 try operations.persist(records)
@@ -347,7 +483,7 @@
         }
 
         private func updateDDCHold() {
-            operations.holdDDC(journalReadable ? .targets(Set(pending.map(\.route))) : .all)
+            operations.holdDDC(StandbyDDCHold(routes: Set(pending.map(\.route))))
         }
     }
 #endif
