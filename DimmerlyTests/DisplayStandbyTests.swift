@@ -520,6 +520,30 @@ import Testing
         }
 
         @Test(arguments: [false, true])
+        func enrollmentStartFailureDoesNotReportFailedWake(lockConfirmed: Bool) async {
+            let fixture = StandbyFixture(locks: lockConfirmed, qualified: false, helperReady: false)
+            let coordinator = fixture.makeCoordinator()
+            let result = await coordinator.enroll(fixture.target)
+            #expect(result == .couldNotStart)
+            #expect(fixture.events == (lockConfirmed
+                    ? ["read", "assert", "lock", "helper", "release"]
+                    : ["read", "assert", "lock", "release"]))
+        }
+
+        @Test(arguments: [false, true])
+        func enrollmentReportsFailedWakeOnlyWhenRecoveryIsUnverified(wakeVerified: Bool) async {
+            let fixture = StandbyFixture(reply: 0, qualified: false)
+            fixture.wakeResult = { _ in wakeVerified ? .verified : .unverified(mode: 4) }
+            let coordinator = fixture.makeCoordinator()
+            let result = await coordinator.enroll(fixture.target)
+            #expect(result == (wakeVerified ? .couldNotStart : .failed))
+            #expect(fixture.standbyAt != nil)
+            #expect(!fixture.wakeTimes.isEmpty)
+            fixture.wakeResult = { _ in .verified }
+            await coordinator.prepareToQuit()
+        }
+
+        @Test(arguments: [false, true])
         func enrollmentWakesAtEightSecondsOrAbortsOnInput(input: Bool) async throws {
             let fixture = StandbyFixture(qualified: false)
             if !input { fixture.samplesBeforeInput = .max }

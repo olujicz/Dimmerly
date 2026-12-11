@@ -74,6 +74,7 @@
     enum StandbyEnrollmentResult: Equatable {
         case passed(StandbyQualification)
         case interrupted
+        case couldNotStart
         case failed
     }
 

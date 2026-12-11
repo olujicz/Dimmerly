@@ -32149,7 +32149,7 @@
         }
       }
     },
-    "If a connected monitor hasn't passed Test Standby, Turn Displays Off uses normal display sleep." : {
+    "If a connected monitor hasn’t passed Test Standby, Turn Displays Off uses normal display sleep." : {
       "comment" : "Fallback shown under the standby toggle. Use the localized names of the Test Standby and Turn Displays Off actions.",
       "localizations" : {
         "de" : {
@@ -32161,7 +32161,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If a connected monitor hasn't passed Test Standby, Turn Displays Off uses normal display sleep."
+            "value" : "If a connected monitor hasn’t passed Test Standby, Turn Displays Off uses normal display sleep."
           }
         },
         "es" : {
@@ -32362,7 +32362,7 @@
         }
       }
     },
-    "Before testing, make sure you can restore the picture by reconnecting the monitor's video cable or switching it off at the wall. The test locks your Mac, puts the monitor in standby for 8 seconds, then wakes it." : {
+    "Before testing, make sure you can restore the picture by reconnecting the monitor’s video cable or switching it off at the wall. The test locks your Mac, puts the monitor in standby for 8 seconds, then wakes it." : {
       "comment" : "Recovery preparation and timing shown before testing a monitor.",
       "localizations" : {
         "de" : {
@@ -32374,7 +32374,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Before testing, make sure you can restore the picture by reconnecting the monitor's video cable or switching it off at the wall. The test locks your Mac, puts the monitor in standby for 8 seconds, then wakes it."
+            "value" : "Before testing, make sure you can restore the picture by reconnecting the monitor’s video cable or switching it off at the wall. The test locks your Mac, puts the monitor in standby for 8 seconds, then wakes it."
           }
         },
         "es" : {
@@ -32717,8 +32717,150 @@
         }
       }
     },
+    "Couldn’t Start Standby Test" : {
+      "comment" : "Alert title when the monitor could not enter standby during the test.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Standby-Test konnte nicht gestartet werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t Start Standby Test"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido iniciar la prueba del modo de espera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de démarrer le test de veille"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossibile avviare il test dello standby"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "スタンバイテストを開始できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "대기 모드 테스트를 시작할 수 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stand-bytest kon niet worden gestart"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não foi possível iniciar o teste do modo de espera"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Test pripravnosti nije mogao da se pokrene"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "无法开始待机测试"
+          }
+        }
+      }
+    },
+    "Try again." : {
+      "comment" : "Retry instruction when the standby test could not start.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bitte erneut versuchen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "もう一度試してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "다시 시도하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Probeer het opnieuw."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tente de novo."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pokušaj ponovo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "请重试。"
+          }
+        }
+      }
+    },
     "Standby Test Failed" : {
-      "comment" : "Title of the alert when a monitor fails the standby test.",
+      "comment" : "Alert title when monitor wake could not be verified after a standby test.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -32789,7 +32931,7 @@
       }
     },
     "If the picture is still black, reconnect the video cable or switch the monitor off and on at the wall." : {
-      "comment" : "Physical recovery help after a failed standby test.",
+      "comment" : "Physical recovery help when monitor wake could not be verified after a standby test.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -32930,73 +33072,73 @@
         }
       }
     },
-    "Test stopped because a key or click was detected. Try again without touching the keyboard or mouse." : {
+    "A key or click was detected. Try again without touching the keyboard or mouse." : {
       "comment" : "Instructions for retrying a standby test that stopped after keyboard or mouse input.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Der Test wurde wegen einer Tastatureingabe oder eines Mausklicks gestoppt. Den Test wiederholen, ohne Tastatur oder Maus zu berühren."
+            "value" : "Ein Tastendruck oder Mausklick wurde erkannt. Den Test wiederholen, ohne Tastatur oder Maus zu berühren."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Test stopped because a key or click was detected. Try again without touching the keyboard or mouse."
+            "value" : "A key or click was detected. Try again without touching the keyboard or mouse."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "La prueba se ha detenido al detectar una pulsación de tecla o un clic. Vuelve a intentarlo sin tocar el teclado ni el ratón."
+            "value" : "Se ha detectado una pulsación de tecla o un clic. Vuelve a intentarlo sin tocar el teclado ni el ratón."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le test s’est interrompu à la suite d’une frappe au clavier ou d’un clic. Réessayez sans toucher au clavier ni à la souris."
+            "value" : "Une frappe au clavier ou un clic a été détecté. Réessayez sans toucher au clavier ni à la souris."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Il test si è interrotto perché è stato rilevato un tasto premuto o un clic. Riprova senza toccare la tastiera o il mouse."
+            "value" : "È stata rilevata la pressione di un tasto o un clic. Riprova senza toccare la tastiera o il mouse."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "キー入力またはクリックが検出されたため、テストを中止しました。キーボードやマウスに触れずにもう一度試してください。"
+            "value" : "キー入力またはクリックが検出されました。キーボードやマウスに触れずにもう一度試してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "키 입력이나 클릭을 감지해 테스트가 중단되었습니다. 키보드나 마우스를 건드리지 않고 다시 시도하십시오."
+            "value" : "키 입력이나 클릭이 감지되었습니다. 키보드나 마우스를 건드리지 않고 다시 시도하십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "De test is gestopt omdat er een toetsaanslag of klik is gedetecteerd. Probeer het opnieuw zonder het toetsenbord of de muis aan te raken."
+            "value" : "Er is een toetsaanslag of klik gedetecteerd. Probeer het opnieuw zonder het toetsenbord of de muis aan te raken."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "O teste foi interrompido porque foi detectada uma tecla ou um clique. Tente de novo sem tocar no teclado nem no mouse."
+            "value" : "Foi detectado um toque em uma tecla ou um clique. Tente de novo sem tocar no teclado nem no mouse."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Test je prekinut jer je registrovan pritisak na taster ili klik. Pokušaj ponovo bez dodirivanja tastature ili miša."
+            "value" : "Registrovan je pritisak na taster ili klik. Pokušaj ponovo bez dodirivanja tastature ili miša."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "检测到按键或点按，测试已停止。请重试，期间不要触碰键盘或鼠标。"
+            "value" : "检测到按键或点按。请重试，期间不要触碰键盘或鼠标。"
           }
         }
       }

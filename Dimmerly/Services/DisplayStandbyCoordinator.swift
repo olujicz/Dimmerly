@@ -37,8 +37,13 @@
 
         private enum EntryOutcome {
             case entered
-            case aborted
+            case aborted(writeAttempted: Bool)
             case badReadback
+
+            var writeAttempted: Bool {
+                if case let .aborted(attempted) = self { return attempted }
+                return true
+            }
         }
 
         private enum CycleEnd {
@@ -135,7 +140,7 @@
         }
 
         func enroll(_ target: StandbyTarget) async -> StandbyEnrollmentResult {
-            guard !blocksSleep, !terminating, journalAvailable, !Task.isCancelled else { return .failed }
+            guard !blocksSleep, !terminating, journalAvailable, !Task.isCancelled else { return .couldNotStart }
             return await run(enrolling: target)
         }
 
@@ -198,7 +203,7 @@
 
             guard let targets = await operations.targets(), !targets.isEmpty else {
                 await useNativeFallback(enrolling: candidate)
-                return .failed
+                return .couldNotStart
             }
             let setup = Set(targets.map(\.route))
             revokeChangedRoutes(in: setup)
@@ -215,31 +220,31 @@
                     Self.logger.notice("Monitor standby qualification read shape differs; test standby again")
                 }
                 await useNativeFallback(enrolling: candidate)
-                return .failed
+                return .couldNotStart
             }
             guard await preflight(selected), !stopRequested, !Task.isCancelled else {
                 if !stopRequested, !Task.isCancelled {
                     revoke(selected)
                     await useNativeFallback(enrolling: candidate)
                 }
-                return .failed
+                return .couldNotStart
             }
             guard let power = operations.assertDisplaySleep() else {
                 await useNativeFallback(enrolling: candidate)
-                return .failed
+                return .couldNotStart
             }
             let assertionDeadline = operations.now() + StandbyPolicy.assertionHoldLimit
             guard await operations.confirmLock() else {
                 power.release()
                 await useNativeFallback(enrolling: candidate)
-                return .failed
+                return .couldNotStart
             }
             defer { power.release() }
 
             let id = UUID()
             guard await waitForInvocationRelease(), let baseline = operations.input(),
                   let helper = await operations.startHelper(id)
-            else { return .failed }
+            else { return .couldNotStart }
             recoveryHelper = helper
             lockedDisplayPower = power
             lockedDisplaySlept = false
@@ -293,19 +298,20 @@
                     revoke(session.selected)
                 }
                 if let enrollment {
-                    guard end != .badReadback, wake == .verified, !stopRequested, !Task.isCancelled
-                    else { return .failed }
+                    if entry.writeAttempted, wake != .verified { return .failed }
                     if lockedDisplaySlept || end == .displaySlept || end == .wakeInput { return .interrupted }
-                    return end == .deadline ? .passed(enrollment) : .failed
+                    guard case .entered = entry else { return .couldNotStart }
+                    guard end == .deadline, !stopRequested, !Task.isCancelled else { return .interrupted }
+                    return .passed(enrollment)
                 }
                 guard end == .wakeInput || end == .displaySlept || lockedDisplaySlept,
                       end != .badReadback, wake == .verified, journalAvailable, session.helper.isRunning(),
                       let nextBaseline = await waitToReenter(until: session.assertionDeadline)
-                else { return .failed }
+                else { return .interrupted }
                 baseline = nextBaseline
                 cycle += 1
             }
-            return .failed
+            return .couldNotStart
         }
 
         private func cycleEnd(
@@ -402,7 +408,7 @@
             session: UUID,
             baseline: [Double]
         ) async -> EntryOutcome {
-            guard let permission = writePermission else { return .aborted }
+            guard let permission = writePermission else { return .aborted(writeAttempted: false) }
             var entered: [StandbyTarget] = []
             for target in targets {
                 let record = StandbyRecord(
@@ -413,13 +419,13 @@
                       await checkTopology(topology, entered: entered, baseline: baseline, permission: permission),
                       canHold(permission), StandbyPolicy.inputUnchanged(since: baseline, in: operations.input()),
                       save(pending + [record])
-                else { return .aborted }
+                else { return .aborted(writeAttempted: !entered.isEmpty) }
                 let result = await operations.standby(target, topology, baseline, permission)
                 if case .readback = result { entered.append(target) }
                 guard await checkTopology(topology, entered: entered, baseline: baseline, permission: permission),
                       canHold(permission), StandbyPolicy.inputUnchanged(since: baseline, in: operations.input())
-                else { return .aborted }
-                guard case let .readback(value) = result else { return .aborted }
+                else { return .aborted(writeAttempted: !entered.isEmpty) }
+                guard case let .readback(value) = result else { return .aborted(writeAttempted: !entered.isEmpty) }
                 guard let mode = value, StandbyPowerMode.isStandby(mode) else { return .badReadback }
                 Self.logger.notice("Verified monitor standby with D6 readback \(mode)")
             }

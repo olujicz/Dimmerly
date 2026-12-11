@@ -16,6 +16,7 @@
         @State private var showPictureCheck = false
         @State private var showFailure = false
         @State private var showInterruption = false
+        @State private var showStartFailure = false
 
         var body: some View {
             @Bindable var settings = settings
@@ -34,7 +35,7 @@
             )
             .font(.caption)
             .foregroundStyle(.secondary)
-            Text("If a connected monitor hasn't passed Test Standby, Turn Displays Off uses normal display sleep.")
+            Text("If a connected monitor hasn’t passed Test Standby, Turn Displays Off uses normal display sleep.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Menu("Test Standby…") {
@@ -59,7 +60,7 @@
             } message: {
                 Text(
                     """
-                    Before testing, make sure you can restore the picture by reconnecting the monitor's video cable \
+                    Before testing, make sure you can restore the picture by reconnecting the monitor’s video cable \
                     or switching it off at the wall. \
                     The test locks your Mac, puts the monitor in standby for 8 seconds, then wakes it.
                     """
@@ -89,12 +90,12 @@
             .alert("Standby Test Stopped", isPresented: $showInterruption) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(
-                    """
-                    Test stopped because a key or click was detected. \
-                    Try again without touching the keyboard or mouse.
-                    """
-                )
+                Text("A key or click was detected. Try again without touching the keyboard or mouse.")
+            }
+            .alert("Couldn’t Start Standby Test", isPresented: $showStartFailure) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Try again.")
             }
         }
 
@@ -117,6 +118,8 @@
                     showPictureCheck = true
                 case .interrupted:
                     showInterruption = true
+                case .couldNotStart:
+                    showStartFailure = true
                 case .failed:
                     showFailure = true
                 }
@@ -127,7 +130,6 @@
             guard let pictureCheck else { return }
             coordinator.recordPicture(pictureCheck, passed: passed)
             self.pictureCheck = nil
-            showFailure = !passed
         }
     }
 #endif
