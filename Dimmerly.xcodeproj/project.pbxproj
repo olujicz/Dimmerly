@@ -18,6 +18,7 @@
 		0C3F095F08594FE1B2B3F748 /* DisplayStandbyCoordinator+Recovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FAD6575ACC4F25AE76B911 /* DisplayStandbyCoordinator+Recovery.swift */; };
 		D814EB5EDE206ACB4C06F277 /* DisplayStandbyCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76DB4B851627FDE5B371B270 /* DisplayStandbyCoordinator.swift */; };
 		5389FE4B941E1ADE7F16BB32 /* DisplayStandbyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 635348CF40D52AC9A78ADCAD /* DisplayStandbyTests.swift */; };
+		FD00000000000000000012 /* FollowDisplaySleepTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD00000000000000000002 /* FollowDisplaySleepTests.swift */; };
 		HH0000000000000000000011 /* HiDPITransaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = HH0000000000000000000001 /* HiDPITransaction.swift */; };
 		HH0000000000000000000012 /* HiDPIHelperCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = HH0000000000000000000002 /* HiDPIHelperCommand.swift */; };
 		HH0000000000000000000013 /* HiDPITransaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = HH0000000000000000000001 /* HiDPITransaction.swift */; };
@@ -153,6 +154,7 @@
 		VS00000000000000000015 /* SettingsAboutTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = VS00000000000000000005 /* SettingsAboutTab.swift */; };
 		SETUPDSECB10000000000000 /* SettingsUpdatesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = SETUPDSECF00000000000000 /* SettingsUpdatesSection.swift */; };
 		WW00000000000000000011 /* WorkspaceWakeMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = WW00000000000000000001 /* WorkspaceWakeMonitor.swift */; };
+		FD00000000000000000011 /* FollowDisplaySleep.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD00000000000000000001 /* FollowDisplaySleep.swift */; };
 		SSS000000000000000000011 /* ScreenSleepState.swift in Sources */ = {isa = PBXBuildFile; fileRef = SSS000000000000000000001 /* ScreenSleepState.swift */; };
 /* End PBXBuildFile section */
 
@@ -245,6 +247,7 @@
 		17FAD6575ACC4F25AE76B911 /* DisplayStandbyCoordinator+Recovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DisplayStandbyCoordinator+Recovery.swift"; sourceTree = "<group>"; };
 		76DB4B851627FDE5B371B270 /* DisplayStandbyCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayStandbyCoordinator.swift; sourceTree = "<group>"; };
 		635348CF40D52AC9A78ADCAD /* DisplayStandbyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayStandbyTests.swift; sourceTree = "<group>"; };
+		FD00000000000000000002 /* FollowDisplaySleepTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowDisplaySleepTests.swift; sourceTree = "<group>"; };
 		HH0000000000000000000001 /* HiDPITransaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiDPITransaction.swift; sourceTree = "<group>"; };
 		HH0000000000000000000002 /* HiDPIHelperCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiDPIHelperCommand.swift; sourceTree = "<group>"; };
 		HH0000000000000000000003 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -378,6 +381,7 @@
 		VS00000000000000000005 /* SettingsAboutTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAboutTab.swift; sourceTree = "<group>"; };
 		SETUPDSECF00000000000000 /* SettingsUpdatesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsUpdatesSection.swift; sourceTree = "<group>"; };
 		WW00000000000000000001 /* WorkspaceWakeMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceWakeMonitor.swift; sourceTree = "<group>"; };
+		FD00000000000000000001 /* FollowDisplaySleep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowDisplaySleep.swift; sourceTree = "<group>"; };
 		SSS000000000000000000001 /* ScreenSleepState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenSleepState.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -598,6 +602,7 @@
 				CT00000000000000000001 /* ColorTemperatureManager.swift */,
 				CP00000000000000000001 /* ControlCenterStatePublisher.swift */,
 				WW00000000000000000001 /* WorkspaceWakeMonitor.swift */,
+				FD00000000000000000001 /* FollowDisplaySleep.swift */,
 				SSS000000000000000000001 /* ScreenSleepState.swift */,
 				DC00000000000000000001 /* DDCPacketCodec.swift */,
 				HW00000000000000000001 /* DDCController.swift */,
@@ -665,6 +670,7 @@
 				HT00000000000000000002 /* HiDPIModeManagerTests.swift */,
 				T1B2C3D4E5F6A7B8C9D0E300 /* DisplayControllerTests.swift */,
 				635348CF40D52AC9A78ADCAD /* DisplayStandbyTests.swift */,
+				FD00000000000000000002 /* FollowDisplaySleepTests.swift */,
 				HW00000000000000000005 /* HardwareBrightnessManagerTests.swift */,
 				T1B2C3D4E5F6A7B8C9D0E320 /* KeyboardShortcutTests.swift */,
 				AS0000000000000000000001 /* AppStoreShortcutManagerTests.swift */,
@@ -1039,6 +1045,7 @@
 				CT00000000000000000011 /* ColorTemperatureManager.swift in Sources */,
 				CP00000000000000000011 /* ControlCenterStatePublisher.swift in Sources */,
 				WW00000000000000000011 /* WorkspaceWakeMonitor.swift in Sources */,
+				FD00000000000000000011 /* FollowDisplaySleep.swift in Sources */,
 				SSS000000000000000000011 /* ScreenSleepState.swift in Sources */,
 				PT00000000000000000011 /* PollingTimer.swift in Sources */,
 				HM00000000000000000011 /* HiDPIModeManager.swift in Sources */,
@@ -1060,6 +1067,7 @@
 			files = (
 				T1B2C3D4E5F6A7B8C9D0E301 /* DisplayControllerTests.swift in Sources */,
 				5389FE4B941E1ADE7F16BB32 /* DisplayStandbyTests.swift in Sources */,
+				FD00000000000000000012 /* FollowDisplaySleepTests.swift in Sources */,
 				DA00000000000000000002 /* DimmerlyAppTests.swift in Sources */,
 				DM00000000000000000012 /* DemoTimelineTests.swift in Sources */,
 				T1B2C3D4E5F6A7B8C9D0E311 /* AppSettingsTests.swift in Sources */,

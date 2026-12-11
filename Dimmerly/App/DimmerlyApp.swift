@@ -124,13 +124,22 @@ struct DimmerlyApp: App {
             .onChange(of: settings.idleTimerEnabled) { _, _ in
                 services.idleTimerManager.apply(
                     enabled: settings.idleTimerEnabled,
-                    thresholdMinutes: settings.idleTimerMinutes
+                    thresholdMinutes: settings.idleTimerMinutes,
+                    followsDisplaySleep: settings.followsDisplaySleepNow
                 )
             }
             .onChange(of: settings.idleTimerMinutes) { _, _ in
                 services.idleTimerManager.apply(
                     enabled: settings.idleTimerEnabled,
-                    thresholdMinutes: settings.idleTimerMinutes
+                    thresholdMinutes: settings.idleTimerMinutes,
+                    followsDisplaySleep: settings.followsDisplaySleepNow
+                )
+            }
+            .onChange(of: settings.idleTimerFollowsDisplaySleep) { _, _ in
+                services.idleTimerManager.apply(
+                    enabled: settings.idleTimerEnabled,
+                    thresholdMinutes: settings.idleTimerMinutes,
+                    followsDisplaySleep: settings.followsDisplaySleepNow
                 )
             }
             .onChange(of: settings.scheduleEnabled) { _, _ in
@@ -407,6 +416,10 @@ final class AppServices {
     private func configureIdleTimer() {
         #if !APPSTORE
             idleTimerManager.mayFireIdleAction = { !DisplayStandbyCoordinator.shared.blocksSleep }
+            idleTimerManager.followEligible = { [settings] in settings.followStandbyEligible }
+            idleTimerManager.onFollowDeadlineApproaching = { stillValid in
+                Task { await DisplayStandbyCoordinator.shared.perform(enabled: true, automaticEntry: stillValid) }
+            }
         #endif
         idleTimerManager.onIdleThresholdReached = { [settings] in
             DisplayAction.performSleep(settings: settings)
@@ -470,7 +483,8 @@ final class AppServices {
     private func syncManagerStateFromSettings() {
         idleTimerManager.apply(
             enabled: settings.idleTimerEnabled,
-            thresholdMinutes: settings.idleTimerMinutes
+            thresholdMinutes: settings.idleTimerMinutes,
+            followsDisplaySleep: settings.followsDisplaySleepNow
         )
         Self.startScheduledDisplayAdjustments(settings, autoWarmth: colorTempManager, schedules: scheduleManager)
         ControlCenterStatePublisher.live.publishAutoWarmthState(settings.autoColorTempEnabled)

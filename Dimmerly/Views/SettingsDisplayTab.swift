@@ -149,7 +149,23 @@ struct DisplaySettingsTab: View {
             Toggle("Auto-dim after inactivity", isOn: $settings.idleTimerEnabled)
                 .help("Automatically dim displays after a period of inactivity")
 
-            if settings.idleTimerEnabled {
+            #if !APPSTORE
+                if settings.idleTimerEnabled, DisplayStandbySystem.deskTesting {
+                    Toggle(isOn: $settings.idleTimerFollowsDisplaySleep) {
+                        Text(verbatim: "Follow the macOS display sleep timer (desk test)")
+                    }
+                    if settings.idleTimerFollowsDisplaySleep {
+                        Text(verbatim: "Starts monitor standby seconds before macOS would turn the displays off.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                let followsDisplaySleep = settings.followsDisplaySleepNow
+            #else
+                let followsDisplaySleep = false
+            #endif
+
+            if settings.idleTimerEnabled, !followsDisplaySleep {
                 Stepper(value: $settings.idleTimerMinutes, in: 1 ... 60) {
                     // The catalog's plural variations pick "minute" or "minutes" per language.
                     Text(

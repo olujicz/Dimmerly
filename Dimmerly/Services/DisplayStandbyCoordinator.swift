@@ -100,8 +100,19 @@
         var blocksSleep: Bool { isBusy || !pending.isEmpty }
         var needsLaunchRecovery: Bool { needsQuarantineProbe || blocksSleep }
 
-        func perform(enabled: Bool) async {
+        /// Starts the normal action.
+        ///
+        /// `automaticEntry` marks an idle-timer start ahead of the macOS display timeout. It
+        /// returns whether the person is still away right before the lock. An automatic start never
+        /// runs native sleep or recovery prompts: when it cannot do standby, macOS keeps its own
+        /// timeout in charge.
+        func perform(enabled: Bool, automaticEntry: (() -> Bool)? = nil) async {
             guard !terminating, !Task.isCancelled else { return }
+            if automaticEntry != nil {
+                guard enabled, journalAvailable, !isBusy, pending.isEmpty, !backgroundRetryInFlight else { return }
+                _ = await run(enrolling: nil, automaticEntry: automaticEntry)
+                return
+            }
             let deadline = backgroundRetryInFlight ? operations.now() + StandbyPolicy.wakeBudget : nil
             if let deadline {
                 while backgroundRetryInFlight, !terminating, !stopRequested, !Task.isCancelled,
@@ -197,12 +208,15 @@
             recoveryHelper = nil
         }
 
-        private func run(enrolling candidate: StandbyTarget?) async -> StandbyEnrollmentResult {
+        private func run(
+            enrolling candidate: StandbyTarget?, automaticEntry: (() -> Bool)? = nil
+        ) async -> StandbyEnrollmentResult {
+            let automatic = automaticEntry != nil
             begin()
             defer { finish() }
 
             guard let targets = await operations.targets(), !targets.isEmpty else {
-                await useNativeFallback(enrolling: candidate)
+                await useNativeFallback(enrolling: candidate, automatic: automatic)
                 return .couldNotStart
             }
             let setup = Set(targets.map(\.route))
@@ -219,24 +233,31 @@
                 }) {
                     Self.logger.notice("Monitor standby qualification read shape differs; test standby again")
                 }
-                await useNativeFallback(enrolling: candidate)
+                await useNativeFallback(enrolling: candidate, automatic: automatic)
                 return .couldNotStart
             }
             guard await preflight(selected), !stopRequested, !Task.isCancelled else {
                 if !stopRequested, !Task.isCancelled {
                     revoke(selected)
-                    await useNativeFallback(enrolling: candidate)
+                    await useNativeFallback(enrolling: candidate, automatic: automatic)
                 }
                 return .couldNotStart
             }
             guard let power = operations.assertDisplaySleep() else {
-                await useNativeFallback(enrolling: candidate)
+                await useNativeFallback(enrolling: candidate, automatic: automatic)
                 return .couldNotStart
             }
             let assertionDeadline = operations.now() + StandbyPolicy.assertionHoldLimit
+            // Last check before the automatic lock: a person who came back, a changed timeout or a
+            // video that started must not be locked out. The native timeout stays in charge.
+            if let automaticEntry, !automaticEntry() {
+                power.release()
+                return .couldNotStart
+            }
+            if automatic { Self.logger.notice("Automatic monitor standby requesting lock") }
             guard await operations.confirmLock() else {
                 power.release()
-                await useNativeFallback(enrolling: candidate)
+                await useNativeFallback(enrolling: candidate, automatic: automatic)
                 return .couldNotStart
             }
             defer { power.release() }
@@ -366,8 +387,8 @@
             return false
         }
 
-        private func useNativeFallback(enrolling candidate: StandbyTarget?) async {
-            guard candidate == nil, !stopRequested, !Task.isCancelled else { return }
+        private func useNativeFallback(enrolling candidate: StandbyTarget?, automatic: Bool = false) async {
+            guard candidate == nil, !automatic, !stopRequested, !Task.isCancelled else { return }
             Self.logger.notice("Monitor standby preflight fell back to native display sleep")
             await operations.native()
         }

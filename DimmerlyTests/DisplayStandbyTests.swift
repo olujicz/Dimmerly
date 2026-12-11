@@ -733,6 +733,54 @@ import Testing
             }
         #endif
 
+        @Test func automaticEntryLocksBeforeStandbyLikeTheManualAction() async {
+            let fixture = StandbyFixture()
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true, automaticEntry: { fixture.events.append("gate"); return true })
+            #expect(fixture.events == [
+                "read", "assert", "gate", "lock", "helper", "journal", "off", "activity", "wake", "clear",
+                "release", "disarm",
+            ])
+        }
+
+        @Test func automaticEntryStopsBeforeTheLockWhenTheFinalCheckFails() async {
+            let fixture = StandbyFixture()
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true, automaticEntry: { fixture.events.append("gate"); return false })
+            #expect(fixture.events == ["read", "assert", "gate", "release"])
+            #expect(coordinator.qualifications.count == 1)
+            #expect(!coordinator.blocksSleep)
+        }
+
+        @Test func automaticEntryLeavesNativeSleepToMacOSWhenLockIsNotConfirmed() async {
+            let fixture = StandbyFixture(locks: false)
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true, automaticEntry: { true })
+            #expect(fixture.events == ["read", "assert", "lock", "release"])
+        }
+
+        @Test func automaticEntryNeverRunsNativeSleepOrRecoversWhenItCannotStart() async {
+            let unqualified = StandbyFixture(qualified: false)
+            await unqualified.makeCoordinator().perform(enabled: true, automaticEntry: { true })
+            #expect(unqualified.events.isEmpty)
+
+            let disabled = StandbyFixture()
+            await disabled.makeCoordinator().perform(enabled: false, automaticEntry: { true })
+            #expect(disabled.events.isEmpty)
+
+            let pending = StandbyFixture(pending: true)
+            let coordinator = pending.makeCoordinator()
+            await coordinator.perform(enabled: true, automaticEntry: { true })
+            #expect(pending.events.isEmpty)
+            #expect(!coordinator.pending.isEmpty)
+        }
+
+        @Test func manualActionStillFallsBackToNativeSleepWhenLockIsNotConfirmed() async {
+            let fixture = StandbyFixture(locks: false)
+            await fixture.makeCoordinator().perform(enabled: true)
+            #expect(fixture.events == ["read", "assert", "lock", "release", "native"])
+        }
+
         @Test func pendingJournalSurvivesReadingFromANewInstance() throws {
             let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
             defer { try? FileManager.default.removeItem(at: directory) }
