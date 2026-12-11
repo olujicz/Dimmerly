@@ -864,9 +864,9 @@ import Testing
             return 1
         }
 
-        private func confirmLock(mayDispatch: @MainActor () -> Bool) -> Bool {
+        private func confirmLock(automaticGuard: (@MainActor @Sendable () -> Bool)?) -> Bool {
             beforeLockDispatch()
-            guard mayDispatch() else {
+            guard automaticGuard?() ?? true else {
                 events.append("lock vetoed")
                 return false
             }
@@ -910,7 +910,7 @@ import Testing
                             assertionID: 42
                         )
                     },
-                    confirmLock: { self.confirmLock(mayDispatch: $0) },
+                    confirmLock: { self.confirmLock(automaticGuard: $0) },
                     isLocked: { self.locked },
                     keysReleased: { self.elapsed >= self.releaseAfter },
                     input: {

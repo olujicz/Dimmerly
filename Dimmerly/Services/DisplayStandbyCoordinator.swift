@@ -20,7 +20,7 @@
             var canAgeRecovery: () -> Bool
             var recoverQuarantinedJournal: () async -> Void
             var assertDisplaySleep: () -> StandbyDisplayPower?
-            var confirmLock: (_ mayDispatch: @escaping @MainActor @Sendable () -> Bool) async -> Bool
+            var confirmLock: (_ automaticGuard: (@MainActor @Sendable () -> Bool)?) async -> Bool
             var isLocked: () -> Bool
             var keysReleased: () -> Bool
             var input: () -> [Double]?
@@ -269,17 +269,24 @@
             // foreign hold, a changed setup or a different monitor topology must not be locked out.
             // The native timeout stays in charge.
             let own = power.assertionID
+            var automaticGuard: (@MainActor @Sendable () -> Bool)?
             if let automaticEntry {
                 let current = await operations.targets()
-                guard current.map({ Set($0.map(\.route)) }) == setup, automaticEntry.readyToLock(.beforeLock, own)
-                else {
+                // The full target list, not only its routes: a changed display id, proxy or origin
+                // must also stop the lock.
+                guard current == targets, automaticEntry.readyToLock(.beforeLock, own) else {
                     power.release()
                     return .couldNotStart
                 }
                 Self.logger.notice("Automatic monitor standby requesting lock")
+                automaticGuard = { [weak self] in
+                    guard let self, !stopRequested, !terminating, !Task.isCancelled,
+                          selected.allSatisfy(operations.targetIsActive)
+                    else { return false }
+                    return automaticEntry.readyToLock(.beforeLock, own)
+                }
             }
-            let mayDispatch: @MainActor @Sendable () -> Bool = { automaticEntry?.readyToLock(.beforeLock, own) ?? true }
-            guard await operations.confirmLock(mayDispatch) else {
+            guard await operations.confirmLock(automaticGuard) else {
                 power.release()
                 await useNativeFallback(enrolling: candidate, automatic: automatic)
                 return .couldNotStart

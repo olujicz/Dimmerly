@@ -64,9 +64,9 @@ import XCTest
             return rig
         }
 
-        private func tick(_ rig: Rig, idle: TimeInterval) {
+        private func tick(_ rig: Rig, idle: TimeInterval, session: TimeInterval? = nil) {
             rig.idle.value = idle
-            rig.session.value = idle
+            rig.session.value = session ?? idle
             rig.manager.checkIdleTime()
         }
 
@@ -189,16 +189,119 @@ import XCTest
             XCTAssertTrue(entry.readyToLock(.beforeLock, 42), "Once held, macOS no longer sleeps the display")
         }
 
-        func testStoppingOrChangingTheModeRevokesAnAttempt() throws {
+        func testSwitchingTheModeOffRevokesAnAttemptBeforeAndAfterTheLock() throws {
             let rig = makeRig()
             defer { rig.manager.stop() }
             tick(rig, idle: 590)
             let entry = try XCTUnwrap(rig.entry.value)
             XCTAssertTrue(entry.authorized())
             rig.manager.apply(enabled: true, thresholdMinutes: 5, followsDisplaySleep: false)
-            XCTAssertFalse(entry.authorized())
-            XCTAssertFalse(entry.readyToLock(.beforeLock, 42))
-            XCTAssertGreaterThan(rig.authorizationChanges.value, 0)
+            XCTAssertFalse(entry.readyToLock(.beforeLock, 42), "A pending attempt ends when the manager restarts")
+            rig.eligible.value = false
+            XCTAssertFalse(entry.authorized(), "A locked session ends when the live opt-in is off")
+        }
+
+        func testMostRecentActivityDecidesEligibility() {
+            let rig = makeRig()
+            defer { rig.manager.stop() }
+            tick(rig, idle: 590, session: 1)
+            tick(rig, idle: 1, session: 590)
+            XCTAssertEqual(rig.starts.value, 0, "Either clock showing recent input blocks the start")
+            tick(rig, idle: 590, session: 591)
+            XCTAssertEqual(rig.starts.value, 1)
+        }
+
+        func testRemoteInputStartingAfterTheTickCancelsTheLock() throws {
+            let rig = makeRig()
+            defer { rig.manager.stop() }
+            tick(rig, idle: 590, session: 591)
+            let entry = try XCTUnwrap(rig.entry.value)
+            rig.session.value = 2
+            rig.idle.value = 592
+            XCTAssertFalse(entry.readyToLock(.beforeHold, nil))
+            rig.session.value = 593
+            XCTAssertTrue(entry.readyToLock(.beforeLock, 42), "Both clocks only moved forward")
+        }
+
+        func testScreenSleepDoesNotRevokeAnEstablishedLockedSession() async throws {
+            let rig = makeRig()
+            defer { rig.manager.stop() }
+            tick(rig, idle: 590)
+            let entry = try XCTUnwrap(rig.entry.value)
+            let changesBefore = rig.authorizationChanges.value
+            rig.center.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+            try await Task.sleep(for: .milliseconds(100))
+            XCTAssertFalse(entry.readyToLock(.beforeLock, 42), "Before the lock the event cancels")
+            XCTAssertTrue(entry.authorized(), "After the lock the coordinator's recovery owns it")
+            XCTAssertEqual(rig.authorizationChanges.value, changesBefore, "No revocation callback for a display sleep")
+        }
+
+        func testWakeLatchOnlyClearsOnFreshInputNotOnTimeoutChanges() async throws {
+            let rig = makeRig()
+            defer { rig.manager.stop() }
+            tick(rig, idle: 590)
+            rig.center.post(name: NSWorkspace.didWakeNotification, object: nil)
+            try await Task.sleep(for: .milliseconds(100))
+            for minutes in [0, nil, 20, 10] as [Int?] {
+                rig.minutes.value = minutes
+                tick(rig, idle: 591)
+            }
+            tick(rig, idle: 592)
+            XCTAssertEqual(rig.starts.value, 1, "Timeout reads and a moved target never rearm it")
+            tick(rig, idle: 3)
+            tick(rig, idle: 590)
+            XCTAssertEqual(rig.starts.value, 2)
+        }
+
+        func testTheOneShotReallyFiresAtTheTarget() async throws {
+            let began = ContinuousClock.now
+            let idle = Box<TimeInterval>(0)
+            let starts = Box(0)
+            let manager = IdleTimerManager(
+                idleSecondsProvider: { idle.value }, displaySleepPreventedProvider: { false },
+                workspaceCenter: NotificationCenter()
+            )
+            defer { manager.stop() }
+            manager.displaySleepMinutes = { 10 }
+            manager.followLead = { 10 }
+            manager.screenUnavailable = { false }
+            manager.sessionIdleSecondsProvider = { idle.value }
+            manager.externalHold = { _ in false }
+            manager.onFollowDeadlineApproaching = { _ in starts.value += 1 }
+            manager.apply(enabled: true, thresholdMinutes: 5, followsDisplaySleep: true)
+            // Idle time keeps growing with the wall clock, as it does when nobody touches the Mac.
+            let base: TimeInterval = 589.2
+            idle.value = base
+            manager.checkIdleTime()
+            XCTAssertEqual(starts.value, 0)
+            for _ in 0 ..< 20 where starts.value == 0 {
+                try await Task.sleep(for: .milliseconds(100))
+                let elapsed = began.duration(to: ContinuousClock.now)
+                idle.value = base + Double(elapsed.components.seconds)
+                    + Double(elapsed.components.attoseconds) / 1e18
+            }
+            XCTAssertEqual(starts.value, 1, "The scheduled wake-up started the attempt on its own")
+        }
+
+        func testDispatchGuardChecksDeadlineAndCancellationAfterTheActorHop() async {
+            let clock = ContinuousClock()
+            let later = clock.now + .seconds(5)
+            let past = clock.now - .seconds(1)
+            let allow: @MainActor @Sendable () -> Bool = { true }
+            let deny: @MainActor @Sendable () -> Bool = { false }
+            let manual = await DisplayStandbySystem.authorizeDispatch(nil, deadline: past, clock: clock)
+            XCTAssertTrue(manual, "The manual action has no guard and no extra window check")
+            let open = await DisplayStandbySystem.authorizeDispatch(allow, deadline: later, clock: clock)
+            XCTAssertTrue(open)
+            let vetoed = await DisplayStandbySystem.authorizeDispatch(deny, deadline: later, clock: clock)
+            XCTAssertFalse(vetoed)
+            let expired = await DisplayStandbySystem.authorizeDispatch(allow, deadline: past, clock: clock)
+            XCTAssertFalse(expired, "A request that outlived its window must not dispatch")
+            let cancelled = await Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return await DisplayStandbySystem.authorizeDispatch(allow, deadline: later, clock: clock)
+            }.value
+            XCTAssertFalse(cancelled)
         }
 
         func testSleepWakeAndSessionChangesRevokeAnAttemptAndNeedFreshInput() async throws {
@@ -275,8 +378,29 @@ import XCTest
             XCTAssertEqual(Holds.externalHold(in: released, excluding: nil, ownPID: pid), false)
             let other: [NSNumber: [[String: Any]]] = [7: [entry(id: 9, kind: "PreventUserIdleSystemSleep")]]
             XCTAssertEqual(Holds.externalHold(in: other, excluding: nil, ownPID: pid), false)
+            let internalHold: [NSNumber: [[String: Any]]] = [
+                7: [entry(id: 9, kind: "InternalPreventDisplaySleep")], NSNumber(value: pid): [entry(id: 42)],
+            ]
+            XCTAssertEqual(Holds.externalHold(in: internalHold, excluding: 42, ownPID: pid), true,
+                           "Internal display-sleep holds have the same effect")
+            XCTAssertNil(Holds.externalHold(in: foreign, excluding: 99, ownPID: pid),
+                         "The attempt's own hold must be positively found")
             let malformed: [NSNumber: [[String: Any]]] = [7: [["AssertionId": 9]]]
             XCTAssertNil(Holds.externalHold(in: malformed, excluding: nil, ownPID: pid), "Unreadable is a veto")
+        }
+
+        func testLiveAssertionShapeIdentifiesTheProcessesOwnHold() {
+            var assertion = IOPMAssertionID(0)
+            XCTAssertEqual(
+                IOPMAssertionCreateWithName(
+                    kIOPMAssertPreventUserIdleDisplaySleep as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                    "DimmerlyTests live shape probe" as CFString, &assertion
+                ), kIOReturnSuccess
+            )
+            defer { IOPMAssertionRelease(assertion) }
+            XCTAssertNotNil(FollowAssertions.externalDisplaySleepHold(excluding: assertion), "Own hold found")
+            XCTAssertEqual(FollowAssertions.externalDisplaySleepHold(excluding: nil), true)
+            XCTAssertNil(FollowAssertions.externalDisplaySleepHold(excluding: assertion &+ 1_000_000))
         }
 
         func testTheActiveTimeoutIsReadableAndUnchangedByAHeldAssertion() {

@@ -53,8 +53,10 @@
 
     /// Display-sleep holds other than the one an attempt owns.
     enum FollowAssertions {
-        /// `true` if another process holds `PreventUserIdleDisplaySleep`, `false` if none does and
-        /// `nil` if the system's answer is missing or unreadable, which callers treat as a veto.
+        /// `true` if some other assertion keeps the display awake, `false` if none does, and `nil`
+        /// if the system's answer is unreadable or the attempt's own hold cannot be positively
+        /// identified. Callers treat `nil` as a veto. Every active assertion whose type names display
+        /// sleep counts, including the internal and legacy types that macOS maps to the same effect.
         static func externalDisplaySleepHold(excluding own: UInt32?) -> Bool? {
             var raw: Unmanaged<CFDictionary>?
             guard IOPMCopyAssertionsByProcess(&raw) == kIOReturnSuccess,
@@ -66,19 +68,23 @@
         static func externalHold(
             in byProcess: [NSNumber: [[String: Any]]], excluding own: UInt32?, ownPID: pid_t
         ) -> Bool? {
-            let type = kIOPMAssertPreventUserIdleDisplaySleep as String
             var found = false
+            var ownSeen = own == nil
             for (pid, assertions) in byProcess {
                 for assertion in assertions {
                     guard let kind = assertion["AssertType"] as? String else { return nil }
-                    guard kind == type || assertion["AssertionTrueType"] as? String == type else { continue }
+                    let trueKind = assertion["AssertionTrueType"] as? String ?? kind
+                    guard kind.contains("DisplaySleep") || trueKind.contains("DisplaySleep") else { continue }
                     guard let level = assertion["AssertLevel"] as? Int else { return nil }
                     guard level != 0 else { continue }
-                    if let own, pid.int32Value == ownPID, assertion["AssertionId"] as? UInt32 == own { continue }
+                    if let own, pid.int32Value == ownPID, assertion["AssertionId"] as? UInt32 == own {
+                        ownSeen = true
+                        continue
+                    }
                     found = true
                 }
             }
-            return found
+            return ownSeen ? found : nil
         }
     }
 
@@ -146,7 +152,7 @@
             guard now.hid.isFinite, now.session.isFinite,
                   now.hid + activityTolerance >= start.hid, now.session + activityTolerance >= start.session
             else { return "input resumed" }
-            if stage == .beforeHold, max(now.hid, now.session) > TimeInterval(startMinutes) * 60 - minimumRemaining {
+            if stage == .beforeHold, min(now.hid, now.session) > TimeInterval(startMinutes) * 60 - minimumRemaining {
                 return "deadline too close"
             }
             return nil

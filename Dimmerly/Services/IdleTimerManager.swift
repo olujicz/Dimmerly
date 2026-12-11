@@ -61,8 +61,11 @@ class IdleTimerManager {
         private var followsDisplaySleep = false
         private var lastFollows = false
         private var followTimer: Timer?
-        /// Bumped whenever pending automatic attempts must stop being valid.
+        /// Bumped whenever a pending attempt, not yet locked, must stop being valid.
         private var attemptGeneration = 0
+        /// After sleep, wake or a session change, nothing starts until activity brings idle time
+        /// below this stale reading. Timeout reads never clear it.
+        private var staleIdle: TimeInterval?
         private var workspaceObservers: [NSObjectProtocol] = []
         private let workspaceCenter: NotificationCenter
         private static let followLogger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "DisplayStandby")
@@ -258,15 +261,16 @@ class IdleTimerManager {
             workspaceObservers = []
         }
 
-        /// Sleep, wake and session changes end any attempt in flight. Nothing starts again until
-        /// input brings idle time back below the target, because after a wake the old idle
+        /// Sleep, wake and session changes end any attempt that has not locked yet. An established
+        /// locked session is left to the coordinator's own sleep and wake recovery. Nothing starts
+        /// again until input brings idle time below the stale reading, because after a wake the old
         /// reading can still fall inside the start window.
         private func invalidateAttempts() {
             attemptGeneration += 1
-            hasFiredForCurrentIdle = true
+            let idle = currentFollowIdle()
+            staleIdle = min(idle.hid, idle.session)
             followTimer?.invalidate()
             followTimer = nil
-            onFollowAuthorizationChanged?()
         }
 
         /// Follow mode tick. The 10 s poll stays cheap (idle reads and one in-process timeout
@@ -276,6 +280,14 @@ class IdleTimerManager {
             followTimer?.invalidate()
             followTimer = nil
             let idle = currentFollowIdle()
+            // The most recent activity of either clock decides: remote input shows only in the
+            // combined session, local input in both.
+            let active = min(idle.hid, idle.session)
+            if let stale = staleIdle {
+                guard active + FollowStandbyPolicy.activityTolerance < stale else { return }
+                staleIdle = nil
+                hasFiredForCurrentIdle = false
+            }
             guard let minutes = displaySleepMinutes(), minutes > 0 else {
                 // Timeout disabled or unreadable: macOS will not sleep the display on idle, or
                 // the deadline is unknown, so nothing is predicted.
@@ -283,7 +295,6 @@ class IdleTimerManager {
                 return
             }
             let lead = followLead()
-            let active = max(idle.hid, idle.session)
             switch FollowStandbyPolicy.decision(idle: active, timeoutMinutes: minutes, lead: lead) {
             case let .wait(remaining):
                 hasFiredForCurrentIdle = false
@@ -302,10 +313,9 @@ class IdleTimerManager {
                 let generation = attemptGeneration
                 onFollowDeadlineApproaching?(
                     AutomaticStandbyEntry(
-                        authorized: { [weak self] in
-                            guard let self else { return false }
-                            return generation == attemptGeneration && followEligible()
-                        },
+                        // Once locked, the live opt-in alone keeps the session going; sleep and
+                        // display-sleep events there belong to the coordinator's recovery.
+                        authorized: { [weak self] in self?.followEligible() ?? false },
                         readyToLock: { [weak self] stage, own in
                             self?.followReady(
                                 stage: stage, own: own, generation: generation, start: idle, startMinutes: minutes
@@ -349,8 +359,8 @@ class IdleTimerManager {
             if reason == nil {
                 switch externalHold(own) {
                 case .some(false): break
-                case .some(true): reason = "display sleep prevented"
-                case .none: reason = "display sleep holds unreadable"
+                case .some(true): reason = "display sleep held by another assertion"
+                case .none: reason = "display sleep holds unreadable or own hold not found"
                 }
             }
             guard let reason else { return true }

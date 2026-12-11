@@ -100,8 +100,22 @@
             return unsafeBitCast(symbol, to: Lock.self)
         }()
 
+        /// Whether an automatic lock may be dispatched now. The guard runs on the main actor and the
+        /// deadline and cancellation are checked again after the hop, so a request that waited behind
+        /// the main actor cannot fire after its confirmation window has closed.
+        static func authorizeDispatch(
+            _ guardCheck: (@MainActor @Sendable () -> Bool)?, deadline: ContinuousClock.Instant,
+            clock: ContinuousClock = ContinuousClock()
+        ) async -> Bool {
+            guard let guardCheck else { return true }
+            guard await MainActor.run(body: guardCheck) else { return false }
+            return clock.now < deadline && !Task.isCancelled
+        }
+
+        /// `automaticGuard` is nil for the manual action, which keeps its direct dispatch and the
+        /// Control-Command-Q fallback. An automatic start is guarded and never posts the chord.
         @MainActor
-        static func confirmLock(mayDispatch: @escaping @MainActor @Sendable () -> Bool = { true }) async -> Bool {
+        static func confirmLock(automaticGuard: (@MainActor @Sendable () -> Bool)? = nil) async -> Bool {
             let clock = ContinuousClock()
             let deadline = clock.now + StandbyPolicy.lockConfirmationLimit
             let signal = LockSignal()
@@ -128,8 +142,7 @@
             let vetoed = Mutex(false)
             let request = Task.detached {
                 guard clock.now < deadline, !Task.isCancelled else { return }
-                // Automatic entry asks once more on the main actor right before the private call.
-                guard await MainActor.run(body: mayDispatch) else {
+                guard await authorizeDispatch(automaticGuard, deadline: deadline, clock: clock) else {
                     vetoed.withLock { $0 = true }
                     return
                 }
@@ -146,7 +159,8 @@
                 }
                 if !attemptedChord, let status = result.withLock({ $0 }), status != 0 {
                     attemptedChord = true
-                    if !isLocked(), !mayDispatch() || !postLockChord() { return false }
+                    if automaticGuard != nil { return false }
+                    if !isLocked(), !postLockChord() { return false }
                 }
                 try? await Task.sleep(for: StandbyPolicy.lockPoll)
             }

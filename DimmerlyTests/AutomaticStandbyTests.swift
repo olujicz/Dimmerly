@@ -50,7 +50,7 @@ import Testing
                 let rig = FollowRig()
                 defer { rig.manager.stop() }
                 let fixture = StandbyFixture()
-                let off = { rig.manager.apply(enabled: false, thresholdMinutes: 5, followsDisplaySleep: false) }
+                let off = { rig.turnOff() }
                 if stage == "preflight" { fixture.onRead = off } else { fixture.afterAssert = off }
                 await fixture.makeCoordinator().perform(enabled: true, automaticEntry: rig.startEntry())
                 #expect(fixture.events == (stage == "preflight" ? ["read"] : ["read", "assert", "release"]))
@@ -64,7 +64,7 @@ import Testing
             let coordinator = fixture.makeCoordinator()
             rig.manager.onFollowAuthorizationChanged = { coordinator.automaticAuthorizationChanged() }
             fixture.afterStandby = { _ in
-                rig.manager.apply(enabled: true, thresholdMinutes: 5, followsDisplaySleep: false)
+                rig.turnOff()
             }
             await coordinator.perform(enabled: true, automaticEntry: rig.startEntry())
             #expect(fixture.events.filter { $0 == "off" }.count == 1)
@@ -122,6 +122,7 @@ import Testing
             var idle: TimeInterval = 0
             var session: TimeInterval = 0
             var held: [UInt32] = []
+            var enabled = true
             var entry: AutomaticStandbyEntry?
         }
 
@@ -140,10 +141,16 @@ import Testing
             manager.displaySleepMinutes = { 10 }
             manager.followLead = { 10 }
             manager.screenUnavailable = { false }
+            manager.followEligible = { state.enabled }
             manager.sessionIdleSecondsProvider = { state.session }
             manager.externalHold = { own in state.held.contains { $0 != own } }
             manager.onFollowDeadlineApproaching = { state.entry = $0 }
             manager.apply(enabled: true, thresholdMinutes: 5, followsDisplaySleep: true)
+        }
+
+        func turnOff() {
+            state.enabled = false
+            manager.apply(enabled: false, thresholdMinutes: 5, followsDisplaySleep: false)
         }
 
         /// Reaches the start window and returns the entry the manager hands to the coordinator.
