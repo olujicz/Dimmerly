@@ -19,6 +19,7 @@
 		D814EB5EDE206ACB4C06F277 /* DisplayStandbyCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76DB4B851627FDE5B371B270 /* DisplayStandbyCoordinator.swift */; };
 		5389FE4B941E1ADE7F16BB32 /* DisplayStandbyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 635348CF40D52AC9A78ADCAD /* DisplayStandbyTests.swift */; };
 		FD00000000000000000012 /* FollowDisplaySleepTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD00000000000000000002 /* FollowDisplaySleepTests.swift */; };
+		FD00000000000000000013 /* AutomaticStandbyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD00000000000000000003 /* AutomaticStandbyTests.swift */; };
 		HH0000000000000000000011 /* HiDPITransaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = HH0000000000000000000001 /* HiDPITransaction.swift */; };
 		HH0000000000000000000012 /* HiDPIHelperCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = HH0000000000000000000002 /* HiDPIHelperCommand.swift */; };
 		HH0000000000000000000013 /* HiDPITransaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = HH0000000000000000000001 /* HiDPITransaction.swift */; };
@@ -248,6 +249,7 @@
 		76DB4B851627FDE5B371B270 /* DisplayStandbyCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayStandbyCoordinator.swift; sourceTree = "<group>"; };
 		635348CF40D52AC9A78ADCAD /* DisplayStandbyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayStandbyTests.swift; sourceTree = "<group>"; };
 		FD00000000000000000002 /* FollowDisplaySleepTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowDisplaySleepTests.swift; sourceTree = "<group>"; };
+		FD00000000000000000003 /* AutomaticStandbyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomaticStandbyTests.swift; sourceTree = "<group>"; };
 		HH0000000000000000000001 /* HiDPITransaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiDPITransaction.swift; sourceTree = "<group>"; };
 		HH0000000000000000000002 /* HiDPIHelperCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiDPIHelperCommand.swift; sourceTree = "<group>"; };
 		HH0000000000000000000003 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -671,6 +673,7 @@
 				T1B2C3D4E5F6A7B8C9D0E300 /* DisplayControllerTests.swift */,
 				635348CF40D52AC9A78ADCAD /* DisplayStandbyTests.swift */,
 				FD00000000000000000002 /* FollowDisplaySleepTests.swift */,
+				FD00000000000000000003 /* AutomaticStandbyTests.swift */,
 				HW00000000000000000005 /* HardwareBrightnessManagerTests.swift */,
 				T1B2C3D4E5F6A7B8C9D0E320 /* KeyboardShortcutTests.swift */,
 				AS0000000000000000000001 /* AppStoreShortcutManagerTests.swift */,
@@ -1068,6 +1071,7 @@
 				T1B2C3D4E5F6A7B8C9D0E301 /* DisplayControllerTests.swift in Sources */,
 				5389FE4B941E1ADE7F16BB32 /* DisplayStandbyTests.swift in Sources */,
 				FD00000000000000000012 /* FollowDisplaySleepTests.swift in Sources */,
+				FD00000000000000000013 /* AutomaticStandbyTests.swift in Sources */,
 				DA00000000000000000002 /* DimmerlyAppTests.swift in Sources */,
 				DM00000000000000000012 /* DemoTimelineTests.swift in Sources */,
 				T1B2C3D4E5F6A7B8C9D0E311 /* AppSettingsTests.swift in Sources */,

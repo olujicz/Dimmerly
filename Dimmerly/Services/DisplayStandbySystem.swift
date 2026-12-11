@@ -85,7 +85,8 @@
                     if activity != 0 { IOPMAssertionRelease(activity) }
                     IOPMAssertionRelease(assertion)
                     logger.notice("Released monitor standby display-sleep assertion")
-                }
+                },
+                assertionID: assertion
             )
         }
 
@@ -100,7 +101,7 @@
         }()
 
         @MainActor
-        static func confirmLock() async -> Bool {
+        static func confirmLock(mayDispatch: @escaping @MainActor @Sendable () -> Bool = { true }) async -> Bool {
             let clock = ContinuousClock()
             let deadline = clock.now + StandbyPolicy.lockConfirmationLimit
             let signal = LockSignal()
@@ -124,21 +125,28 @@
             #endif
             guard !isLocked() else { return false }
             let result = Mutex<Int32?>(nil)
+            let vetoed = Mutex(false)
             let request = Task.detached {
                 guard clock.now < deadline, !Task.isCancelled else { return }
+                // Automatic entry asks once more on the main actor right before the private call.
+                guard await MainActor.run(body: mayDispatch) else {
+                    vetoed.withLock { $0 = true }
+                    return
+                }
                 let status = useChord ? -1 : (lockImmediately?() ?? -1)
                 result.withLock { $0 = status }
             }
             defer { request.cancel() }
             var attemptedChord = false
             while clock.now < deadline, !Task.isCancelled {
+                if vetoed.withLock({ $0 }) { return false }
                 if signal.didLock, isLocked() {
                     logger.notice("Confirmed the console session is locked")
                     return true
                 }
                 if !attemptedChord, let status = result.withLock({ $0 }), status != 0 {
                     attemptedChord = true
-                    if !isLocked(), !postLockChord() { return false }
+                    if !isLocked(), !mayDispatch() || !postLockChord() { return false }
                 }
                 try? await Task.sleep(for: StandbyPolicy.lockPoll)
             }

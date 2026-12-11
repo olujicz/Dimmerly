@@ -31,6 +31,8 @@
     struct StandbyDisplayPower {
         let declareUserActivity: () -> Void
         let release: () -> Void
+        /// The IOKit assertion this hold created, so an automatic start can tell it from foreign holds.
+        var assertionID: UInt32?
     }
 
     struct StandbyDDCHold: Equatable, Sendable {

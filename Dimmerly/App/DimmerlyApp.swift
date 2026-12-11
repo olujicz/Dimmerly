@@ -416,9 +416,14 @@ final class AppServices {
     private func configureIdleTimer() {
         #if !APPSTORE
             idleTimerManager.mayFireIdleAction = { !DisplayStandbyCoordinator.shared.blocksSleep }
-            idleTimerManager.followEligible = { [settings] in settings.followStandbyEligible }
-            idleTimerManager.onFollowDeadlineApproaching = { stillValid in
-                Task { await DisplayStandbyCoordinator.shared.perform(enabled: true, automaticEntry: stillValid) }
+            idleTimerManager.followEligible = { [settings] in
+                settings.idleTimerEnabled && settings.followsDisplaySleepNow && settings.followStandbyEligible
+            }
+            idleTimerManager.onFollowDeadlineApproaching = { entry in
+                Task { await DisplayStandbyCoordinator.shared.perform(enabled: true, automaticEntry: entry) }
+            }
+            idleTimerManager.onFollowAuthorizationChanged = {
+                DisplayStandbyCoordinator.shared.automaticAuthorizationChanged()
             }
         #endif
         idleTimerManager.onIdleThresholdReached = { [settings] in

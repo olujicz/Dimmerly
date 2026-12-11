@@ -11,6 +11,7 @@
 //  - Reset on activity (allows firing again after next idle period)
 //
 
+import AppKit
 import CoreGraphics
 import Foundation
 import IOKit.pwr_mgt
@@ -43,19 +44,29 @@ class IdleTimerManager {
 
     #if !APPSTORE
         /// Called once per idle period, `FollowStandbyPolicy.lead` before the macOS display-sleep
-        /// deadline, in follow mode. The closure answers whether the start is still valid and is
-        /// asked again right before the lock.
-        var onFollowDeadlineApproaching: ((_ stillValid: @escaping () -> Bool) -> Void)?
-        /// Whether follow mode may act now (qualified setup and compatible options).
+        /// deadline, in follow mode.
+        var onFollowDeadlineApproaching: ((AutomaticStandbyEntry) -> Void)?
+        /// Called when the mode, the timer or the system state changed in a way that can revoke
+        /// an automatic attempt already under way.
+        var onFollowAuthorizationChanged: (() -> Void)?
+        /// Whether follow mode is switched on and the setup may use it, read live from settings.
         var followEligible: () -> Bool = { true }
-        /// Whether the screen is already locked or asleep.
+        /// Whether the screen is already locked or asleep, or the session state is unreadable.
         var screenUnavailable: () -> Bool = IdleTimerManager.systemScreenUnavailable
         var displaySleepMinutes: () -> Int? = DisplaySleepTimeout.activeMinutes
+        var sessionIdleSecondsProvider: IdleSecondsProvider = IdleTimerManager.systemSessionIdleSeconds
+        /// Another process's display-sleep hold: `nil` when it cannot be determined.
+        var externalHold: (UInt32?) -> Bool? = FollowAssertions.externalDisplaySleepHold
         var followLead: () -> TimeInterval = { FollowStandbyPolicy.lead }
         private var followsDisplaySleep = false
         private var lastFollows = false
         private var followTimer: Timer?
+        /// Bumped whenever pending automatic attempts must stop being valid.
+        private var attemptGeneration = 0
+        private var workspaceObservers: [NSObjectProtocol] = []
+        private let workspaceCenter: NotificationCenter
         private static let followLogger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "DisplayStandby")
+        var followCheckScheduled: Bool { followTimer != nil }
     #endif
 
     /// Idle threshold in seconds (converted from user setting in minutes)
@@ -78,14 +89,27 @@ class IdleTimerManager {
     /// presentations, `caffeinate -d`). Injectable for tests.
     private let displaySleepPreventedProvider: DisplaySleepPreventedProvider
 
-    init(
-        idleSecondsProvider: @escaping IdleSecondsProvider = IdleTimerManager.systemIdleSeconds,
-        displaySleepPreventedProvider: @escaping DisplaySleepPreventedProvider =
-            IdleTimerManager.systemDisplaySleepPrevented
-    ) {
-        self.idleSecondsProvider = idleSecondsProvider
-        self.displaySleepPreventedProvider = displaySleepPreventedProvider
-    }
+    #if APPSTORE
+        init(
+            idleSecondsProvider: @escaping IdleSecondsProvider = IdleTimerManager.systemIdleSeconds,
+            displaySleepPreventedProvider: @escaping DisplaySleepPreventedProvider =
+                IdleTimerManager.systemDisplaySleepPrevented
+        ) {
+            self.idleSecondsProvider = idleSecondsProvider
+            self.displaySleepPreventedProvider = displaySleepPreventedProvider
+        }
+    #else
+        init(
+            idleSecondsProvider: @escaping IdleSecondsProvider = IdleTimerManager.systemIdleSeconds,
+            displaySleepPreventedProvider: @escaping DisplaySleepPreventedProvider =
+                IdleTimerManager.systemDisplaySleepPrevented,
+            workspaceCenter: NotificationCenter = NSWorkspace.shared.notificationCenter
+        ) {
+            self.idleSecondsProvider = idleSecondsProvider
+            self.displaySleepPreventedProvider = displaySleepPreventedProvider
+            self.workspaceCenter = workspaceCenter
+        }
+    #endif
 
     /// True while any process holds a `PreventUserIdleDisplaySleep` power assertion.
     ///
@@ -121,6 +145,9 @@ class IdleTimerManager {
     func start(thresholdMinutes: Int) {
         stop()
         thresholdSeconds = TimeInterval(thresholdMinutes * 60)
+        #if !APPSTORE
+            if followsDisplaySleep { addWorkspaceObservers() }
+        #endif
         pollingTimer.start(interval: 10) { [weak self] in
             self?.checkIdleTime()
         }
@@ -133,6 +160,8 @@ class IdleTimerManager {
         #if !APPSTORE
             followTimer?.invalidate()
             followTimer = nil
+            attemptGeneration += 1
+            removeWorkspaceObservers()
         #endif
     }
 
@@ -156,6 +185,9 @@ class IdleTimerManager {
         } else {
             stop()
         }
+        #if !APPSTORE
+            onFollowAuthorizationChanged?()
+        #endif
     }
 
     /// Checks current system idle time and fires callback if threshold is crossed.
@@ -191,17 +223,59 @@ class IdleTimerManager {
     }
 
     #if !APPSTORE
-        nonisolated static func systemScreenUnavailable() -> Bool {
-            DisplayStandbySystem.isLocked() || CGDisplayIsAsleep(CGMainDisplayID()) != 0
+        /// Seconds since the last event in the combined session. Remote input can show here
+        /// without moving the local HID clock.
+        static func systemSessionIdleSeconds() -> TimeInterval {
+            guard let anyInputEventType = CGEventType(rawValue: UInt32.max) else { return 0 }
+            return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInputEventType)
         }
 
-        /// Follow mode tick. The 10 s poll stays cheap (one idle read and one in-process timeout
+        /// Unreadable or off-console session state counts as unavailable.
+        nonisolated static func systemScreenUnavailable() -> Bool {
+            guard let session = CGSessionCopyCurrentDictionary() as? [String: Any],
+                  session["kCGSSessionOnConsoleKey"] as? Bool == true,
+                  session["CGSSessionScreenIsLocked"] as? Bool != true
+            else { return true }
+            return CGDisplayIsAsleep(CGMainDisplayID()) != 0
+        }
+
+        private func addWorkspaceObservers() {
+            guard workspaceObservers.isEmpty else { return }
+            let names: [Notification.Name] = [
+                NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification,
+                NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification,
+                NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.sessionDidBecomeActiveNotification,
+            ]
+            workspaceObservers = names.map { name in
+                workspaceCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.invalidateAttempts() }
+                }
+            }
+        }
+
+        private func removeWorkspaceObservers() {
+            workspaceObservers.forEach(workspaceCenter.removeObserver)
+            workspaceObservers = []
+        }
+
+        /// Sleep, wake and session changes end any attempt in flight. Nothing starts again until
+        /// input brings idle time back below the target, because after a wake the old idle
+        /// reading can still fall inside the start window.
+        private func invalidateAttempts() {
+            attemptGeneration += 1
+            hasFiredForCurrentIdle = true
+            followTimer?.invalidate()
+            followTimer = nil
+            onFollowAuthorizationChanged?()
+        }
+
+        /// Follow mode tick. The 10 s poll stays cheap (idle reads and one in-process timeout
         /// read). Within one poll interval of the target a one-shot timer wakes at the target
-        /// itself, and both idle time and the timeout are read again before anything starts.
+        /// itself, and idle time and the timeout are read again before anything starts.
         private func checkFollowDeadline() {
             followTimer?.invalidate()
             followTimer = nil
-            let idle = idleSecondsProvider()
+            let idle = currentFollowIdle()
             guard let minutes = displaySleepMinutes(), minutes > 0 else {
                 // Timeout disabled or unreadable: macOS will not sleep the display on idle, or
                 // the deadline is unknown, so nothing is predicted.
@@ -209,7 +283,8 @@ class IdleTimerManager {
                 return
             }
             let lead = followLead()
-            switch FollowStandbyPolicy.decision(idle: idle, timeoutMinutes: minutes, lead: lead) {
+            let active = max(idle.hid, idle.session)
+            switch FollowStandbyPolicy.decision(idle: active, timeoutMinutes: minutes, lead: lead) {
             case let .wait(remaining):
                 hasFiredForCurrentIdle = false
                 if remaining <= 10 { scheduleFollowCheck(after: max(remaining, 0.05)) }
@@ -217,22 +292,32 @@ class IdleTimerManager {
                 hasFiredForCurrentIdle = true
             case .start:
                 guard !hasFiredForCurrentIdle else { return }
-                guard followEligible(), !screenUnavailable(), !displaySleepPreventedProvider(),
-                      mayFireIdleAction()
-                else {
-                    // The next tick may still start inside the lateness window.
-                    return
-                }
+                guard followEligible(), !screenUnavailable(), externalHold(nil) == false, mayFireIdleAction()
+                else { return } // the next tick may still start inside the lateness window
                 hasFiredForCurrentIdle = true
-                let idleText = String(format: "%.1f", idle)
+                let idleText = String(format: "%.1f", active)
                 Self.followLogger.notice(
                     "Automatic monitor standby starting at idle \(idleText) s of \(minutes * 60) s timeout"
                 )
-                let startIdle = idle
-                onFollowDeadlineApproaching? { [weak self] in
-                    self?.followEntryStillValid(startIdle: startIdle, startMinutes: minutes) ?? false
-                }
+                let generation = attemptGeneration
+                onFollowDeadlineApproaching?(
+                    AutomaticStandbyEntry(
+                        authorized: { [weak self] in
+                            guard let self else { return false }
+                            return generation == attemptGeneration && followEligible()
+                        },
+                        readyToLock: { [weak self] stage, own in
+                            self?.followReady(
+                                stage: stage, own: own, generation: generation, start: idle, startMinutes: minutes
+                            ) ?? false
+                        }
+                    )
+                )
             }
+        }
+
+        private func currentFollowIdle() -> FollowStandbyPolicy.Idle {
+            .init(hid: idleSecondsProvider(), session: sessionIdleSecondsProvider())
         }
 
         private func scheduleFollowCheck(after delay: TimeInterval) {
@@ -244,22 +329,33 @@ class IdleTimerManager {
             followTimer = timer
         }
 
-        private func followEntryStillValid(startIdle: TimeInterval, startMinutes: Int) -> Bool {
-            var reason = FollowStandbyPolicy.entryStillValid(
-                startIdle: startIdle, idle: idleSecondsProvider(),
-                startMinutes: startMinutes, minutes: displaySleepMinutes()
-            )
+        private func followReady(
+            stage: FollowStandbyPolicy.Stage, own: UInt32?, generation: Int,
+            start: FollowStandbyPolicy.Idle, startMinutes: Int
+        ) -> Bool {
+            var reason: String? = if generation != attemptGeneration {
+                "mode, timer or system state changed"
+            } else if !followEligible() {
+                "mode off or setup no longer eligible"
+            } else {
+                FollowStandbyPolicy.entryStillValid(
+                    stage: stage, start: start, now: currentFollowIdle(),
+                    startMinutes: startMinutes, minutes: displaySleepMinutes()
+                )
+            }
+            if reason == nil, screenUnavailable() {
+                reason = "screen locked, asleep or session unreadable"
+            }
             if reason == nil {
-                if !followEligible() {
-                    reason = "setup no longer eligible"
-                } else if screenUnavailable() {
-                    reason = "screen locked or asleep"
-                } else if displaySleepPreventedProvider() {
-                    reason = "display sleep prevented"
+                switch externalHold(own) {
+                case .some(false): break
+                case .some(true): reason = "display sleep prevented"
+                case .none: reason = "display sleep holds unreadable"
                 }
             }
             guard let reason else { return true }
-            Self.followLogger.notice("Automatic monitor standby cancelled before lock: \(reason)")
+            let point = stage == .beforeHold ? "before the hold" : "before lock"
+            Self.followLogger.notice("Automatic monitor standby cancelled \(point): \(reason)")
             return false
         }
     #endif

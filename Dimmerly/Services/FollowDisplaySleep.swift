@@ -21,10 +21,11 @@
 
     /// Reads the display-sleep timeout that is in use right now.
     ///
-    /// `IOPMGetAggressiveness(kPMMinutesToDim)` is the public IOKit value that `pmset -g live`
-    /// reports as `displaysleep` ("Currently in use", zero means never). It follows the active
-    /// power source and profile, needs no entitlement, subprocess or privilege, and is a single
-    /// in-process call, so no polling cost needs bounding.
+    /// `IOPMGetAggressiveness(kPMMinutesToDim)` is the public IOKit factor for the display timeout.
+    /// It matched `pmset -g live` `displaysleep` on this desk's AC profile (zero means never), needs
+    /// no entitlement, subprocess or privilege, and is one in-process call. That it tracks power
+    /// source switches is an assumption not yet verified on a battery Mac, so the value is read
+    /// again before every start and lock and any change cancels the attempt.
     enum DisplaySleepTimeout {
         static func activeMinutes() -> Int? {
             let connection = IOPMFindPowerManagement(mach_port_t(MACH_PORT_NULL))
@@ -35,6 +36,49 @@
                   minutes <= 24 * 60
             else { return nil }
             return Int(minutes)
+        }
+    }
+
+    /// One automatic start. The coordinator asks `readyToLock` at each point where it could still
+    /// back out without having changed anything, and `authorized` between standby cycles.
+    @MainActor
+    struct AutomaticStandbyEntry {
+        /// The mode is still switched on, the attempt is current and the setup is eligible.
+        var authorized: () -> Bool
+        /// Full check before the hold (`beforeHold`) and at each lock dispatch (`beforeLock`).
+        /// `ownAssertion` is the display-sleep hold this attempt created, which does not count
+        /// as someone else keeping the display awake.
+        var readyToLock: (_ stage: FollowStandbyPolicy.Stage, _ ownAssertion: UInt32?) -> Bool
+    }
+
+    /// Display-sleep holds other than the one an attempt owns.
+    enum FollowAssertions {
+        /// `true` if another process holds `PreventUserIdleDisplaySleep`, `false` if none does and
+        /// `nil` if the system's answer is missing or unreadable, which callers treat as a veto.
+        static func externalDisplaySleepHold(excluding own: UInt32?) -> Bool? {
+            var raw: Unmanaged<CFDictionary>?
+            guard IOPMCopyAssertionsByProcess(&raw) == kIOReturnSuccess,
+                  let byProcess = raw?.takeRetainedValue() as? [NSNumber: [[String: Any]]]
+            else { return nil }
+            return externalHold(in: byProcess, excluding: own, ownPID: getpid())
+        }
+
+        static func externalHold(
+            in byProcess: [NSNumber: [[String: Any]]], excluding own: UInt32?, ownPID: pid_t
+        ) -> Bool? {
+            let type = kIOPMAssertPreventUserIdleDisplaySleep as String
+            var found = false
+            for (pid, assertions) in byProcess {
+                for assertion in assertions {
+                    guard let kind = assertion["AssertType"] as? String else { return nil }
+                    guard kind == type || assertion["AssertionTrueType"] as? String == type else { continue }
+                    guard let level = assertion["AssertLevel"] as? Int else { return nil }
+                    guard level != 0 else { continue }
+                    if let own, pid.int32Value == ownPID, assertion["AssertionId"] as? UInt32 == own { continue }
+                    found = true
+                }
+            }
+            return found
         }
     }
 
@@ -83,13 +127,28 @@
             return idle - target <= maximumLateness ? .start : .skipIdlePeriod
         }
 
-        /// Whether an entry begun at `startIdle` may still lock the screen at `idle`.
+        enum Stage { case beforeHold, beforeLock }
+
+        struct Idle: Equatable {
+            /// Seconds since the last local HID event.
+            var hid: TimeInterval
+            /// Seconds since the last event in the combined session, which also sees remote input.
+            var session: TimeInterval
+        }
+
+        /// Whether an entry begun at `start` may still continue at `now`. The time budget applies
+        /// only before the display-sleep hold exists: once it is held macOS no longer turns the
+        /// displays off on idle, so a lock a moment past the old deadline is still safe.
         static func entryStillValid(
-            startIdle: TimeInterval, idle: TimeInterval, startMinutes: Int, minutes: Int?
+            stage: Stage, start: Idle, now: Idle, startMinutes: Int, minutes: Int?
         ) -> String? {
             guard minutes == startMinutes else { return "display timeout changed" }
-            guard idle.isFinite, idle + activityTolerance >= startIdle else { return "input resumed" }
-            guard idle <= TimeInterval(startMinutes) * 60 - minimumRemaining else { return "deadline too close" }
+            guard now.hid.isFinite, now.session.isFinite,
+                  now.hid + activityTolerance >= start.hid, now.session + activityTolerance >= start.session
+            else { return "input resumed" }
+            if stage == .beforeHold, max(now.hid, now.session) > TimeInterval(startMinutes) * 60 - minimumRemaining {
+                return "deadline too close"
+            }
             return nil
         }
     }

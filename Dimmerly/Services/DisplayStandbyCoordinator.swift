@@ -20,7 +20,7 @@
             var canAgeRecovery: () -> Bool
             var recoverQuarantinedJournal: () async -> Void
             var assertDisplaySleep: () -> StandbyDisplayPower?
-            var confirmLock: () async -> Bool
+            var confirmLock: (_ mayDispatch: @escaping @MainActor @Sendable () -> Bool) async -> Bool
             var isLocked: () -> Bool
             var keysReleased: () -> Bool
             var input: () -> [Double]?
@@ -78,6 +78,7 @@
         var lastRecoveryEnded: ContinuousClock.Instant?
         @ObservationIgnored var backgroundRetryInFlight = false
         @ObservationIgnored var retryTask: Task<Void, Never>?
+        private var activeAutomatic: AutomaticStandbyEntry?
         private var wakeMonitor: WorkspaceWakeMonitor?
         var terminating = false
         static let logger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "DisplayStandby")
@@ -102,11 +103,12 @@
 
         /// Starts the normal action.
         ///
-        /// `automaticEntry` marks an idle-timer start ahead of the macOS display timeout. It
-        /// returns whether the person is still away right before the lock. An automatic start never
+        /// `automaticEntry` marks an idle-timer start ahead of the macOS display timeout. It is
+        /// asked whether the person is still away before the hold and at each lock dispatch, and
+        /// whether the mode is still on between cycles. An automatic start never
         /// runs native sleep or recovery prompts: when it cannot do standby, macOS keeps its own
         /// timeout in charge.
-        func perform(enabled: Bool, automaticEntry: (() -> Bool)? = nil) async {
+        func perform(enabled: Bool, automaticEntry: AutomaticStandbyEntry? = nil) async {
             guard !terminating, !Task.isCancelled else { return }
             if automaticEntry != nil {
                 guard enabled, journalAvailable, !isBusy, pending.isEmpty, !backgroundRetryInFlight else { return }
@@ -208,12 +210,24 @@
             recoveryHelper = nil
         }
 
+        /// Called when the Idle Timer or follow mode changed. An automatic session that is no
+        /// longer authorized stops holding the displays; the normal recovery wakes them.
+        func automaticAuthorizationChanged() {
+            guard isBusy, let activeAutomatic, !activeAutomatic.authorized() else { return }
+            Self.logger.notice("Automatic monitor standby no longer authorized; restoring the displays")
+            interrupt()
+        }
+
         private func run(
-            enrolling candidate: StandbyTarget?, automaticEntry: (() -> Bool)? = nil
+            enrolling candidate: StandbyTarget?, automaticEntry: AutomaticStandbyEntry? = nil
         ) async -> StandbyEnrollmentResult {
             let automatic = automaticEntry != nil
             begin()
-            defer { finish() }
+            activeAutomatic = automaticEntry
+            defer {
+                activeAutomatic = nil
+                finish()
+            }
 
             guard let targets = await operations.targets(), !targets.isEmpty else {
                 await useNativeFallback(enrolling: candidate, automatic: automatic)
@@ -243,19 +257,29 @@
                 }
                 return .couldNotStart
             }
+            // Backing out costs nothing yet. Check before the hold so a start that ran late is not
+            // locked in after macOS would already have acted.
+            if let automaticEntry, !automaticEntry.readyToLock(.beforeHold, nil) { return .couldNotStart }
             guard let power = operations.assertDisplaySleep() else {
                 await useNativeFallback(enrolling: candidate, automatic: automatic)
                 return .couldNotStart
             }
             let assertionDeadline = operations.now() + StandbyPolicy.assertionHoldLimit
-            // Last check before the automatic lock: a person who came back, a changed timeout or a
-            // video that started must not be locked out. The native timeout stays in charge.
-            if let automaticEntry, !automaticEntry() {
-                power.release()
-                return .couldNotStart
+            // Last checks before the automatic lock: a person who came back, a changed timeout, a
+            // foreign hold, a changed setup or a different monitor topology must not be locked out.
+            // The native timeout stays in charge.
+            let own = power.assertionID
+            if let automaticEntry {
+                let current = await operations.targets()
+                guard current.map({ Set($0.map(\.route)) }) == setup, automaticEntry.readyToLock(.beforeLock, own)
+                else {
+                    power.release()
+                    return .couldNotStart
+                }
+                Self.logger.notice("Automatic monitor standby requesting lock")
             }
-            if automatic { Self.logger.notice("Automatic monitor standby requesting lock") }
-            guard await operations.confirmLock() else {
+            let mayDispatch: @MainActor @Sendable () -> Bool = { automaticEntry?.readyToLock(.beforeLock, own) ?? true }
+            guard await operations.confirmLock(mayDispatch) else {
                 power.release()
                 await useNativeFallback(enrolling: candidate, automatic: automatic)
                 return .couldNotStart
@@ -286,7 +310,9 @@
         ) async -> StandbyEnrollmentResult {
             var baseline = baseline
             var cycle = 0
-            while canStayLocked, journalAvailable, operations.now() < session.assertionDeadline {
+            while canStayLocked, journalAvailable, operations.now() < session.assertionDeadline,
+                  activeAutomatic?.authorized() ?? true
+            {
                 writePermission = StandbyEntryPermission(helperRunning: session.helper.isRunning)
                 let entry = await enter(
                     session.selected, topology: session.topology, session: session.id, baseline: baseline

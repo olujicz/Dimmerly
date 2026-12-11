@@ -736,9 +736,9 @@ import Testing
         @Test func automaticEntryLocksBeforeStandbyLikeTheManualAction() async {
             let fixture = StandbyFixture()
             let coordinator = fixture.makeCoordinator()
-            await coordinator.perform(enabled: true, automaticEntry: { fixture.events.append("gate"); return true })
+            await coordinator.perform(enabled: true, automaticEntry: .stub(true))
             #expect(fixture.events == [
-                "read", "assert", "gate", "lock", "helper", "journal", "off", "activity", "wake", "clear",
+                "read", "assert", "lock", "helper", "journal", "off", "activity", "wake", "clear",
                 "release", "disarm",
             ])
         }
@@ -746,8 +746,8 @@ import Testing
         @Test func automaticEntryStopsBeforeTheLockWhenTheFinalCheckFails() async {
             let fixture = StandbyFixture()
             let coordinator = fixture.makeCoordinator()
-            await coordinator.perform(enabled: true, automaticEntry: { fixture.events.append("gate"); return false })
-            #expect(fixture.events == ["read", "assert", "gate", "release"])
+            await coordinator.perform(enabled: true, automaticEntry: .stub(false))
+            #expect(fixture.events == ["read"])
             #expect(coordinator.qualifications.count == 1)
             #expect(!coordinator.blocksSleep)
         }
@@ -755,22 +755,22 @@ import Testing
         @Test func automaticEntryLeavesNativeSleepToMacOSWhenLockIsNotConfirmed() async {
             let fixture = StandbyFixture(locks: false)
             let coordinator = fixture.makeCoordinator()
-            await coordinator.perform(enabled: true, automaticEntry: { true })
+            await coordinator.perform(enabled: true, automaticEntry: .stub(true))
             #expect(fixture.events == ["read", "assert", "lock", "release"])
         }
 
         @Test func automaticEntryNeverRunsNativeSleepOrRecoversWhenItCannotStart() async {
             let unqualified = StandbyFixture(qualified: false)
-            await unqualified.makeCoordinator().perform(enabled: true, automaticEntry: { true })
+            await unqualified.makeCoordinator().perform(enabled: true, automaticEntry: .stub(true))
             #expect(unqualified.events.isEmpty)
 
             let disabled = StandbyFixture()
-            await disabled.makeCoordinator().perform(enabled: false, automaticEntry: { true })
+            await disabled.makeCoordinator().perform(enabled: false, automaticEntry: .stub(true))
             #expect(disabled.events.isEmpty)
 
             let pending = StandbyFixture(pending: true)
             let coordinator = pending.makeCoordinator()
-            await coordinator.perform(enabled: true, automaticEntry: { true })
+            await coordinator.perform(enabled: true, automaticEntry: .stub(true))
             #expect(pending.events.isEmpty)
             #expect(!coordinator.pending.isEmpty)
         }
@@ -798,7 +798,7 @@ import Testing
     }
 
     @MainActor
-    private final class StandbyFixture {
+    final class StandbyFixture {
         let target = StandbyTarget(route: StandbyRoute(path: "path", vendor: 1, product: 2, serial: 3, address: 0x37),
                                    id: 1, proxy: 2, x: 0, y: 0)
         var events: [String] = []
@@ -836,6 +836,9 @@ import Testing
         }
 
         var afterStandby: (StandbyFixture) -> Void = { _ in }
+        var onRead: () -> Void = {}
+        var afterAssert: () -> Void = {}
+        var beforeLockDispatch: () -> Void = {}
         var beforeWakeReturns: () async -> Void = {}
         var wakeResult: (StandbyFixture) -> StandbyWakeResult = { _ in .verified }
 
@@ -855,6 +858,22 @@ import Testing
             self.inputIndex = inputIndex
         }
 
+        private func recordRead() -> UInt16 {
+            events.append("read")
+            onRead()
+            return 1
+        }
+
+        private func confirmLock(mayDispatch: @MainActor () -> Bool) -> Bool {
+            beforeLockDispatch()
+            guard mayDispatch() else {
+                events.append("lock vetoed")
+                return false
+            }
+            events.append("lock")
+            return locks
+        }
+
         func makeCoordinator() -> DisplayStandbyCoordinator {
             let setup = Set(([target] + [otherTarget].compactMap(\.self)).map(\.route))
             let qualifications = Set(setup.map { StandbyQualification(route: $0, setup: setup) })
@@ -865,7 +884,7 @@ import Testing
                         let first = self.targetActive ? self.target : self.reenumeratedTarget
                         return [first, self.otherTarget].compactMap(\.self)
                     },
-                    read: { _ in self.events.append("read"); return 1 },
+                    read: { _ in self.recordRead() },
                     standby: { _, _, _, _ in
                         self.events.append("off")
                         self.standbyAt = self.elapsed
@@ -884,12 +903,14 @@ import Testing
                     recoverQuarantinedJournal: { self.events.append("quarantine probe") },
                     assertDisplaySleep: {
                         self.events.append("assert")
+                        self.afterAssert()
                         return StandbyDisplayPower(
                             declareUserActivity: { self.events.append("activity") },
-                            release: { self.events.append("release") }
+                            release: { self.events.append("release") },
+                            assertionID: 42
                         )
                     },
-                    confirmLock: { self.events.append("lock"); return self.locks },
+                    confirmLock: { self.confirmLock(mayDispatch: $0) },
                     isLocked: { self.locked },
                     keysReleased: { self.elapsed >= self.releaseAfter },
                     input: {
