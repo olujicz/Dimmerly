@@ -34,6 +34,8 @@ enum DisplayError: LocalizedError {
 
         /// The DDC/CI transaction timed out waiting for a monitor response.
         case ddcTimeout
+
+        case standbyWakeUnverified
     #endif
 
     /// The app does not have permission to execute system commands
@@ -87,6 +89,8 @@ enum DisplayError: LocalizedError {
                     "Display Communication Timeout",
                     comment: "Error title: DDC transaction timeout"
                 )
+            case .standbyWakeUnverified:
+                String(localized: "Couldn’t Wake a Monitor", comment: "Title of the pending standby wake alert")
         #endif
         case .permissionDenied:
             NSLocalizedString("Permission Denied", comment: "Error title: missing permissions")
@@ -149,6 +153,13 @@ enum DisplayError: LocalizedError {
                         + "Some monitors need extra time to process DDC commands. "
                         + "Try again or check the display connection.",
                     comment: "Recovery: DDC timeout"
+                )
+            case .standbyWakeUnverified:
+                String(
+                    localized: """
+                    Press a key or click to try again. If the screen stays black, reconnect its video cable.
+                    """,
+                    comment: "Recovery instructions when a monitor has not verified wake from standby"
                 )
         #endif
         case .permissionDenied:

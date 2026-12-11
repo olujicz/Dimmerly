@@ -8,29 +8,36 @@
 
     struct DisplayStandbySettings: View {
         @Environment(AppSettings.self) private var settings
-        @State private var coordinator = DisplayStandbyCoordinator.shared
+        private let coordinator = DisplayStandbyCoordinator.shared
         @State private var targets: [StandbyTarget] = []
         @State private var testing: StandbyTarget?
         @State private var pictureCheck: StandbyQualification?
         @State private var showPreparation = false
         @State private var showPictureCheck = false
         @State private var showFailure = false
+        @State private var showInterruption = false
 
         var body: some View {
             @Bindable var settings = settings
             let screenChange = NSApplication.didChangeScreenParametersNotification
             let screenChanges = NotificationCenter.default.publisher(for: screenChange)
-            Toggle("Use monitor standby when available", isOn: $settings.monitorStandbyEnabled)
+            Toggle("Use monitor standby", isOn: $settings.monitorStandbyEnabled)
+                .disabled(!settings.ddcEnabled)
                 .onChange(of: settings.monitorStandbyEnabled) {
                     if !settings.monitorStandbyEnabled { coordinator.interrupt() }
                 }
-            Text("Locks your Mac immediately and keeps the video signal active. Press any key or click to wake.")
+            Text(
+                """
+                Turn Displays Off locks your Mac and puts tested monitors in standby without cutting their signal. \
+                Press any key or click to wake them. Your Mac stays awake while locked, for up to 8 hours.
+                """
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            Text("If a connected monitor hasn't passed Test Standby, Turn Displays Off uses normal display sleep.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text("If any display is unqualified, macOS puts all displays to sleep.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Menu("Test standby") {
+            Menu("Test Standby…") {
                 ForEach(targets, id: \.id) { target in
                     Button(displayName(for: target)) {
                         testing = target
@@ -46,29 +53,48 @@
             .onChange(of: coordinator.isBusy) {
                 if !coordinator.isBusy { Task { await refreshTargets() } }
             }
-            .alert("Test standby", isPresented: $showPreparation) {
+            .alert("Test Standby", isPresented: $showPreparation) {
                 Button("Cancel", role: .cancel) {}
-                Button("I verified physical recovery") { testSelectedDisplay() }
+                Button("Start Test") { testSelectedDisplay() }
             } message: {
                 Text(
                     """
-                    First verify that reconnecting the video cable or cycling power at the wall restores the picture. \
-                    The test locks your Mac and wakes the monitor after 8 seconds.
+                    Before testing, make sure you can restore the picture by reconnecting the monitor's video cable \
+                    or switching it off at the wall. \
+                    The test locks your Mac, puts the monitor in standby for 8 seconds, then wakes it.
                     """
                 )
             }
-            .alert("Did the picture come back?", isPresented: $showPictureCheck) {
-                Button("Yes, without a signal warning") { savePictureCheck(passed: true) }
+            .alert("Did the Picture Come Back?", isPresented: $showPictureCheck) {
+                Button("Yes") { savePictureCheck(passed: true) }
                 Button("No", role: .cancel) { savePictureCheck(passed: false) }
             } message: {
                 Text(
-                    "Confirm only if the monitor went dark without a signal warning and showed the lock screen on wake."
+                    #"""
+                    Choose Yes only if the monitor went dark without a "No signal" message, \#
+                    then showed the lock screen again.
+                    """#
                 )
             }
-            .alert("Standby test failed", isPresented: $showFailure) {
+            .alert("Standby Test Failed", isPresented: $showFailure) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("If the picture is still black, reconnect the video cable or cycle power at the wall.")
+                Text(
+                    """
+                    If the picture is still black, reconnect the video cable \
+                    or switch the monitor off and on at the wall.
+                    """
+                )
+            }
+            .alert("Standby Test Stopped", isPresented: $showInterruption) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(
+                    """
+                    Test stopped because a key or click was detected. \
+                    Try again without touching the keyboard or mouse.
+                    """
+                )
             }
         }
 
@@ -85,9 +111,15 @@
         private func testSelectedDisplay() {
             guard settings.ddcEnabled, let testing else { return }
             Task {
-                pictureCheck = await coordinator.enroll(testing)
-                showPictureCheck = pictureCheck != nil
-                showFailure = pictureCheck == nil
+                switch await coordinator.enroll(testing) {
+                case let .passed(qualification):
+                    pictureCheck = qualification
+                    showPictureCheck = true
+                case .interrupted:
+                    showInterruption = true
+                case .failed:
+                    showFailure = true
+                }
             }
         }
 

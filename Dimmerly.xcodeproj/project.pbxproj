@@ -13,6 +13,9 @@
 		992D0944FA05B84BA64C76DA /* StandbyHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26495CBD505050EF071E8374 /* StandbyHelper.swift */; };
 		54876742401D4FB3D81A1DAE /* DisplayStandbySystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14C8B4D12CD2D7A89D3DD175 /* DisplayStandbySystem.swift */; };
 		B08BB83528291BE72AFF8008 /* StandbyJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DB8CD7AA914F571288F4354 /* StandbyJournal.swift */; };
+		AC45BBDEDD0F4C56B66A5C36 /* StandbyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6555240A12B4F2E97EAB47D /* StandbyModels.swift */; };
+		F59A0EC956F047E19E7E138E /* DisplayStandbyCoordinator+Live.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5CC8491B96C47F3BCF1D99F /* DisplayStandbyCoordinator+Live.swift */; };
+		0C3F095F08594FE1B2B3F748 /* DisplayStandbyCoordinator+Recovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FAD6575ACC4F25AE76B911 /* DisplayStandbyCoordinator+Recovery.swift */; };
 		D814EB5EDE206ACB4C06F277 /* DisplayStandbyCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76DB4B851627FDE5B371B270 /* DisplayStandbyCoordinator.swift */; };
 		5389FE4B941E1ADE7F16BB32 /* DisplayStandbyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 635348CF40D52AC9A78ADCAD /* DisplayStandbyTests.swift */; };
 		HH0000000000000000000011 /* HiDPITransaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = HH0000000000000000000001 /* HiDPITransaction.swift */; };
@@ -237,6 +240,9 @@
 		26495CBD505050EF071E8374 /* StandbyHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandbyHelper.swift; sourceTree = "<group>"; };
 		14C8B4D12CD2D7A89D3DD175 /* DisplayStandbySystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayStandbySystem.swift; sourceTree = "<group>"; };
 		0DB8CD7AA914F571288F4354 /* StandbyJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandbyJournal.swift; sourceTree = "<group>"; };
+		B6555240A12B4F2E97EAB47D /* StandbyModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StandbyModels.swift"; sourceTree = "<group>"; };
+		A5CC8491B96C47F3BCF1D99F /* DisplayStandbyCoordinator+Live.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DisplayStandbyCoordinator+Live.swift"; sourceTree = "<group>"; };
+		17FAD6575ACC4F25AE76B911 /* DisplayStandbyCoordinator+Recovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DisplayStandbyCoordinator+Recovery.swift"; sourceTree = "<group>"; };
 		76DB4B851627FDE5B371B270 /* DisplayStandbyCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayStandbyCoordinator.swift; sourceTree = "<group>"; };
 		635348CF40D52AC9A78ADCAD /* DisplayStandbyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayStandbyTests.swift; sourceTree = "<group>"; };
 		HH0000000000000000000001 /* HiDPITransaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiDPITransaction.swift; sourceTree = "<group>"; };
@@ -582,6 +588,9 @@
 				26495CBD505050EF071E8374 /* StandbyHelper.swift */,
 				14C8B4D12CD2D7A89D3DD175 /* DisplayStandbySystem.swift */,
 				0DB8CD7AA914F571288F4354 /* StandbyJournal.swift */,
+				B6555240A12B4F2E97EAB47D /* StandbyModels.swift */,
+				A5CC8491B96C47F3BCF1D99F /* DisplayStandbyCoordinator+Live.swift */,
+				17FAD6575ACC4F25AE76B911 /* DisplayStandbyCoordinator+Recovery.swift */,
 				76DB4B851627FDE5B371B270 /* DisplayStandbyCoordinator.swift */,
 				473CD46DB2D77DD4EB8463DA /* AlertPresenter.swift */,
 				BA0000000000000000000002 /* BrightnessManager.swift */,
@@ -972,6 +981,9 @@
 				992D0944FA05B84BA64C76DA /* StandbyHelper.swift in Sources */,
 				54876742401D4FB3D81A1DAE /* DisplayStandbySystem.swift in Sources */,
 				B08BB83528291BE72AFF8008 /* StandbyJournal.swift in Sources */,
+				AC45BBDEDD0F4C56B66A5C36 /* StandbyModels.swift in Sources */,
+				F59A0EC956F047E19E7E138E /* DisplayStandbyCoordinator+Live.swift in Sources */,
+				0C3F095F08594FE1B2B3F748 /* DisplayStandbyCoordinator+Recovery.swift in Sources */,
 				D814EB5EDE206ACB4C06F277 /* DisplayStandbyCoordinator.swift in Sources */,
 				4CFE3A432F3C931400E8C290 /* WidgetIntents.swift in Sources */,
 				46A91AE061E879288C03F4F2 /* DisplayError.swift in Sources */,

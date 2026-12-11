@@ -61,7 +61,7 @@
 
         static func wakeQuarantinedMonitor(read: () -> UInt16?, wake: () -> Void) {
             let mode = read()
-            if mode == 2 || mode == 4 { wake() }
+            if StandbyPowerMode.isStandby(mode) { wake() }
         }
 
         static func standbyRead(_ target: StandbyTarget) -> UInt16? {
@@ -70,7 +70,8 @@
             let started = clock.now
             let legacy = DisplayStandbySystem.useLegacyRead
             let mode = readStandbyPower(endpoint.transport, legacy: legacy)
-            let elapsed = (clock.now - started).components.attoseconds / 1_000_000_000_000_000
+            let duration = (clock.now - started).components
+            let elapsed = Double(duration.seconds) * 1000 + Double(duration.attoseconds) / 1e15
             let modeText = mode.map { String($0) } ?? "unavailable"
             standbyLog.notice("Preflight D6 Get: legacy=\(legacy), mode=\(modeText, privacy: .public), ms=\(elapsed)")
             return mode
@@ -84,9 +85,9 @@
             else { return .aborted }
             var attempted = false
             let sent = setStandbyPower(4, on: endpoint.transport) {
-                guard permission.allowsWrite, DisplayStandbySystem.isLocked(), DisplayStandbySystem.input().map({
-                    !DisplayStandbyCoordinator.newInput(since: baseline, in: $0)
-                }) == true else { return false }
+                guard permission.allowsWrite, DisplayStandbySystem.isLocked(),
+                      StandbyPolicy.inputUnchanged(since: baseline, in: DisplayStandbySystem.input())
+                else { return false }
                 attempted = true
                 return true
             }
@@ -102,17 +103,18 @@
             guard isDeskCandidate(route) else { return .absent }
             let matches = ids.compactMap { standbyEndpoint(for: $0, online: ids, requireActive: false) }
                 .filter { $0.target.route == route }
-            guard matches.count <= 1 else { return .unverified }
+            guard matches.count <= 1 else { return .unverified() }
             guard let transport = matches.first?.transport ?? standbyWakeTransportWithoutDisplayID(record) else {
                 guard online != nil, !ids.contains(where: { standbyDisplayCouldMatch($0, route: route) })
-                else { return .unverified }
+                else { return .unverified() }
                 return .absent
             }
-            if readStandbyPower(transport, legacy: record.readLegacyShape) == 1 { return .verified }
-            if setStandbyPower(1, on: transport), readStandbyPower(transport, legacy: record.readLegacyShape) == 1 {
-                return .verified
+            var mode = readStandbyPower(transport, legacy: record.readLegacyShape)
+            if mode == 1 { return .verified }
+            if setStandbyPower(1, on: transport) {
+                mode = readStandbyPower(transport, legacy: record.readLegacyShape)
             }
-            return .unverified
+            return mode == 1 ? .verified : .unverified(mode: mode)
         }
 
         private static func standbyDisplayCouldMatch(_ id: UInt32, route: StandbyRoute) -> Bool {
@@ -316,5 +318,16 @@
             if sent { busSleep(50) }
             return sent
         }
+    }
+#elseif !APPSTORE
+    extension DDCController {
+        static func standbyTargets() -> [StandbyTarget]? { nil }
+        static func standbyRead(_: StandbyTarget) -> UInt16? { nil }
+        static func standbyOff(
+            _: StandbyTarget, topology _: [StandbyTarget], baseline _: [Double],
+            permission _: StandbyEntryPermission
+        ) -> StandbySetResult { .aborted }
+        static func standbyWake(_: StandbyRecord) -> StandbyWakeResult { .unverified() }
+        static func recoverQuarantinedStandby() {}
     }
 #endif

@@ -35,11 +35,11 @@
                 try? control.close()
             })
             let clock = ContinuousClock()
-            let deadline = clock.now + .seconds(1)
+            let deadline = clock.now + StandbyPolicy.helperReadyLimit
             while clock.now < deadline, process.isRunning, !Task.isCancelled {
                 var ready: UInt8 = 0
                 if Darwin.read(response, &ready, 1) == 1, ready == 1 { return helper }
-                try? await Task.sleep(for: .milliseconds(30))
+                try? await Task.sleep(for: StandbyPolicy.helperPoll)
             }
             helper.disarm()
             return nil

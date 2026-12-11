@@ -40,6 +40,7 @@
             secondsSinceEvent: (CGEventSourceStateID, CGEventType) -> Double = CGEventSource.secondsSinceLastEventType
         ) -> [Double]? {
             // Read only timestamps. Pointer motion and scroll deliberately do not wake standby.
+            // The combined session also covers input delivered through remote control at the lock screen.
             let groups: [[CGEventType]] = [
                 [.keyDown, .keyUp], [.flagsChanged], [.leftMouseDown], [.rightMouseDown], [.otherMouseDown],
             ]
@@ -64,7 +65,7 @@
             var assertion = IOPMAssertionID(0)
             let result = IOPMAssertionCreateWithDescription(
                 kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
-                "Dimmerly monitor standby" as CFString, nil, nil, nil, 8 * 3600,
+                "Dimmerly monitor standby" as CFString, nil, nil, nil, StandbyPolicy.maximumAwakeSeconds,
                 kIOPMAssertionTimeoutActionRelease as CFString, &assertion
             )
             guard result == kIOReturnSuccess else { return nil }
@@ -101,7 +102,7 @@
         @MainActor
         static func confirmLock() async -> Bool {
             let clock = ContinuousClock()
-            let deadline = clock.now + .seconds(2)
+            let deadline = clock.now + StandbyPolicy.lockConfirmationLimit
             let signal = LockSignal()
             let notifications = DistributedNotificationCenter.default()
             notifications.addObserver(
@@ -139,7 +140,7 @@
                     attemptedChord = true
                     if !isLocked(), !postLockChord() { return false }
                 }
-                try? await Task.sleep(for: .milliseconds(40))
+                try? await Task.sleep(for: StandbyPolicy.lockPoll)
             }
             return false
         }
@@ -168,124 +169,6 @@
             #else
                 return false
             #endif
-        }
-    }
-
-    @MainActor
-    extension DisplayStandbyCoordinator {
-        static let shared = live()
-
-        func startObserving() {
-            _ = ScreenSleepState.shared
-            let workspace = NSWorkspace.shared.notificationCenter
-            for name in [
-                NSWorkspace.willSleepNotification,
-                NSWorkspace.sessionDidResignActiveNotification,
-                NSWorkspace.willPowerOffNotification,
-            ] {
-                workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.handleSleepOrSessionLoss() }
-                }
-            }
-            let displaysDidSleep = NSWorkspace.screensDidSleepNotification
-            workspace.addObserver(forName: displaysDidSleep, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.handleDisplaysDidSleep() }
-            }
-            let wake = WorkspaceWakeMonitor(delay: .milliseconds(400)) { [weak self] in
-                Task { await self?.recoverPending() }
-            }
-            wake.start()
-            wakeMonitor = wake
-            NotificationCenter.default.addObserver(
-                forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor in await self?.recoverPending() }
-            }
-            let activated = NSWorkspace.sessionDidBecomeActiveNotification
-            workspace.addObserver(forName: activated, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in await self?.recoverPending() }
-            }
-        }
-
-        private static func live() -> DisplayStandbyCoordinator {
-            let hardware = HardwareBrightnessManager.shared
-            let defaults = UserDefaults.standard
-            let key = "dimmerlyStandbyQualifications"
-            let qualifications = defaults.data(forKey: key).flatMap {
-                try? JSONDecoder().decode(Set<StandbyQualification>.self, from: $0)
-            } ?? []
-            return DisplayStandbyCoordinator(
-                operations: .init(
-                    targets: {
-                        #if arch(arm64)
-                            guard DisplayStandbySystem.deskTesting else { return nil }
-                            return await hardware.performStandbyIO { DDCController.standbyTargets() }
-                        #else
-                            return nil
-                        #endif
-                    },
-                    read: { target in
-                        #if arch(arm64)
-                            await hardware.performStandbyIO { DDCController.standbyRead(target) }
-                        #else
-                            nil
-                        #endif
-                    },
-                    standby: { target, topology, baseline, permission in
-                        #if arch(arm64)
-                            await hardware.performStandbyIO {
-                                DDCController.standbyOff(
-                                    target, topology: topology, baseline: baseline, permission: permission
-                                )
-                            }
-                        #else
-                            .aborted
-                        #endif
-                    },
-                    wake: { record in
-                        #if arch(arm64)
-                            await hardware.performStandbyIO { DDCController.standbyWake(record) }
-                        #else
-                            .unverified
-                        #endif
-                    },
-                    targetIsActive: { CGDisplayIsActive($0.id) != 0 },
-                    canAgeRecovery: DisplayStandbySystem.canAgeRecovery,
-                    recoverQuarantinedJournal: {
-                        #if arch(arm64)
-                            await hardware.performStandbyIO { DDCController.recoverQuarantinedStandby() }
-                        #endif
-                    },
-                    assertDisplaySleep: DisplayStandbySystem.holdDisplaySleep,
-                    confirmLock: DisplayStandbySystem.confirmLock,
-                    isLocked: DisplayStandbySystem.isLocked,
-                    keysReleased: DisplayStandbySystem.keysReleased,
-                    input: { DisplayStandbySystem.input() },
-                    startHelper: StandbyHelper.start,
-                    persist: { try StandbyJournal.write($0) },
-                    holdDDC: { hardware.setStandbyDDCHold($0) },
-                    native: {
-                        #if DEBUG
-                            guard !ScreenshotStage.isActive else { return }
-                        #endif
-                        if case let .failure(error) = await DisplayController.sleepDisplays() {
-                            AlertPresenter.showError(error)
-                        }
-                    },
-                    readLegacyShape: DisplayStandbySystem.useLegacyRead,
-                    bootSession: StandbyJournal.bootSession
-                ),
-                pending: pendingOnLaunch(),
-                qualifications: qualifications,
-                saveQualifications: { defaults.set(try? JSONEncoder().encode($0), forKey: key) }
-            )
-        }
-
-        private static func pendingOnLaunch() -> [StandbyRecord]? {
-            #if DEBUG
-                if ScreenshotStage.isActive { return [] }
-            #endif
-            return StandbyJournal.loadForApp()
         }
     }
 #endif

@@ -74,11 +74,6 @@
             supportedCodes.contains(.inputSource)
         }
 
-        /// Whether the display supports power mode control (VCP 0xD6)
-        var supportsPowerMode: Bool {
-            supportedCodes.contains(.powerMode)
-        }
-
         /// Whether the display supports individual RGB gain adjustment
         var supportsRGBGain: Bool {
             supportedCodes.contains(.redGain)

@@ -11,10 +11,11 @@ import Testing
 #if !APPSTORE
     @MainActor
     struct DisplayStandbyTests {
-        @Test(arguments: [UInt16(2), 4], [0, 1, 2, 3, 4])
+        @Test(arguments: [UInt16(2), 3, 4], [0, 1, 2, 3, 4])
         func lockBeforeStandbyAndWakeBeforeRelease(reply: UInt16, inputIndex: Int) async {
             let fixture = StandbyFixture(reply: reply, inputIndex: inputIndex)
-            await fixture.coordinator.perform(enabled: true)
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
             #expect(fixture.events == [
                 "read", "assert", "lock", "helper", "journal", "off", "activity", "wake", "clear", "release", "disarm",
             ])
@@ -23,7 +24,7 @@ import Testing
         @Test func lockScreenDisplaySleepWakesWithoutAQuartzKeySample() async {
             let fixture = StandbyFixture()
             fixture.samplesBeforeInput = .max
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             fixture.afterSleep = { fixture in
                 guard fixture.standbyAt != nil, fixture.locked else { return }
                 if fixture.wakeTimes.isEmpty {
@@ -40,7 +41,8 @@ import Testing
 
         @Test func lockTimeoutUsesNativeSleep() async {
             let fixture = StandbyFixture(locks: false)
-            await fixture.coordinator.perform(enabled: true)
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
             #expect(fixture.events == ["read", "assert", "lock", "release", "native"])
         }
 
@@ -59,7 +61,7 @@ import Testing
                     fixture.locked = false
                 }
             }
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
             #expect(try #require(fixture.standbyAt) >= #require(inputAt) + .seconds(60))
             #expect(fixture.events == [
@@ -67,13 +69,14 @@ import Testing
                 "journal", "off", "activity", "wake", "clear",
                 "journal", "off", "activity", "wake", "clear", "release", "disarm",
             ])
+            #expect(fixture.events.count(where: { $0 == "read" }) == 1)
             #expect(coordinator.pending.isEmpty)
             #expect(!coordinator.blocksSleep)
         }
 
         @Test func lockScreenCancellingAgainDuringGraceRestoresDisplayActivity() async {
             let fixture = StandbyFixture()
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             fixture.afterSleep = { fixture in
                 if fixture.events.last == "clear" {
                     coordinator.handleDisplaysDidSleep()
@@ -88,7 +91,7 @@ import Testing
 
         @Test func displaySleepDuringDDCWakeRestoresSignalBeforeRecoveryCompletes() async {
             let fixture = StandbyFixture()
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             fixture.wakeResult = { _ in
                 coordinator.handleDisplaysDidSleep()
                 return .verified
@@ -101,18 +104,18 @@ import Testing
         @Test func graceDoesNotExtendTheOriginalAssertionDeadline() async {
             let fixture = StandbyFixture()
             fixture.samplesBeforeInput = .max
-            let deadline = Duration.seconds(8 * 3600 - 30)
+            let deadline = StandbyPolicy.assertionHoldLimit
             fixture.afterSleep = { fixture in
                 if fixture.standbyAt != nil, fixture.retryInputs == 0 {
                     fixture.elapsed = deadline - .seconds(1)
                     fixture.retryInputs = 1
                 }
             }
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
             #expect(fixture.locked)
             #expect(fixture.wakeTimes == [deadline - .seconds(1)])
-            #expect(fixture.elapsed >= deadline && fixture.elapsed < .seconds(8 * 3600))
+            #expect(fixture.elapsed >= deadline && fixture.elapsed < .seconds(StandbyPolicy.maximumAwakeSeconds))
             #expect(fixture.events.count(where: { $0 == "off" }) == 1)
             #expect(fixture.events.suffix(2) == ["release", "disarm"])
             #expect(coordinator.pending.isEmpty)
@@ -120,20 +123,73 @@ import Testing
 
         @Test func unqualifiedSetupUsesNativeSleep() async {
             let fixture = StandbyFixture(qualified: false)
-            await fixture.coordinator.perform(enabled: true)
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
             #expect(fixture.events == ["native"])
         }
 
-        @Test func badReplyRecoversWithoutNativeSleep() async {
-            let fixture = StandbyFixture(reply: 3)
-            await fixture.coordinator.perform(enabled: true)
+        @Test(arguments: [UInt16(0), 5])
+        func badReplyRecoversWithoutNativeSleep(reply: UInt16) async {
+            let fixture = StandbyFixture(reply: reply)
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
             #expect(fixture.events.suffix(4) == ["wake", "clear", "release", "disarm"])
             #expect(!fixture.events.contains("native"))
+            #expect(coordinator.qualifications.isEmpty)
+        }
+
+        @Test(arguments: [false, true])
+        func verifiedPendingWakeContinuesRequestedAction(enabled: Bool) async {
+            let fixture = StandbyFixture(pending: true)
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: enabled)
+            #expect(fixture.events.prefix(3) == ["wake", "clear", enabled ? "read" : "native"])
+            #expect(fixture.events.contains("off") == enabled)
+            #expect(coordinator.pending.isEmpty)
+        }
+
+        @Test func unresolvedPendingWakeAlertsWithoutSleeping() async {
+            let fixture = StandbyFixture(pending: true)
+            fixture.wakeResult = { _ in .unverified(mode: 4) }
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
+            #expect(fixture.events.last == "alert")
+            #expect(!fixture.events.contains("native"))
+            #expect(!fixture.events.contains("off"))
+            #expect(coordinator.pending.count == 1)
+            fixture.wakeResult = { _ in .verified }
+            await coordinator.prepareToQuit()
+        }
+
+        @Test func requestDuringBackgroundRetryContinuesAfterWake() async {
+            let fixture = StandbyFixture()
+            fixture.wakeResult = { _ in .unverified(mode: 4) }
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
+
+            var backgroundWake: CheckedContinuation<Void, Never>?
+            fixture.beforeWakeReturns = {
+                await withCheckedContinuation {
+                    backgroundWake = $0
+                    fixture.signalProgress()
+                }
+            }
+            await fixture.waitUntil(withinSteps: 30) { backgroundWake != nil }
+            fixture.afterSleep = { _ in
+                backgroundWake?.resume()
+                backgroundWake = nil
+            }
+            fixture.wakeResult = { _ in .verified }
+            await coordinator.perform(enabled: false)
+            fixture.afterSleep = { _ in }
+            fixture.beforeWakeReturns = {}
+            #expect(fixture.events.suffix(4) == ["wake", "clear", "disarm", "native"])
+            #expect(coordinator.pending.isEmpty)
         }
 
         @Test func launchRecoversPendingWake() async {
             let fixture = StandbyFixture(pending: true)
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             await coordinator.recoverPending()
             #expect(fixture.events == ["wake", "clear"])
             #expect(coordinator.pending.isEmpty)
@@ -141,21 +197,23 @@ import Testing
 
         @Test func failedHelperPreventsWrites() async {
             let fixture = StandbyFixture(helperReady: false)
-            await fixture.coordinator.perform(enabled: true)
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
             #expect(fixture.events == ["read", "assert", "lock", "helper", "release"])
         }
 
         @Test func failedJournalPreventsWrites() async {
             let fixture = StandbyFixture()
             fixture.failJournal = true
-            await fixture.coordinator.perform(enabled: true)
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
             #expect(fixture.events == ["read", "assert", "lock", "helper", "journal", "release", "disarm"])
         }
 
         @Test func inputBeforeFirstWriteStopsEntry() async {
             let fixture = StandbyFixture()
             fixture.samplesBeforeInput = 2
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
             #expect(fixture.events == ["read", "assert", "lock", "helper", "release", "disarm"])
             #expect(coordinator.qualifications.count == 1)
@@ -167,7 +225,7 @@ import Testing
             fixture.afterSleep = { fixture in
                 if fixture.standbyAt != nil { fixture.locked = false }
             }
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
             #expect(fixture.events.suffix(4) == ["wake", "clear", "release", "disarm"])
             #expect(coordinator.qualifications.count == 1)
@@ -179,7 +237,7 @@ import Testing
             fixture.afterSleep = { fixture in
                 if fixture.standbyAt != nil { fixture.inputReadable = false }
             }
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
             #expect(fixture.events.suffix(4) == ["wake", "clear", "release", "disarm"])
             #expect(coordinator.qualifications.count == 1)
@@ -189,7 +247,7 @@ import Testing
             let fixture = StandbyFixture()
             fixture.releaseAfter = .milliseconds(400)
             fixture.samplesBeforeInput = 5
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
             #expect(try #require(fixture.standbyAt) >= .milliseconds(700))
             #expect(fixture.events.contains("off"))
@@ -199,7 +257,7 @@ import Testing
         @Test func heldInvocationTimesOutWithoutStandbyOrDisqualification() async {
             let fixture = StandbyFixture()
             fixture.releaseAfter = .seconds(2)
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
             #expect(fixture.events == ["read", "assert", "lock", "release"])
             #expect(coordinator.qualifications.count == 1)
@@ -211,7 +269,7 @@ import Testing
             fixture.afterSleep = { fixture in
                 if fixture.elapsed >= .seconds(1), fixture.standbyAt != nil { fixture.targetsAvailable = false }
             }
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
             #expect(fixture.events.suffix(4) == ["wake", "clear", "release", "disarm"])
             #expect(coordinator.qualifications.count == 1)
@@ -229,7 +287,7 @@ import Testing
             if reason == "entry" {
                 fixture.afterStandby = { $0.targetActive = false }
             }
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             fixture.afterSleep = { fixture in
                 if fixture.elapsed >= .milliseconds(1350), fixture.standbyAt != nil {
                     fixture.targetActive = false
@@ -252,12 +310,12 @@ import Testing
 
         @Test func pendingWakeRetriesAfterForegroundBudget() async throws {
             let fixture = StandbyFixture()
-            fixture.wakeResult = { $0.elapsed >= .seconds(17) ? .verified : .unverified }
-            let coordinator = fixture.coordinator
+            fixture.wakeResult = { $0.elapsed >= .seconds(17) ? .verified : .unverified() }
+            let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
             #expect(!coordinator.pending.isEmpty)
             #expect(fixture.events.last == "release")
-            await fixture.waitUntil { coordinator.pending.isEmpty }
+            await fixture.waitUntil(withinSteps: 120) { coordinator.pending.isEmpty }
             #expect(coordinator.pending.isEmpty)
             #expect(try #require(fixture.wakeTimes.last) >= .seconds(17))
             #expect(fixture.events.last == "disarm")
@@ -266,8 +324,8 @@ import Testing
 
         @Test func frequentInputRetriesWakeWithAtLeastTwoSecondsBetweenAttempts() async {
             let fixture = StandbyFixture()
-            fixture.wakeResult = { $0.retryInputs >= 2 ? .verified : .unverified }
-            let coordinator = fixture.coordinator
+            fixture.wakeResult = { $0.retryInputs >= 2 ? .verified : .unverified() }
+            let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
             let start = fixture.elapsed
             let foregroundAttempts = fixture.wakeTimes.count
@@ -279,7 +337,7 @@ import Testing
                     fixture.retryInputs += 1
                 }
             }
-            await fixture.waitUntil { coordinator.pending.isEmpty }
+            await fixture.waitUntil(withinSteps: 120) { coordinator.pending.isEmpty }
             #expect(coordinator.pending.isEmpty)
             #expect(fixture.wakeTimes.count == foregroundAttempts + 2)
             let wakeTimes = fixture.wakeTimes.suffix(3)
@@ -293,8 +351,8 @@ import Testing
         @Test func absentPendingMonitorIsForgottenAndActionUsesNativeSleep() async {
             let fixture = StandbyFixture(pending: true)
             fixture.wakeResult = { _ in .absent }
-            let coordinator = fixture.coordinator
-            await coordinator.perform(enabled: true)
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: false)
             #expect(fixture.wakeTimes.last == .seconds(15))
             #expect(fixture.events.suffix(2) == ["clear", "native"])
             #expect(coordinator.pending.isEmpty)
@@ -312,12 +370,12 @@ import Testing
             }
             fixture.wakeResult = { fixture in
                 if fixture.elapsed >= .seconds(24) { return .verified }
-                return earlierBoot ? .unverified : .absent
+                return earlierBoot ? .unverified() : .absent
             }
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             await coordinator.recoverPending()
             #expect(coordinator.pending.count == 1)
-            await fixture.waitUntil { coordinator.pending.isEmpty }
+            await fixture.waitUntil(withinSteps: 120) { coordinator.pending.isEmpty }
             #expect(fixture.wakeTimes.last.map { $0 >= .seconds(24) } == true)
             #expect(coordinator.pending.isEmpty)
             await coordinator.prepareToQuit()
@@ -328,8 +386,8 @@ import Testing
             let fixture = StandbyFixture(pending: true)
             fixture.recordBoot = "earlier"
             fixture.bootSession = "current"
-            fixture.wakeResult = { recovers && $0.elapsed >= .seconds(3) ? .verified : .unverified }
-            let coordinator = fixture.coordinator
+            fixture.wakeResult = { recovers && $0.elapsed >= .seconds(3) ? .verified : .unverified() }
+            let coordinator = fixture.makeCoordinator()
             await coordinator.recoverPending()
             #expect(fixture.wakeTimes.last == .seconds(recovers ? 3 : 15))
             #expect(fixture.events.last == "clear")
@@ -339,7 +397,7 @@ import Testing
         @Test func resolvedWakeDoesNotBlockSleepWhenJournalClearFails() async {
             let fixture = StandbyFixture(pending: true)
             fixture.failJournal = true
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             await coordinator.recoverPending()
             #expect(!coordinator.blocksSleep)
             await coordinator.perform(enabled: true)
@@ -353,18 +411,19 @@ import Testing
             fixture.afterSleep = { fixture in
                 if fixture.standbyAt != nil { fixture.sleepMultiplier = 100 }
             }
-            await fixture.coordinator.perform(enabled: true)
-            let wake = fixture.wakeTimes.first
-            #expect(wake.map { $0 >= .seconds(8 * 3600 - 30) && $0 < .seconds(8 * 3600) } == true)
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
+            let expectedWindow = StandbyPolicy.assertionHoldLimit ..< .seconds(StandbyPolicy.maximumAwakeSeconds)
+            #expect(fixture.wakeTimes.first.map(expectedWindow.contains) == true)
             #expect(fixture.events.suffix(4) == ["wake", "clear", "release", "disarm"])
         }
 
         @Test func quitDuringHoldWakesAndDisarmsHelper() async {
             let fixture = StandbyFixture()
             fixture.samplesBeforeInput = .max
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             let run = Task { await coordinator.perform(enabled: true) }
-            await fixture.waitUntil { fixture.standbyAt != nil }
+            await fixture.waitUntil(withinSteps: 20) { fixture.standbyAt != nil }
             await coordinator.prepareToQuit()
             await run.value
             #expect(fixture.events.suffix(4) == ["wake", "clear", "release", "disarm"])
@@ -373,17 +432,106 @@ import Testing
         }
 
         @Test(arguments: [false, true])
+        func quitDuringBackgroundRetry(verifyOnQuit: Bool) async {
+            let fixture = StandbyFixture()
+            fixture.wakeResult = { _ in .unverified(mode: 4) }
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
+            let foregroundAttempts = fixture.wakeTimes.count
+            var backgroundWake: CheckedContinuation<Void, Never>?
+            fixture.beforeWakeReturns = {
+                if fixture.wakeTimes.count == foregroundAttempts + 1 {
+                    await withCheckedContinuation {
+                        backgroundWake = $0
+                        fixture.signalProgress()
+                    }
+                }
+            }
+            await fixture.waitUntil(withinSteps: 30) { backgroundWake != nil }
+            let started = fixture.elapsed
+            fixture.afterSleep = { _ in
+                // Release the in-flight background I/O during the quit wait.
+                backgroundWake?.resume()
+                backgroundWake = nil
+            }
+            fixture.wakeResult = { fixture in
+                verifyOnQuit && fixture.wakeTimes.count > foregroundAttempts + 1 ? .verified : .unverified(mode: 4)
+            }
+            await coordinator.prepareToQuit()
+            fixture.beforeWakeReturns = {}
+            fixture.afterSleep = { _ in }
+            #expect(fixture.wakeTimes.count >= foregroundAttempts + 2)
+            #expect(fixture.elapsed - started <= StandbyPolicy.quitBudget)
+            #expect(coordinator.pending.isEmpty == verifyOnQuit)
+            if verifyOnQuit {
+                #expect(fixture.events.suffix(3) == ["wake", "clear", "disarm"])
+            } else {
+                #expect(!fixture.events.contains("disarm"))
+            }
+        }
+
+        @Test func quitTimesOutWhileWakeIOIsStalled() async {
+            let fixture = StandbyFixture()
+            fixture.wakeResult = { _ in .unverified(mode: 4) }
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
+            let foregroundAttempts = fixture.wakeTimes.count
+            var stalledWake: CheckedContinuation<Void, Never>?
+            fixture.beforeWakeReturns = {
+                await withCheckedContinuation { stalledWake = $0 }
+            }
+            let started = fixture.elapsed
+            await coordinator.prepareToQuit()
+            #expect(fixture.elapsed - started == StandbyPolicy.quitBudget)
+            #expect(fixture.wakeTimes.count == foregroundAttempts + 1)
+            #expect(coordinator.pending.count == 1)
+            #expect(!fixture.events.contains("disarm"))
+            #expect(stalledWake != nil)
+            // Once the in-flight wake verifies, it can safely clear the journal and disarm.
+            fixture.wakeResult = { _ in .verified }
+            stalledWake?.resume()
+            await fixture.waitUntil(withinSteps: 10) { coordinator.pending.isEmpty }
+            fixture.beforeWakeReturns = {}
+            #expect(fixture.events.suffix(2) == ["clear", "disarm"])
+        }
+
+        @Test(arguments: [false, true])
+        func escapeDuringEnrollmentPreventsQualification(duringRecovery: Bool) async {
+            let fixture = StandbyFixture(qualified: false)
+            fixture.samplesBeforeInput = .max
+            let coordinator = fixture.makeCoordinator()
+            if duringRecovery {
+                fixture.wakeResult = { _ in
+                    coordinator.handleDisplaysDidSleep()
+                    return .verified
+                }
+            } else {
+                fixture.afterSleep = { fixture in
+                    if fixture.standbyAt != nil { coordinator.handleDisplaysDidSleep() }
+                }
+            }
+            let result = await coordinator.enroll(fixture.target)
+            fixture.afterSleep = { _ in }
+            fixture.wakeResult = { _ in .verified }
+            #expect(result == .interrupted)
+            #expect(coordinator.qualifications.isEmpty)
+            #expect(fixture.events.suffix(5) == ["activity", "wake", "clear", "release", "disarm"]
+                || fixture.events.suffix(5) == ["wake", "activity", "clear", "release", "disarm"])
+        }
+
+        @Test(arguments: [false, true])
         func enrollmentWakesAtEightSecondsOrAbortsOnInput(input: Bool) async throws {
             let fixture = StandbyFixture(qualified: false)
             if !input { fixture.samplesBeforeInput = .max }
-            let result = await fixture.coordinator.enroll(fixture.target)
+            let coordinator = fixture.makeCoordinator()
+            let result = await coordinator.enroll(fixture.target)
             let standby = try #require(fixture.standbyAt)
             let wake = try #require(fixture.wakeTimes.first)
             if input {
-                #expect(result == nil)
+                #expect(result == .interrupted)
                 #expect(wake - standby < .seconds(8))
             } else {
-                #expect(result?.route == fixture.target.route)
+                #expect(result == .passed(.init(route: fixture.target.route, setup: [fixture.target.route])))
                 #expect(wake - standby >= .seconds(8))
                 #expect(wake - standby < .milliseconds(8150))
             }
@@ -393,13 +541,13 @@ import Testing
         @Test func busyCoordinatorDefersIdleCallbackUntilNextPoll() async {
             let fixture = StandbyFixture()
             fixture.samplesBeforeInput = .max
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             let idle = IdleTimerManager(idleSecondsProvider: { 400 }, displaySleepPreventedProvider: { false })
             var callbacks = 0
             idle.mayFireIdleAction = { !coordinator.blocksSleep }
             idle.onIdleThresholdReached = { callbacks += 1 }
             let run = Task { await coordinator.perform(enabled: true) }
-            await fixture.waitUntil { fixture.standbyAt != nil }
+            await fixture.waitUntil(withinSteps: 20) { fixture.standbyAt != nil }
             idle.checkIdleTime()
             #expect(callbacks == 0)
             coordinator.interrupt()
@@ -419,7 +567,7 @@ import Testing
             try bytes.write(to: url)
             let fixture = StandbyFixture()
             fixture.journalReadable = StandbyJournal.loadForApp(from: url) != nil
-            let coordinator = fixture.coordinator
+            let coordinator = fixture.makeCoordinator()
             #expect(!coordinator.blocksSleep)
             #expect(coordinator.needsLaunchRecovery)
             await coordinator.recoverPending()
@@ -437,14 +585,14 @@ import Testing
         }
 
         #if arch(arm64)
-            @Test(arguments: [nil, UInt16(1), 2, 3, 4, 5] as [UInt16?])
+            @Test(arguments: [nil, UInt16(0), 1, 2, 3, 4, 5] as [UInt16?])
             func quarantineProbeReadsOnceAndWakesOnlyStandby(mode: UInt16?) {
                 var events: [String] = []
                 DDCController.wakeQuarantinedMonitor(
                     read: { events.append("read"); return mode },
                     wake: { events.append("wake") }
                 )
-                #expect(events == (mode == 2 || mode == 4 ? ["read", "wake"] : ["read"]))
+                #expect(events == ([2, 3, 4].contains(mode) ? ["read", "wake"] : ["read"]))
             }
 
             @Test func alternateReadRegisterIsTriedBeforeFinalRetries() {
@@ -454,7 +602,7 @@ import Testing
         #endif
 
         @Test func existingInvocationInputDoesNotWake() {
-            #expect(!DisplayStandbyCoordinator.newInput(since: [10, 0, 8, 0, 0], in: [10.001, 0, 8.002, 0, 0]))
+            #expect(!StandbyPolicy.newInput(since: [10, 0, 8, 0, 0], in: [10.001, 0, 8.002, 0, 0]))
         }
 
         @Test(arguments: [
@@ -465,7 +613,7 @@ import Testing
             let current = try #require(DisplayStandbySystem.input(uptime: 101) {
                 $0 == state && $1 == event ? 0 : 6
             })
-            #expect(DisplayStandbyCoordinator.newInput(since: baseline, in: current))
+            #expect(StandbyPolicy.newInput(since: baseline, in: current))
         }
 
         @Test(arguments: [
@@ -474,7 +622,7 @@ import Testing
         func lockedInputPollIgnoresPointerMotion(event: CGEventType) throws {
             let baseline = try #require(DisplayStandbySystem.input(uptime: 100) { _, _ in 5 })
             let current = try #require(DisplayStandbySystem.input(uptime: 101) { _, type in type == event ? 0 : 6 })
-            #expect(!DisplayStandbyCoordinator.newInput(since: baseline, in: current))
+            #expect(!StandbyPolicy.newInput(since: baseline, in: current))
         }
 
         @Test func helperRequiresItsOwnPendingRecordAndAnActiveSession() {
@@ -498,7 +646,7 @@ import Testing
         }
 
         #if DEBUG
-            @Test(arguments: [false, true])
+            @Test(.enabled(if: StandbyJournal.consoleSessionID != nil), arguments: [false, true])
             func realHelperEvaluatesParentEOFWithoutRelaunch(hasPendingRecord: Bool) async throws {
                 let app = try #require(Bundle(identifier: "rs.in.olujic.dimmerly"))
                 let executable = try #require(app.executableURL).deletingLastPathComponent()
@@ -606,6 +754,8 @@ import Testing
         var releaseAfter: Duration = .zero
         var bootSession: String?
         var recordBoot: String?
+        private var onProgress: (() -> Void)?
+        private var sleepSteps = 0
         let start = ContinuousClock.now
         var elapsed: Duration = .zero
         var sleepMultiplier = 1
@@ -614,6 +764,7 @@ import Testing
         }
 
         var afterStandby: (StandbyFixture) -> Void = { _ in }
+        var beforeWakeReturns: () async -> Void = {}
         var wakeResult: (StandbyFixture) -> StandbyWakeResult = { _ in .verified }
 
         init(
@@ -632,7 +783,7 @@ import Testing
             self.inputIndex = inputIndex
         }
 
-        var coordinator: DisplayStandbyCoordinator {
+        func makeCoordinator() -> DisplayStandbyCoordinator {
             let setup = Set(([target] + [otherTarget].compactMap(\.self)).map(\.route))
             let qualifications = Set(setup.map { StandbyQualification(route: $0, setup: setup) })
             return DisplayStandbyCoordinator(
@@ -647,11 +798,13 @@ import Testing
                         self.events.append("off")
                         self.standbyAt = self.elapsed
                         self.afterStandby(self)
+                        self.onProgress?()
                         return .readback(self.reply)
                     },
                     wake: { _ in
                         self.events.append("wake")
                         self.wakeTimes.append(self.elapsed)
+                        await self.beforeWakeReturns()
                         return self.wakeResult(self)
                     },
                     targetIsActive: { $0 != self.target || self.targetActive },
@@ -685,13 +838,19 @@ import Testing
                         self.events.append($0.isEmpty ? "clear" : "journal")
                         if self.failJournal { throw CocoaError(.fileWriteUnknown) }
                     },
-                    holdDDC: { self.holds.append($0) },
+                    holdDDC: {
+                        self.holds.append($0)
+                        self.onProgress?()
+                    },
                     native: { self.events.append("native") },
+                    showPendingWakeAlert: { self.events.append("alert") },
                     bootSession: bootSession,
                     now: { self.start + self.elapsed },
                     sleep: {
                         self.elapsed += $0 * self.sleepMultiplier
+                        self.sleepSteps += 1
                         self.afterSleep(self)
+                        self.onProgress?()
                         await Task.yield()
                     }
                 ),
@@ -703,12 +862,31 @@ import Testing
             )
         }
 
-        func waitUntil(_ condition: () -> Bool) async {
-            for _ in 0 ..< 1000 {
-                if condition() { return }
-                await Task.yield()
+        func waitUntil(withinSteps steps: Int, _ condition: @escaping () -> Bool) async {
+            if condition() { return }
+            let limit = sleepSteps + steps
+            // Fail even if a regression stops the work before it can advance the fake clock.
+            var onTimeout: (() -> Void)?
+            let watchdog = Task {
+                do { try await Task.sleep(for: .seconds(5)) } catch { return }
+                onTimeout?()
             }
+            await withCheckedContinuation { continuation in
+                let resume = {
+                    self.onProgress = nil
+                    onTimeout = nil
+                    continuation.resume()
+                }
+                onTimeout = resume
+                onProgress = { [unowned self] in
+                    if condition() || sleepSteps >= limit { resume() }
+                }
+            }
+            watchdog.cancel()
+            #expect(condition(), "Condition was not reached within the fake clock step budget")
         }
+
+        func signalProgress() { onProgress?() }
     }
 #else
     struct DisplayStandbyTests {

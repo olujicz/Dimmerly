@@ -957,7 +957,7 @@ import XCTest
             let cap = HardwareDisplayCapability(
                 displayID: 1,
                 supportsDDC: true,
-                supportedCodes: [.brightness, .contrast, .volume, .audioMute, .inputSource, .powerMode],
+                supportedCodes: [.brightness, .contrast, .volume, .audioMute, .inputSource],
                 maxBrightness: 100,
                 maxContrast: 100,
                 maxVolume: 100
@@ -968,7 +968,6 @@ import XCTest
             XCTAssertTrue(cap.supportsVolume)
             XCTAssertTrue(cap.supportsAudioMute)
             XCTAssertTrue(cap.supportsInputSource)
-            XCTAssertTrue(cap.supportsPowerMode)
             XCTAssertFalse(cap.supportsRGBGain) // Missing RGB gain codes
         }
 
