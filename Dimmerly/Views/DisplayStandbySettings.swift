@@ -29,7 +29,8 @@
                 }
             Text(
                 """
-                Turn Displays Off locks your Mac and puts tested monitors in standby without cutting their signal. \
+                Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby \
+                without cutting their signal. \
                 Press any key or click to wake them. Your Mac stays awake while locked, for up to 8 hours.
                 """
             )
@@ -61,7 +62,7 @@
                 Text(
                     """
                     Before testing, make sure you can restore the picture by reconnecting the monitor’s video cable \
-                    or switching it off at the wall. \
+                    or unplugging the monitor from power and plugging it back in. \
                     The test locks your Mac, puts the monitor in standby for 8 seconds, then wakes it.
                     """
                 )
@@ -83,14 +84,14 @@
                 Text(
                     """
                     If the picture is still black, reconnect the video cable \
-                    or switch the monitor off and on at the wall.
+                    or unplug the monitor from power and plug it back in.
                     """
                 )
             }
             .alert("Standby Test Stopped", isPresented: $showInterruption) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("A key or click was detected. Try again without touching the keyboard or mouse.")
+                Text("A key press or click was detected. Try again without touching the keyboard or mouse.")
             }
             .alert("Couldn’t Start Standby Test", isPresented: $showStartFailure) {
                 Button("OK", role: .cancel) {}

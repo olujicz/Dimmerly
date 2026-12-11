@@ -32078,8 +32078,8 @@
         }
       }
     },
-    "Turn Displays Off locks your Mac and puts tested monitors in standby without cutting their signal. Press any key or click to wake them. Your Mac stays awake while locked, for up to 8 hours." : {
-      "comment" : "Explanation of the standby toggle, including how to wake and the 8-hour limit.",
+    "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby without cutting their signal. Press any key or click to wake them. Your Mac stays awake while locked, for up to 8 hours." : {
+      "comment" : "Explanation below the standby toggle in Settings, including which monitors qualify, how to wake them, and the 8-hour limit.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -32090,61 +32090,61 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn Displays Off locks your Mac and puts tested monitors in standby without cutting their signal. Press any key or click to wake them. Your Mac stays awake while locked, for up to 8 hours."
+            "value" : "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby without cutting their signal. Press any key or click to wake them. Your Mac stays awake while locked, for up to 8 hours."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Apagar pantallas» bloquea el Mac y pone en modo de espera los monitores que han superado la prueba, sin interrumpir la señal de vídeo. Pulsa cualquier tecla o haz clic para reactivarlos. El Mac permanece activo hasta 8 horas mientras está bloqueado."
+            "value" : "«Apagar pantallas» bloquea el Mac y pone en modo de espera los monitores que han superado la prueba del modo de espera, sin interrumpir la señal de vídeo. Pulsa cualquier tecla o haz clic para reactivarlos. El Mac permanece activo hasta 8 horas mientras está bloqueado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Éteindre les écrans » verrouille le Mac et active le mode veille des moniteurs qui ont réussi le test, sans couper le signal vidéo. Appuyez sur une touche ou cliquez pour les réactiver. Le Mac reste actif jusqu’à 8 heures pendant qu’il est verrouillé."
+            "value" : "« Éteindre les écrans » verrouille le Mac et active le mode veille des moniteurs qui ont réussi le test de veille, sans couper le signal vidéo. Appuyez sur une touche ou cliquez pour les réactiver. Le Mac reste actif jusqu’à 8 heures pendant qu’il est verrouillé."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Spegni i display» blocca il Mac e mette in standby i monitor che hanno superato il test senza interrompere il segnale video. Per riattivarli, premi un tasto qualsiasi o fai clic. Il Mac rimane attivo fino a 8 ore mentre è bloccato."
+            "value" : "«Spegni i display» blocca il Mac e mette in standby, senza interrompere il segnale video, i monitor che hanno superato il test dello standby. Per riattivarli, premi un tasto qualsiasi o fai clic. Il Mac rimane attivo fino a 8 ore mentre è bloccato."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「ディスプレイをオフにする」は、Macをロックし、映像信号を維持したままテストに合格したモニターをスタンバイ状態にします。いずれかのキーを押すかクリックすると、モニターが復帰します。Macはロック中も最長8時間スリープしません。"
+            "value" : "「ディスプレイをオフにする」は、Macをロックし、映像信号を維持したまま、スタンバイテストに合格したモニターをスタンバイ状態にします。いずれかのキーを押すかクリックすると、モニターが復帰します。Macはロック中も最長8時間スリープしません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“디스플레이 끄기”는 Mac을 잠그고 테스트를 통과한 모니터를 비디오 신호가 유지된 상태에서 대기 모드로 전환합니다. 아무 키나 누르거나 클릭하면 모니터가 깨어납니다. Mac은 잠긴 상태에서 최대 8시간 동안 잠자기 상태로 전환되지 않습니다."
+            "value" : "“디스플레이 끄기”는 Mac을 잠그고 대기 모드 테스트를 통과한 모니터를 비디오 신호가 유지된 상태에서 대기 모드로 전환합니다. 아무 키나 누르거나 클릭하면 모니터가 깨어납니다. Mac은 잠긴 상태에서 최대 8시간 동안 잠자기 상태로 전환되지 않습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘Beeldschermen uitzetten’ vergrendelt je Mac en zet monitoren die voor de test zijn geslaagd in stand-by zonder het videosignaal te onderbreken. Druk op een toets of klik om de monitoren weer te activeren. Je Mac blijft in vergrendelde toestand maximaal 8 uur actief."
+            "value" : "‘Beeldschermen uitzetten’ vergrendelt je Mac en zet monitoren die voor de stand-bytest zijn geslaagd in stand-by zonder het videosignaal te onderbreken. Druk op een toets of klik om de monitoren weer te activeren. Je Mac blijft in vergrendelde toestand maximaal 8 uur actief."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Desligar monitores” bloqueia o Mac e coloca os monitores que passaram no teste em modo de espera sem interromper o sinal de vídeo. Pressione qualquer tecla ou clique para reativá-los. O Mac fica ativo por até 8 horas enquanto está bloqueado."
+            "value" : "“Desligar monitores” bloqueia o Mac e coloca os monitores que passaram no teste do modo de espera em modo de espera sem interromper o sinal de vídeo. Pressione qualquer tecla ou clique para reativá-los. O Mac fica ativo por até 8 horas enquanto está bloqueado."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opcija „Isključi ekrane“ zaključava Mac i prebacuje monitore koji su prošli test u režim pripravnosti bez prekida video-signala. Pritisni bilo koji taster ili klikni da ih probudiš. Mac ostaje budan do 8 sati dok je zaključan."
+            "value" : "Opcija „Isključi ekrane“ zaključava Mac i prebacuje monitore koji su prošli test pripravnosti u režim pripravnosti bez prekida video-signala. Pritisni bilo koji taster ili klikni da ih probudiš. Mac ostaje budan do 8 sati dok je zaključan."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“关闭显示器”会锁定 Mac，让通过测试的显示器在不切断视频信号的情况下进入待机。按任意键或点按即可唤醒显示器。Mac 锁定后最多可保持 8 小时不进入睡眠。"
+            "value" : "“关闭显示器”会锁定 Mac，让通过待机测试的显示器在不切断视频信号的情况下进入待机。按任意键或点按即可唤醒显示器。Mac 锁定后最多可保持 8 小时不进入睡眠。"
           }
         }
       }
@@ -32362,73 +32362,73 @@
         }
       }
     },
-    "Before testing, make sure you can restore the picture by reconnecting the monitor’s video cable or switching it off at the wall. The test locks your Mac, puts the monitor in standby for 8 seconds, then wakes it." : {
-      "comment" : "Recovery preparation and timing shown before testing a monitor.",
+    "Before testing, make sure you can restore the picture by reconnecting the monitor’s video cable or unplugging the monitor from power and plugging it back in. The test locks your Mac, puts the monitor in standby for 8 seconds, then wakes it." : {
+      "comment" : "Message in the Test Standby preparation alert. Unplugging and reconnecting refers to the monitor’s power cord.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stell vor dem Test sicher, dass du das Bild wiederherstellen kannst, indem du das Videokabel erneut anschließt oder den Monitor vom Strom trennst und wieder anschließt. Der Test sperrt den Mac, versetzt den Monitor für 8 Sekunden in den Standby und weckt ihn dann wieder auf."
+            "value" : "Stell vor dem Test sicher, dass du das Bild wiederherstellen kannst, indem du das Videokabel des Monitors erneut anschließt oder den Monitor vom Strom trennst und wieder anschließt. Der Test sperrt den Mac, versetzt den Monitor für 8 Sekunden in den Standby und weckt ihn dann wieder auf."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Before testing, make sure you can restore the picture by reconnecting the monitor’s video cable or switching it off at the wall. The test locks your Mac, puts the monitor in standby for 8 seconds, then wakes it."
+            "value" : "Before testing, make sure you can restore the picture by reconnecting the monitor’s video cable or unplugging the monitor from power and plugging it back in. The test locks your Mac, puts the monitor in standby for 8 seconds, then wakes it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Antes de la prueba, comprueba que puedes recuperar la imagen volviendo a conectar el cable de vídeo o desconectando el monitor de la corriente y conectándolo de nuevo. La prueba bloquea el Mac, pone el monitor en modo de espera durante 8 segundos y luego lo reactiva."
+            "value" : "Antes de la prueba, comprueba que puedes recuperar la imagen volviendo a conectar el cable de vídeo del monitor o desconectando el monitor de la corriente y volviéndolo a conectar. La prueba bloquea el Mac, pone el monitor en modo de espera durante 8 segundos y luego lo reactiva."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avant le test, vérifiez que vous pouvez rétablir l’image en rebranchant le câble vidéo ou en débranchant puis en rebranchant le moniteur sur le secteur. Le test verrouille le Mac, active le mode veille du moniteur pendant 8 secondes, puis le réactive."
+            "value" : "Avant le test, vérifiez que vous pouvez rétablir l’image en rebranchant le câble vidéo du moniteur ou en débranchant puis en rebranchant le moniteur sur le secteur. Le test verrouille le Mac, met le moniteur en mode veille pendant 8 secondes, puis le réactive."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prima del test, verifica di poter ripristinare l’immagine ricollegando il cavo video o staccando e riattaccando la spina del monitor. Durante il test il Mac si blocca e il monitor entra in standby per 8 secondi, poi si riattiva."
+            "value" : "Prima del test, verifica di poter ripristinare l’immagine ricollegando il cavo video del monitor o staccando e riattaccando la spina del monitor. Il test blocca il Mac, mette in standby il monitor per 8 secondi e poi lo riattiva."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "テストの前に、映像ケーブルを接続し直すか、モニターの電源プラグを抜き差しして映像を戻せることを確認してください。テストではMacをロックし、モニターを8秒間スタンバイ状態にしてから復帰させます。"
+            "value" : "テストの前に、モニターの映像ケーブルを接続し直すか、モニターの電源プラグを抜き差しして映像を戻せることを確認してください。テストではMacをロックし、モニターを8秒間スタンバイ状態にしてから復帰させます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "테스트 전에 비디오 케이블이나 모니터의 전원 플러그를 뺐다가 다시 연결하여 화면을 복구할 수 있는지 확인하십시오. 테스트는 Mac을 잠그고 모니터를 8초 동안 대기 모드로 전환한 다음 깨웁니다."
+            "value" : "테스트 전에 모니터의 비디오 케이블을 다시 연결하거나 모니터의 전원 플러그를 뺐다가 다시 꽂아 화면을 복구할 수 있는지 확인하십시오. 테스트는 Mac을 잠그고 모니터를 8초 동안 대기 모드로 전환한 다음 깨웁니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Controleer vóór de test of je het beeld kunt herstellen door de videokabel opnieuw aan te sluiten of de stekker van de monitor uit het stopcontact te halen en weer in te steken. De test vergrendelt je Mac, zet de monitor 8 seconden in stand-by en activeert de monitor daarna weer."
+            "value" : "Controleer vóór de test of je het beeld kunt herstellen door de videokabel van de monitor opnieuw aan te sluiten of de stekker van de monitor uit het stopcontact te halen en weer in te steken. De test vergrendelt je Mac, zet de monitor 8 seconden in stand-by en activeert de monitor daarna weer."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Antes do teste, confirme que é possível recuperar a imagem reconectando o cabo de vídeo ou tirando o monitor da tomada e conectando-o de novo. O teste bloqueia o Mac, coloca o monitor em modo de espera por 8 segundos e depois o reativa."
+            "value" : "Antes do teste, confirme que é possível recuperar a imagem reconectando o cabo de vídeo do monitor ou tirando o plugue de alimentação do monitor da tomada e conectando-o de novo. O teste bloqueia o Mac, coloca o monitor em modo de espera por 8 segundos e depois o reativa."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pre testa proveri da li možeš da vratiš sliku tako što ćeš ponovo priključiti video-kabl ili isključiti monitor iz struje pa ga ponovo priključiti. Test zaključava Mac, prebacuje monitor u režim pripravnosti na 8 sekundi, a zatim ga budi."
+            "value" : "Pre testa proveri da li možeš da vratiš sliku tako što ćeš ponovo priključiti video-kabl monitora ili isključiti monitor iz struje pa ga ponovo priključiti. Test zaključava Mac, prebacuje monitor u režim pripravnosti na 8 sekundi, a zatim ga budi."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "测试前，请确认可以通过重新连接视频线或拔下并重新插上显示器电源插头来恢复画面。测试会锁定 Mac，让显示器待机 8 秒，然后唤醒显示器。"
+            "value" : "测试前，请确认可以通过重新连接显示器的视频线，或拔下并重新插上显示器的电源插头来恢复画面。测试会锁定 Mac，让显示器待机 8 秒，然后唤醒显示器。"
           }
         }
       }
@@ -32642,6 +32642,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅当屏幕变黑时未显示“无信号”提示，随后又显示锁屏时，才选择“是”。"
+          }
+        }
+      }
+    },
+    "No" : {
+      "comment" : "Button answering that the picture did not come back as expected after the standby test.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nein"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いいえ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아니요"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nee"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "否"
           }
         }
       }
@@ -32930,8 +33001,8 @@
         }
       }
     },
-    "If the picture is still black, reconnect the video cable or switch the monitor off and on at the wall." : {
-      "comment" : "Physical recovery help when monitor wake could not be verified after a standby test.",
+    "If the picture is still black, reconnect the video cable or unplug the monitor from power and plug it back in." : {
+      "comment" : "Message in the Standby Test Failed alert with steps to restore the monitor’s picture.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -32942,7 +33013,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If the picture is still black, reconnect the video cable or switch the monitor off and on at the wall."
+            "value" : "If the picture is still black, reconnect the video cable or unplug the monitor from power and plug it back in."
           }
         },
         "es" : {
@@ -32972,7 +33043,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "화면이 계속 검은색이면 비디오 케이블이나 모니터의 전원 플러그를 뺐다가 다시 연결하십시오."
+            "value" : "화면이 계속 검은색이면 비디오 케이블을 다시 연결하거나 모니터의 전원 플러그를 뺐다가 다시 꽂으십시오."
           }
         },
         "nl" : {
@@ -32984,7 +33055,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se a tela continuar preta, reconecte o cabo de vídeo ou tire o monitor da tomada e conecte-o de novo."
+            "value" : "Se a tela continuar preta, reconecte o cabo de vídeo ou tire o plugue de alimentação do monitor da tomada e conecte-o de novo."
           }
         },
         "sr" : {
@@ -32996,7 +33067,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果屏幕仍然是黑的，请重新连接视频线，或拔下并重新插上显示器电源插头。"
+            "value" : "如果屏幕仍然是黑的，请重新连接视频线，或拔下并重新插上显示器的电源插头。"
           }
         }
       }
@@ -33072,8 +33143,8 @@
         }
       }
     },
-    "A key or click was detected. Try again without touching the keyboard or mouse." : {
-      "comment" : "Instructions for retrying a standby test that stopped after keyboard or mouse input.",
+    "A key press or click was detected. Try again without touching the keyboard or mouse." : {
+      "comment" : "Instructions in the Standby Test Stopped alert after a key press or click interrupts the test.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -33084,7 +33155,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A key or click was detected. Try again without touching the keyboard or mouse."
+            "value" : "A key press or click was detected. Try again without touching the keyboard or mouse."
           }
         },
         "es" : {
@@ -33102,7 +33173,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "È stato rilevato un tasto premuto o un clic. Riprova senza toccare la tastiera o il mouse."
+            "value" : "È stata rilevata la pressione di un tasto o un clic. Riprova senza toccare la tastiera o il mouse."
           }
         },
         "ja" : {
@@ -33138,149 +33209,149 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "检测到按键或点按。请重试，期间不要触碰键盘或鼠标。"
+            "value" : "检测到按键或点按。请在不触碰键盘或鼠标的情况下重试。"
           }
         }
       }
     },
-    "Couldn’t Wake a Monitor" : {
-      "comment" : "Title of the alert when Dimmerly cannot verify wake for a monitor.",
+    "Couldn’t Confirm Monitor Wake" : {
+      "comment" : "Title of the alert when Dimmerly cannot verify that a monitor woke from standby.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Monitor ließ sich nicht aufwecken"
+            "value" : "Aufwachen des Monitors nicht bestätigt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn’t Wake a Monitor"
+            "value" : "Couldn’t Confirm Monitor Wake"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se ha podido reactivar un monitor"
+            "value" : "No se ha podido confirmar la reactivación del monitor"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de réactiver un moniteur"
+            "value" : "Réactivation du moniteur non confirmée"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossibile riattivare un monitor"
+            "value" : "Riattivazione del monitor non confermata"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "モニターを復帰できませんでした"
+            "value" : "モニターの復帰を確認できませんでした"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "모니터를 깨울 수 없음"
+            "value" : "모니터가 깨어났는지 확인할 수 없음"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een monitor kon niet worden geactiveerd"
+            "value" : "Activering van de monitor niet bevestigd"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível reativar um monitor"
+            "value" : "Não foi possível confirmar a reativação do monitor"
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nije moguće probuditi monitor"
+            "value" : "Buđenje monitora nije potvrđeno"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法唤醒显示器"
+            "value" : "无法确认显示器是否已唤醒"
           }
         }
       }
     },
-    "Press a key or click to try again. If the screen stays black, reconnect its video cable." : {
-      "comment" : "Recovery instructions when a monitor has not verified wake from standby.",
+    "Dimmerly couldn’t confirm that a monitor woke from standby. Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable." : {
+      "comment" : "Explanation and recovery instructions when Dimmerly cannot verify wake from standby",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zum erneuten Versuch eine Taste drücken oder klicken. Wenn das Bild schwarz bleibt, das Videokabel des Monitors erneut anschließen."
+            "value" : "Dimmerly konnte nicht bestätigen, dass ein Monitor aus dem Standby aufgewacht ist. Zum erneuten Versuch eine Taste drücken oder klicken. Wenn das Bild schwarz bleibt, das Videokabel des Monitors erneut anschließen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Press a key or click to try again. If the screen stays black, reconnect its video cable."
+            "value" : "Dimmerly couldn’t confirm that a monitor woke from standby. Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pulsa una tecla o haz clic para volver a intentarlo. Si la pantalla sigue en negro, vuelve a conectar el cable de vídeo del monitor."
+            "value" : "Dimmerly no ha podido confirmar que un monitor haya salido del modo de espera. Pulsa una tecla o haz clic para volver a intentarlo. Si la pantalla sigue en negro, vuelve a conectar el cable de vídeo del monitor."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Appuyez sur une touche ou cliquez pour réessayer. Si l’écran reste noir, rebranchez le câble vidéo du moniteur."
+            "value" : "Dimmerly n’a pas pu confirmer qu’un moniteur soit sorti du mode veille. Appuyez sur une touche ou cliquez pour réessayer. Si l’écran reste noir, rebranchez le câble vidéo du moniteur."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Premi un tasto o fai clic per riprovare. Se lo schermo resta nero, ricollega il cavo video del monitor."
+            "value" : "Dimmerly non ha potuto confermare che un monitor si sia riattivato dallo standby. Premi un tasto o fai clic per riprovare. Se lo schermo resta nero, ricollega il cavo video del monitor."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "いずれかのキーを押すかクリックして、もう一度お試しください。画面が黒いままの場合は、モニターの映像ケーブルを接続し直してください。"
+            "value" : "Dimmerlyは、モニターがスタンバイ状態から復帰したかどうかを確認できませんでした。キーを押すかクリックして、もう一度お試しください。画面が黒いままの場合は、モニターの映像ケーブルを接続し直してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "키를 누르거나 클릭하여 다시 시도하십시오. 화면이 계속 검은색이면 모니터의 비디오 케이블을 뺐다가 다시 연결하십시오."
+            "value" : "Dimmerly에서 모니터가 대기 모드에서 깨어났는지 확인할 수 없었습니다. 키를 누르거나 클릭하여 다시 시도하십시오. 화면이 계속 검은색이면 모니터의 비디오 케이블을 다시 연결하십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Druk op een toets of klik om het opnieuw te proberen. Als het scherm zwart blijft, sluit je de videokabel van de monitor opnieuw aan."
+            "value" : "Dimmerly kon niet bevestigen dat een monitor uit stand-by kwam. Druk op een toets of klik om het opnieuw te proberen. Blijft het scherm zwart? Sluit de videokabel van de monitor dan opnieuw aan."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pressione uma tecla ou clique para tentar novamente. Se a tela continuar preta, reconecte o cabo de vídeo do monitor."
+            "value" : "O Dimmerly não conseguiu confirmar se um monitor saiu do modo de espera. Pressione uma tecla ou clique para tentar novamente. Se a tela continuar preta, reconecte o cabo de vídeo do monitor."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pritisni taster ili klikni da pokušaš ponovo. Ako ekran ostane crn, ponovo priključi video-kabl monitora."
+            "value" : "Dimmerly nije mogao da potvrdi da li se neki monitor probudio iz režima pripravnosti. Pritisni taster ili klikni da pokušaš ponovo. Ako ekran ostane crn, ponovo priključi video-kabl monitora."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按键或点按以重试。如果屏幕仍然是黑的，请重新连接该显示器的视频线。"
+            "value" : "Dimmerly 无法确认某台显示器是否已从待机状态唤醒。按键或点按即可重试。如果屏幕仍然是黑的，请重新连接该显示器的视频线。"
           }
         }
       }

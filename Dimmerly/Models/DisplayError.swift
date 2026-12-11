@@ -90,7 +90,7 @@ enum DisplayError: LocalizedError {
                     comment: "Error title: DDC transaction timeout"
                 )
             case .standbyWakeUnverified:
-                String(localized: "Couldn’t Wake a Monitor", comment: "Title of the pending standby wake alert")
+                String(localized: "Couldn’t Confirm Monitor Wake", comment: "Title of the pending standby wake alert")
         #endif
         case .permissionDenied:
             NSLocalizedString("Permission Denied", comment: "Error title: missing permissions")
@@ -157,9 +157,10 @@ enum DisplayError: LocalizedError {
             case .standbyWakeUnverified:
                 String(
                     localized: """
-                    Press a key or click to try again. If the screen stays black, reconnect its video cable.
+                    Dimmerly couldn’t confirm that a monitor woke from standby. \
+                    Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable.
                     """,
-                    comment: "Recovery instructions when a monitor has not verified wake from standby"
+                    comment: "Explanation and recovery instructions when Dimmerly cannot verify wake from standby"
                 )
         #endif
         case .permissionDenied:
