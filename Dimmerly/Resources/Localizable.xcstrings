@@ -32012,7 +32012,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Monitor-Standby verwenden"
           }
         },
@@ -32024,55 +32024,55 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Usar el modo de espera del monitor"
+            "state" : "translated",
+            "value" : "Usar modo de espera del monitor"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Utiliser la veille du moniteur"
+            "state" : "translated",
+            "value" : "Utiliser le mode veille des moniteurs"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Usa lo standby del monitor"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "モニターのスタンバイを使用"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "모니터 대기 모드 사용"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Stand-bymodus van monitor gebruiken"
+            "state" : "translated",
+            "value" : "Stand-by voor monitoren gebruiken"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Usar o modo de espera do monitor"
+            "state" : "translated",
+            "value" : "Usar modo de espera do monitor"
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Koristi režim pripravnosti monitora"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "使用显示器待机"
           }
         }
@@ -32083,8 +32083,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "„Displays ausschalten“ sperrt den Mac und versetzt getestete Monitore in den Standby, ohne das Signal zu unterbrechen. Zum Aufwecken eine Taste drücken oder klicken. Der Mac bleibt im gesperrten Zustand bis zu 8 Stunden wach."
+            "state" : "translated",
+            "value" : "„Displays ausschalten“ sperrt den Mac und versetzt Monitore, die den Standby-Test bestanden haben, in den Standby, ohne das Bildsignal zu unterbrechen. Zum Aufwecken eine beliebige Taste drücken oder klicken. Der Mac bleibt trotz Sperre bis zu 8 Stunden wach."
           }
         },
         "en" : {
@@ -32095,56 +32095,56 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "«Apagar pantallas» bloquea el Mac y pone los monitores probados en modo de espera sin interrumpir la señal. Pulsa cualquier tecla o haz clic para activarlos. El Mac permanece activo mientras está bloqueado, durante un máximo de 8 horas."
+            "state" : "translated",
+            "value" : "«Apagar pantallas» bloquea el Mac y pone en modo de espera los monitores que han superado la prueba, sin interrumpir la señal de vídeo. Pulsa cualquier tecla o haz clic para reactivarlos. El Mac permanece activo hasta 8 horas mientras está bloqueado."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "« Éteindre les écrans » verrouille le Mac et met en veille les moniteurs testés sans couper leur signal. Appuyez sur une touche ou cliquez pour les réveiller. Le Mac reste actif pendant le verrouillage, jusqu’à 8 heures."
+            "state" : "translated",
+            "value" : "« Éteindre les écrans » verrouille le Mac et active le mode veille des moniteurs qui ont réussi le test, sans couper le signal vidéo. Appuyez sur une touche ou cliquez pour les réactiver. Le Mac reste actif jusqu’à 8 heures pendant qu’il est verrouillé."
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "“Spegni i display” blocca il Mac e mette in standby i monitor che hanno superato il test senza interrompere il segnale. Per riattivarli, premi un tasto qualsiasi o fai clic. Il Mac rimane attivo mentre è bloccato, per un massimo di 8 ore."
+            "state" : "translated",
+            "value" : "«Spegni i display» blocca il Mac e mette in standby i monitor che hanno superato il test senza interrompere il segnale video. Per riattivarli, premi un tasto qualsiasi o fai clic. Il Mac rimane attivo fino a 8 ore mentre è bloccato."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "「ディスプレイをオフにする」は、Macをロックし、テストに合格したモニターを映像信号を切らずにスタンバイにします。いずれかのキーを押すかクリックすると、モニターが復帰します。Macはロック中も最長8時間スリープしません。"
+            "state" : "translated",
+            "value" : "「ディスプレイをオフにする」は、Macをロックし、映像信号を維持したままテストに合格したモニターをスタンバイ状態にします。いずれかのキーを押すかクリックすると、モニターが復帰します。Macはロック中も最長8時間スリープしません。"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "‘디스플레이 끄기’는 Mac을 잠그고 테스트를 통과한 모니터를 영상 신호를 유지한 채 대기 모드로 전환합니다. 아무 키나 누르거나 클릭하면 모니터가 깨어납니다. Mac은 잠겨 있는 동안 최대 8시간 동안 깨어 있습니다."
+            "state" : "translated",
+            "value" : "“디스플레이 끄기”는 Mac을 잠그고 테스트를 통과한 모니터를 비디오 신호가 유지된 상태에서 대기 모드로 전환합니다. 아무 키나 누르거나 클릭하면 모니터가 깨어납니다. Mac은 잠긴 상태에서 최대 8시간 동안 잠자기 상태로 전환되지 않습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "‘Beeldschermen uitzetten’ vergrendelt de Mac en zet geteste monitoren in stand-by zonder hun signaal te onderbreken. Druk op een toets of klik om ze te wekken. De Mac blijft tijdens de vergrendeling maximaal 8 uur actief."
+            "state" : "translated",
+            "value" : "‘Beeldschermen uitzetten’ vergrendelt je Mac en zet monitoren die voor de test zijn geslaagd in stand-by zonder het videosignaal te onderbreken. Druk op een toets of klik om de monitoren weer te activeren. Je Mac blijft in vergrendelde toestand maximaal 8 uur actief."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "“Desligar monitores” bloqueia o Mac e coloca os monitores testados em modo de espera sem interromper o sinal. Pressione qualquer tecla ou clique para reativá-los. O Mac permanece ativo enquanto está bloqueado por até 8 horas."
+            "state" : "translated",
+            "value" : "“Desligar monitores” bloqueia o Mac e coloca os monitores que passaram no teste em modo de espera sem interromper o sinal de vídeo. Pressione qualquer tecla ou clique para reativá-los. O Mac fica ativo por até 8 horas enquanto está bloqueado."
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Opcija „Isključi ekrane“ zaključava Mac i prebacuje testirane monitore u režim pripravnosti bez prekida signala. Pritisni bilo koji taster ili klikni da ih probudiš. Mac ostaje budan dok je zaključan, do 8 sati."
+            "state" : "translated",
+            "value" : "Opcija „Isključi ekrane“ zaključava Mac i prebacuje monitore koji su prošli test u režim pripravnosti bez prekida video-signala. Pritisni bilo koji taster ili klikni da ih probudiš. Mac ostaje budan do 8 sati dok je zaključan."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "“关闭显示器”会锁定 Mac，让通过测试的显示器在保持信号的情况下进入待机。按任意键或点按即可唤醒显示器。Mac 在锁定时会保持唤醒，最长 8 小时。"
+            "state" : "translated",
+            "value" : "“关闭显示器”会锁定 Mac，让通过测试的显示器在不切断视频信号的情况下进入待机。按任意键或点按即可唤醒显示器。Mac 锁定后最多可保持 8 小时不进入睡眠。"
           }
         }
       }
@@ -32154,8 +32154,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hat ein angeschlossener Monitor den Standby-Test nicht bestanden, verwendet „Displays ausschalten“ den normalen Ruhezustand für Displays."
+            "state" : "translated",
+            "value" : "Hat ein angeschlossener Monitor den Test „Standby testen“ nicht bestanden, versetzt „Displays ausschalten“ die Displays wie gewohnt in den Ruhezustand."
           }
         },
         "en" : {
@@ -32166,56 +32166,56 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Si algún monitor conectado no ha superado la prueba del modo de espera, «Apagar pantallas» usa el reposo habitual de las pantallas."
+            "state" : "translated",
+            "value" : "Si algún monitor conectado no ha superado la prueba «Probar el modo de espera», «Apagar pantallas» pone las pantallas en reposo como de costumbre."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Si un moniteur connecté n’a pas réussi le test de veille, « Éteindre les écrans » utilise la mise en veille habituelle des écrans."
+            "state" : "translated",
+            "value" : "Si un moniteur connecté n’a pas réussi le test « Tester le mode veille », « Éteindre les écrans » utilise la mise en veille standard des écrans par macOS."
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Se un monitor collegato non ha superato il test dello standby, “Spegni i display” usa la normale sospensione degli schermi."
+            "state" : "translated",
+            "value" : "Se un monitor collegato non ha superato il test «Testa lo standby», «Spegni i display» usa la normale sospensione dei display."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "接続中のモニターにスタンバイテストに合格していないものがある場合、「ディスプレイをオフにする」は通常のディスプレイスリープを使用します。"
+            "state" : "translated",
+            "value" : "接続中のモニターに「スタンバイをテスト」に合格していないものがある場合は、「ディスプレイをオフにする」で通常どおりディスプレイをスリープさせます。"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "연결된 모니터 중 대기 모드 테스트를 통과하지 못한 기기가 있으면 ‘디스플레이 끄기’는 일반 디스플레이 잠자기를 사용합니다."
+            "state" : "translated",
+            "value" : "연결된 모니터 중 “대기 모드 테스트”를 통과하지 못한 모니터가 있으면 “디스플레이 끄기”는 디스플레이를 평소처럼 잠자기 상태로 전환합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Als een aangesloten monitor de stand-bytest niet heeft doorstaan, gebruikt ‘Beeldschermen uitzetten’ de normale sluimerstand van de schermen."
+            "state" : "translated",
+            "value" : "Als een aangesloten monitor niet is geslaagd voor ‘Test stand-by’, zet ‘Beeldschermen uitzetten’ de schermen zoals gewoonlijk in de sluimerstand."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Se algum monitor conectado não tiver passado no teste do modo de espera, “Desligar monitores” usa o repouso normal das telas."
+            "state" : "translated",
+            "value" : "Se algum monitor conectado não tiver passado no teste “Testar modo de espera”, “Desligar monitores” coloca as telas em repouso como de costume."
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ako neki povezani monitor nije prošao test pripravnosti, opcija „Isključi ekrane“ koristi uobičajeno uspavljivanje ekrana."
+            "state" : "translated",
+            "value" : "Ako je povezan monitor koji nije prošao test „Testiraj pripravnost“, opcija „Isključi ekrane“ uspavljuje ekrane na uobičajen način."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "如果有已连接的显示器未通过待机测试，“关闭显示器”会使用常规的显示器睡眠模式。"
+            "state" : "translated",
+            "value" : "如果有已连接的显示器未通过“测试待机”，“关闭显示器”会照常让显示器进入睡眠。"
           }
         }
       }
@@ -32225,7 +32225,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Standby testen…"
           }
         },
@@ -32237,55 +32237,55 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Probar el modo de espera…"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tester la veille…"
+            "state" : "translated",
+            "value" : "Tester le mode veille…"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Testa lo standby…"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "スタンバイをテスト…"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "대기 모드 테스트…"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Stand-by testen…"
+            "state" : "translated",
+            "value" : "Test stand-by…"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Testar modo de espera…"
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Testiraj pripravnost…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "测试待机…"
           }
         }
@@ -32296,7 +32296,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Standby testen"
           }
         },
@@ -32308,55 +32308,55 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Probar el modo de espera"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tester la veille"
+            "state" : "translated",
+            "value" : "Tester le mode veille"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Testa lo standby"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "スタンバイをテスト"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "대기 모드 테스트"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Stand-by testen"
+            "state" : "translated",
+            "value" : "Test stand-by"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Testar modo de espera"
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Testiraj pripravnost"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "测试待机"
           }
         }
@@ -32367,8 +32367,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vor dem Test sicherstellen, dass das Bild zurückkehrt, wenn das Videokabel erneut angeschlossen oder der Monitor vom Strom getrennt und wieder angeschlossen wird. Der Test sperrt den Mac, versetzt den Monitor für 8 Sekunden in den Standby und weckt ihn dann wieder auf."
+            "state" : "translated",
+            "value" : "Stell vor dem Test sicher, dass du das Bild wiederherstellen kannst, indem du das Videokabel erneut anschließt oder den Monitor vom Strom trennst und wieder anschließt. Der Test sperrt den Mac, versetzt den Monitor für 8 Sekunden in den Standby und weckt ihn dann wieder auf."
           }
         },
         "en" : {
@@ -32379,56 +32379,56 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Antes de probarlo, comprueba que puedes recuperar la imagen volviendo a conectar el cable de vídeo o desconectando el monitor de la corriente y conectándolo de nuevo. La prueba bloquea el Mac, pone el monitor en modo de espera durante 8 segundos y luego lo activa."
+            "state" : "translated",
+            "value" : "Antes de la prueba, comprueba que puedes recuperar la imagen volviendo a conectar el cable de vídeo o desconectando el monitor de la corriente y conectándolo de nuevo. La prueba bloquea el Mac, pone el monitor en modo de espera durante 8 segundos y luego lo reactiva."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Avant le test, vérifiez que vous pouvez rétablir l’image en rebranchant le câble vidéo ou en débranchant puis rebranchant le moniteur sur le secteur. Le test verrouille le Mac, met le moniteur en veille pendant 8 secondes, puis le réveille."
+            "state" : "translated",
+            "value" : "Avant le test, vérifiez que vous pouvez rétablir l’image en rebranchant le câble vidéo ou en débranchant puis en rebranchant le moniteur sur le secteur. Le test verrouille le Mac, active le mode veille du moniteur pendant 8 secondes, puis le réactive."
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Prima del test, verifica di poter ripristinare l’immagine ricollegando il cavo video o staccando e riattaccando la spina del monitor. Il Mac si blocca e il monitor entra in standby per 8 secondi prima di riattivarsi."
+            "state" : "translated",
+            "value" : "Prima del test, verifica di poter ripristinare l’immagine ricollegando il cavo video o staccando e riattaccando la spina del monitor. Durante il test il Mac si blocca e il monitor entra in standby per 8 secondi, poi si riattiva."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "テストの前に、映像ケーブルを接続し直すか、モニターの電源プラグを抜き差しして映像が戻ることを確認してください。テストではMacをロックし、モニターを8秒間スタンバイにしてから復帰させます。"
+            "state" : "translated",
+            "value" : "テストの前に、映像ケーブルを接続し直すか、モニターの電源プラグを抜き差しして映像を戻せることを確認してください。テストではMacをロックし、モニターを8秒間スタンバイ状態にしてから復帰させます。"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "테스트하기 전에 비디오 케이블이나 모니터의 전원 플러그를 뺐다가 다시 연결하면 화면이 돌아오는지 확인하십시오. 테스트는 Mac을 잠그고 모니터를 8초 동안 대기 모드로 전환한 다음 깨웁니다."
+            "state" : "translated",
+            "value" : "테스트 전에 비디오 케이블이나 모니터의 전원 플러그를 뺐다가 다시 연결하여 화면을 복구할 수 있는지 확인하십시오. 테스트는 Mac을 잠그고 모니터를 8초 동안 대기 모드로 전환한 다음 깨웁니다."
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Controleer vóór de test of het beeld terugkomt als je de videokabel opnieuw aansluit of de stekker van de monitor uit het stopcontact haalt en weer aansluit. De test vergrendelt de Mac, zet de monitor 8 seconden in stand-by en wekt hem daarna."
+            "state" : "translated",
+            "value" : "Controleer vóór de test of je het beeld kunt herstellen door de videokabel opnieuw aan te sluiten of de stekker van de monitor uit het stopcontact te halen en weer in te steken. De test vergrendelt je Mac, zet de monitor 8 seconden in stand-by en activeert de monitor daarna weer."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Antes do teste, confirme se a imagem volta ao reconectar o cabo de vídeo ou tirar o monitor da tomada e ligá-lo de novo. O teste bloqueia o Mac, coloca o monitor em modo de espera por 8 segundos e depois o reativa."
+            "state" : "translated",
+            "value" : "Antes do teste, confirme que é possível recuperar a imagem reconectando o cabo de vídeo ou tirando o monitor da tomada e conectando-o de novo. O teste bloqueia o Mac, coloca o monitor em modo de espera por 8 segundos e depois o reativa."
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Pre testa proveri da li se slika vraća kada ponovo priključiš video-kabl ili isključiš monitor iz struje pa ga ponovo priključiš. Test zaključava Mac, prebacuje monitor u režim pripravnosti na 8 sekundi, a zatim ga budi."
+            "state" : "translated",
+            "value" : "Pre testa proveri da li možeš da vratiš sliku tako što ćeš ponovo priključiti video-kabl ili isključiti monitor iz struje pa ga ponovo priključiti. Test zaključava Mac, prebacuje monitor u režim pripravnosti na 8 sekundi, a zatim ga budi."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "测试前，请确认重新连接视频线或拔掉显示器电源再插上后，画面可以恢复。测试会锁定 Mac，让显示器待机 8 秒，然后将其唤醒。"
+            "state" : "translated",
+            "value" : "测试前，请确认可以通过重新连接视频线或拔下并重新插上显示器电源插头来恢复画面。测试会锁定 Mac，让显示器待机 8 秒，然后唤醒显示器。"
           }
         }
       }
@@ -32438,7 +32438,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Test starten"
           }
         },
@@ -32450,55 +32450,55 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Iniciar prueba"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Démarrer le test"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Avvia test"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "テストを開始"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "테스트 시작"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Test starten"
+            "state" : "translated",
+            "value" : "Start test"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Iniciar teste"
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Pokreni test"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "开始测试"
           }
         }
@@ -32509,8 +32509,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ist das Bild zurück?"
+            "state" : "translated",
+            "value" : "Ist das Bild wieder da?"
           }
         },
         "en" : {
@@ -32521,55 +32521,55 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "¿Ha vuelto la imagen?"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "L’image est-elle revenue ?"
+            "state" : "translated",
+            "value" : "L’image est-elle revenue ?"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "L’immagine è tornata?"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "映像は戻りましたか？"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "화면이 다시 표시되었습니까?"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Is het beeld terug?"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "A imagem voltou?"
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Da li se slika vratila?"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "画面恢复了吗？"
           }
         }
@@ -32580,8 +32580,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "„Ja“ nur wählen, wenn der Monitor ohne die Meldung „Kein Signal“ dunkel wurde und danach wieder den Sperrbildschirm angezeigt hat."
+            "state" : "translated",
+            "value" : "„Ja“ nur wählen, wenn der Bildschirm ohne die Meldung „Kein Signal“ dunkel wurde und anschließend wieder den Sperrbildschirm angezeigt hat."
           }
         },
         "en" : {
@@ -32592,56 +32592,56 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Elige «Sí» solo si el monitor se ha oscurecido sin mostrar «Sin señal» y después ha vuelto a mostrar la pantalla de bloqueo."
+            "state" : "translated",
+            "value" : "Elige «Sí» solo si la pantalla se ha quedado oscura sin mostrar «Sin señal» y después ha vuelto a mostrar la pantalla de bloqueo."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Choisissez « Oui » uniquement si le moniteur est devenu noir sans afficher « Aucun signal », puis a de nouveau affiché l’écran verrouillé."
+            "state" : "translated",
+            "value" : "Choisissez « Oui » uniquement si l’écran est devenu noir sans afficher « Aucun signal », puis a de nouveau affiché l’écran verrouillé."
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Scegli “Sì” solo se il monitor è diventato nero senza mostrare “Nessun segnale” e ha poi mostrato di nuovo la schermata di blocco."
+            "state" : "translated",
+            "value" : "Scegli «Sì» solo se lo schermo è diventato nero senza mostrare «Nessun segnale» e poi ha mostrato di nuovo la schermata di blocco."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "モニターが「信号なし」と表示せずに暗くなり、再びロック画面が表示された場合にのみ「はい」を選択してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "‘신호 없음’ 메시지 없이 모니터가 어두워졌다가 잠금 화면이 다시 표시된 경우에만 ‘예’를 선택하십시오."
+            "state" : "translated",
+            "value" : "“신호 없음” 메시지 없이 화면이 어두워졌다가 잠금 화면이 다시 표시된 경우에만 “예”를 선택하십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Kies alleen ‘Ja’ als de monitor zwart werd zonder de melding ‘Geen signaal’ en vervolgens weer het vergrendelscherm liet zien."
+            "state" : "translated",
+            "value" : "Kies alleen ‘Ja’ als het scherm zwart werd zonder de melding ‘Geen signaal’ en daarna weer het toegangsscherm liet zien."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Escolha “Sim” apenas se o monitor tiver escurecido sem exibir “Sem sinal” e depois voltado a exibir a tela bloqueada."
+            "state" : "translated",
+            "value" : "Escolha “Sim” apenas se a tela tiver ficado escura sem exibir “Sem sinal” e depois voltado a mostrar a tela bloqueada."
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Izaberi „Da“ samo ako se monitor zatamnio bez poruke „Nema signala“, pa ponovo prikazao zaključani ekran."
+            "state" : "translated",
+            "value" : "Izaberi „Da“ samo ako se ekran zatamnio bez poruke „Nema signala“, a zatim ponovo prikazao zaključani ekran."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "仅当显示器变黑时未显示“无信号”提示，随后又显示锁定屏幕时，才选择“是”。"
+            "state" : "translated",
+            "value" : "仅当屏幕变黑时未显示“无信号”提示，随后又显示锁屏时，才选择“是”。"
           }
         }
       }
@@ -32651,7 +32651,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ja"
           }
         },
@@ -32663,55 +32663,55 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Sí"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Oui"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Sì"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "はい"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "예"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ja"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Sim"
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Da"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "是"
           }
         }
@@ -32722,7 +32722,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Standby-Test konnte nicht gestartet werden"
           }
         },
@@ -32734,55 +32734,55 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No se ha podido iniciar la prueba del modo de espera"
+            "state" : "translated",
+            "value" : "No se pudo iniciar la prueba del modo de espera"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Impossible de démarrer le test de veille"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Impossibile avviare il test dello standby"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "スタンバイテストを開始できませんでした"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "대기 모드 테스트를 시작할 수 없음"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Stand-bytest kon niet worden gestart"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Não foi possível iniciar o teste do modo de espera"
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Test pripravnosti nije mogao da se pokrene"
+            "state" : "translated",
+            "value" : "Nije moguće pokrenuti test pripravnosti"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "无法开始待机测试"
           }
         }
@@ -32793,7 +32793,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Bitte erneut versuchen."
           }
         },
@@ -32805,55 +32805,55 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vuelve a intentarlo."
+            "state" : "translated",
+            "value" : "Inténtalo de nuevo."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Réessayez."
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Riprova."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "もう一度試してください。"
+            "state" : "translated",
+            "value" : "もう一度お試しください。"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "다시 시도하십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Probeer het opnieuw."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tente de novo."
+            "state" : "translated",
+            "value" : "Tente novamente."
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Pokušaj ponovo."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "请重试。"
           }
         }
@@ -32864,7 +32864,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Standby-Test fehlgeschlagen"
           }
         },
@@ -32876,55 +32876,55 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "La prueba del modo de espera ha fallado"
+            "state" : "translated",
+            "value" : "Error en la prueba del modo de espera"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Échec du test de veille"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Test dello standby non riuscito"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "スタンバイテストに失敗しました"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "대기 모드 테스트 실패"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Stand-bytest mislukt"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Falha no teste do modo de espera"
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Test pripravnosti nije uspeo"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "待机测试失败"
           }
         }
@@ -32935,7 +32935,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Wenn das Bild schwarz bleibt, das Videokabel erneut anschließen oder den Monitor vom Strom trennen und wieder anschließen."
           }
         },
@@ -32947,56 +32947,56 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Si la imagen sigue en negro, vuelve a conectar el cable de vídeo o desconecta el monitor de la corriente y conéctalo de nuevo."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Si l’image reste noire, rebranchez le câble vidéo ou débranchez puis rebranchez le moniteur sur le secteur."
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Se l’immagine è ancora nera, ricollega il cavo video o stacca e riattacca la spina del monitor."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "映像が戻らない場合は、映像ケーブルを接続し直すか、モニターの電源プラグを抜き差ししてください。"
+            "state" : "translated",
+            "value" : "画面が黒いままの場合は、映像ケーブルを接続し直すか、モニターの電源プラグを抜き差ししてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "화면이 계속 검게 표시되면 비디오 케이블이나 모니터의 전원 플러그를 뺐다가 다시 연결하십시오."
+            "state" : "translated",
+            "value" : "화면이 계속 검은색이면 비디오 케이블이나 모니터의 전원 플러그를 뺐다가 다시 연결하십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Als het beeld zwart blijft, sluit je de videokabel opnieuw aan of haal je de stekker van de monitor uit het stopcontact en sluit je die weer aan."
+            "state" : "translated",
+            "value" : "Blijft het scherm zwart? Sluit de videokabel dan opnieuw aan of haal de stekker van de monitor uit het stopcontact en steek die weer in."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Se a imagem continuar preta, reconecte o cabo de vídeo ou tire o monitor da tomada e ligue-o de novo."
+            "state" : "translated",
+            "value" : "Se a tela continuar preta, reconecte o cabo de vídeo ou tire o monitor da tomada e conecte-o de novo."
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ako slike i dalje nema, ponovo priključi video-kabl ili isključi monitor iz struje pa ga ponovo priključi."
+            "state" : "translated",
+            "value" : "Ako je ekran i dalje crn, ponovo priključi video-kabl ili isključi monitor iz struje pa ga ponovo priključi."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "如果屏幕仍然是黑的，请重新连接视频线，或拔掉显示器电源后再插上。"
+            "state" : "translated",
+            "value" : "如果屏幕仍然是黑的，请重新连接视频线，或拔下并重新插上显示器电源插头。"
           }
         }
       }
@@ -33006,8 +33006,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Standby-Test gestoppt"
+            "state" : "translated",
+            "value" : "Standby-Test unterbrochen"
           }
         },
         "en" : {
@@ -33018,55 +33018,55 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Se ha detenido la prueba del modo de espera"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Test de veille interrompu"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Test dello standby interrotto"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "スタンバイテストを中止しました"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "대기 모드 테스트 중단"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Stand-bytest gestopt"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Teste do modo de espera interrompido"
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Test pripravnosti je prekinut"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "待机测试已停止"
           }
         }
@@ -33077,7 +33077,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ein Tastendruck oder Mausklick wurde erkannt. Den Test wiederholen, ohne Tastatur oder Maus zu berühren."
           }
         },
@@ -33089,55 +33089,55 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Se ha detectado una pulsación de tecla o un clic. Vuelve a intentarlo sin tocar el teclado ni el ratón."
+            "state" : "translated",
+            "value" : "Se ha detectado una pulsación de tecla o un clic. Inténtalo de nuevo sin tocar el teclado ni el ratón."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Une frappe au clavier ou un clic a été détecté. Réessayez sans toucher au clavier ni à la souris."
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "È stata rilevata la pressione di un tasto o un clic. Riprova senza toccare la tastiera o il mouse."
+            "state" : "translated",
+            "value" : "È stato rilevato un tasto premuto o un clic. Riprova senza toccare la tastiera o il mouse."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "キー入力またはクリックが検出されました。キーボードやマウスに触れずにもう一度試してください。"
+            "state" : "translated",
+            "value" : "キー入力またはクリックが検出されました。キーボードやマウスに触れずにもう一度お試しください。"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "키 입력이나 클릭이 감지되었습니다. 키보드나 마우스를 건드리지 않고 다시 시도하십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Er is een toetsaanslag of klik gedetecteerd. Probeer het opnieuw zonder het toetsenbord of de muis aan te raken."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Foi detectado um toque em uma tecla ou um clique. Tente de novo sem tocar no teclado nem no mouse."
+            "state" : "translated",
+            "value" : "Foi detectado o pressionamento de uma tecla ou um clique. Tente novamente sem tocar no teclado nem no mouse."
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Registrovan je pritisak na taster ili klik. Pokušaj ponovo bez dodirivanja tastature ili miša."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "检测到按键或点按。请重试，期间不要触碰键盘或鼠标。"
           }
         }
@@ -33148,7 +33148,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ein Monitor ließ sich nicht aufwecken"
           }
         },
@@ -33160,56 +33160,56 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No se ha podido activar un monitor"
+            "state" : "translated",
+            "value" : "No se ha podido reactivar un monitor"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Impossible de réveiller un moniteur"
+            "state" : "translated",
+            "value" : "Impossible de réactiver un moniteur"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Impossibile riattivare un monitor"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "モニターを復帰できませんでした"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "모니터를 깨울 수 없음"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Een monitor kon niet worden gewekt"
+            "state" : "translated",
+            "value" : "Een monitor kon niet worden geactiveerd"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Não foi possível reativar um monitor"
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Monitor nije mogao da se probudi"
+            "state" : "translated",
+            "value" : "Nije moguće probuditi monitor"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "无法唤醒一台显示器"
+            "state" : "translated",
+            "value" : "无法唤醒显示器"
           }
         }
       }
@@ -33219,7 +33219,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Zum erneuten Versuch eine Taste drücken oder klicken. Wenn das Bild schwarz bleibt, das Videokabel des Monitors erneut anschließen."
           }
         },
@@ -33231,55 +33231,55 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Pulsa una tecla o haz clic para volver a intentarlo. Si la pantalla sigue en negro, vuelve a conectar el cable de vídeo del monitor."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Appuyez sur une touche ou cliquez pour réessayer. Si l’écran reste noir, rebranchez le câble vidéo du moniteur."
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Premi un tasto o fai clic per riprovare. Se lo schermo resta nero, ricollega il cavo video del monitor."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "いずれかのキーを押すかクリックして、もう一度試してください。画面が暗いままの場合は、モニターの映像ケーブルを接続し直してください。"
+            "state" : "translated",
+            "value" : "いずれかのキーを押すかクリックして、もう一度お試しください。画面が黒いままの場合は、モニターの映像ケーブルを接続し直してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "키를 누르거나 클릭하여 다시 시도하십시오. 화면이 계속 검게 표시되면 모니터의 비디오 케이블을 뺐다가 다시 연결하십시오."
+            "state" : "translated",
+            "value" : "키를 누르거나 클릭하여 다시 시도하십시오. 화면이 계속 검은색이면 모니터의 비디오 케이블을 뺐다가 다시 연결하십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Druk op een toets of klik om het opnieuw te proberen. Als het scherm zwart blijft, sluit je de videokabel van de monitor opnieuw aan."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Pressione uma tecla ou clique para tentar de novo. Se a tela continuar preta, reconecte o cabo de vídeo do monitor."
+            "state" : "translated",
+            "value" : "Pressione uma tecla ou clique para tentar novamente. Se a tela continuar preta, reconecte o cabo de vídeo do monitor."
           }
         },
         "sr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Pritisni taster ili klikni da pokušaš ponovo. Ako ekran ostane crn, ponovo priključi video-kabl monitora."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "按键或点按以重试。如果屏幕仍然是黑的，请重新连接该显示器的视频线。"
           }
         }
