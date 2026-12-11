@@ -33,6 +33,7 @@ import XCTest
             let entry: Box<AutomaticStandbyEntry?>
             let fixedFires: Box<Int>
             let authorizationChanges: Box<Int>
+            let uptime: Box<TimeInterval>
         }
 
         private func makeRig(minutes: Int? = 10, follow: Bool = true, lead: TimeInterval = 10) -> Rig {
@@ -41,12 +42,13 @@ import XCTest
             let rig = Rig(
                 manager: IdleTimerManager(
                     idleSecondsProvider: { idle.value }, displaySleepPreventedProvider: { false },
-                    workspaceCenter: center
+                    workspaceCenter: center, screenParametersCenter: center
                 ),
                 center: center, idle: idle, session: Box(0), minutes: Box(minutes), held: Box(false),
                 eligible: Box(true), unavailable: Box(false), busy: Box(false), starts: Box(0),
-                entry: Box(nil), fixedFires: Box(0), authorizationChanges: Box(0)
+                entry: Box(nil), fixedFires: Box(0), authorizationChanges: Box(0), uptime: Box(1000)
             )
+            rig.manager.uptime = { rig.uptime.value }
             rig.manager.displaySleepMinutes = { rig.minutes.value }
             rig.manager.followLead = { lead }
             rig.manager.followEligible = { rig.eligible.value }
@@ -281,6 +283,79 @@ import XCTest
                     + Double(elapsed.components.attoseconds) / 1e18
             }
             XCTAssertEqual(starts.value, 1, "The scheduled wake-up started the attempt on its own")
+        }
+
+        func testDisplayReconfigurationEndsOnlyThePendingAttempt() async throws {
+            let rig = makeRig()
+            defer { rig.manager.stop() }
+            tick(rig, idle: 590)
+            let entry = try XCTUnwrap(rig.entry.value)
+            XCTAssertTrue(entry.readyToLock(.beforeLock, 42))
+            rig.center.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+            try await Task.sleep(for: .milliseconds(100))
+            XCTAssertFalse(entry.readyToLock(.beforeLock, 42), "Reconfigured before the lock")
+            XCTAssertTrue(entry.authorized(), "An established locked session is left to the coordinator")
+            tick(rig, idle: 592)
+            XCTAssertEqual(rig.starts.value, 1, "No input happened, so no second attempt either")
+        }
+
+        func testWakeLatchClearsOnNewInputEvenFromNearZeroIdle() async throws {
+            let rig = makeRig()
+            defer { rig.manager.stop() }
+            rig.uptime.value = 1000
+            tick(rig, idle: 0.1)
+            rig.center.post(name: NSWorkspace.didWakeNotification, object: nil)
+            try await Task.sleep(for: .milliseconds(100))
+            // The Mac idles on: the last-input time stays where it was, so the latch holds.
+            rig.uptime.value = 1589.9
+            tick(rig, idle: 590)
+            XCTAssertEqual(rig.starts.value, 0, "Idle time alone never rearms after a wake")
+            // New input a long time after the latch was set, itself at a near-zero idle reading.
+            rig.uptime.value = 1700
+            tick(rig, idle: 0.05)
+            rig.uptime.value = 1700 + 589.95
+            tick(rig, idle: 590)
+            XCTAssertEqual(rig.starts.value, 1)
+        }
+
+        func testLockDispatchResolvesFirstThenChecksTheWindowAndCancellation() async {
+            typealias Lock = @Sendable () -> Int32
+            let clock = ContinuousClock()
+            let slow: @Sendable () -> Lock? = {
+                Thread.sleep(forTimeInterval: 0.2)
+                return { 0 }
+            }
+            let guardOK: @MainActor @Sendable () -> Bool = { true }
+
+            let missed = await DisplayStandbySystem.dispatchLock(
+                resolve: slow, automaticGuard: guardOK, deadline: clock.now + .milliseconds(60), clock: clock
+            )
+            XCTAssertNil(missed, "The slow symbol load used up the window, so nothing is invoked")
+
+            let manualMissed = await DisplayStandbySystem.dispatchLock(
+                resolve: slow, automaticGuard: nil, deadline: clock.now + .milliseconds(60), clock: clock
+            )
+            XCTAssertNil(manualMissed, "The final window check also protects the invoking task itself")
+
+            let task = Task {
+                await DisplayStandbySystem.dispatchLock(
+                    resolve: { Thread.sleep(forTimeInterval: 0.2); return { 0 } },
+                    automaticGuard: guardOK, deadline: clock.now + .seconds(5), clock: clock
+                )
+            }
+            try? await Task.sleep(for: .milliseconds(50))
+            task.cancel()
+            let cancelled = await task.value
+            XCTAssertNil(cancelled, "Cancelled while resolving: nothing is invoked")
+
+            let fine = await DisplayStandbySystem.dispatchLock(
+                resolve: { { 7 } }, automaticGuard: guardOK, deadline: clock.now + .seconds(5), clock: clock
+            )
+            XCTAssertEqual(fine, 7)
+            let noSymbol = await DisplayStandbySystem.dispatchLock(
+                resolve: { nil }, automaticGuard: nil, deadline: clock.now + .seconds(5), clock: clock
+            )
+            XCTAssertEqual(noSymbol, -1, "A missing symbol reports failure for the existing handling")
         }
 
         func testDispatchGuardChecksDeadlineAndCancellationAfterTheActorHop() async {

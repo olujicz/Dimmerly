@@ -98,6 +98,23 @@ import Testing
             #expect(fixture.events == ["read", "assert", "release"])
         }
 
+        @Test(arguments: ["new screen", "moved origin"])
+        func aReconfigurationAfterTheFullComparisonStopsTheDispatch(change: String) async {
+            let rig = FollowRig()
+            defer { rig.manager.stop() }
+            let fixture = StandbyFixture()
+            // Runs after the post-hold comparison, with the original display id still active.
+            fixture.beforeLockDispatch = {
+                if change == "new screen" {
+                    fixture.layout[2] = CGRect(x: 100, y: 0, width: 100, height: 100)
+                } else {
+                    fixture.layout[1] = CGRect(x: 50, y: 0, width: 100, height: 100)
+                }
+            }
+            await fixture.makeCoordinator().perform(enabled: true, automaticEntry: rig.startEntry())
+            #expect(fixture.events == ["read", "assert", "lock vetoed", "release"])
+        }
+
         @Test func aStartThatRanPastTheDeadlineDoesNotTakeTheHold() async {
             let rig = FollowRig()
             defer { rig.manager.stop() }

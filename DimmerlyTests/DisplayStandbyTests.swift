@@ -836,6 +836,7 @@ import Testing
         }
 
         var afterStandby: (StandbyFixture) -> Void = { _ in }
+        var layout: [UInt32: CGRect] = [1: CGRect(x: 0, y: 0, width: 100, height: 100)]
         var onRead: () -> Void = {}
         var afterAssert: () -> Void = {}
         var beforeLockDispatch: () -> Void = {}
@@ -945,7 +946,8 @@ import Testing
                         self.afterSleep(self)
                         self.onProgress?()
                         await Task.yield()
-                    }
+                    },
+                    displayLayout: { self.layout }
                 ),
                 pending: journalReadable
                     ? (pending ? [StandbyRecord(session: UUID(), route: target.route, bootSession: recordBoot)] : [])

@@ -63,11 +63,14 @@ class IdleTimerManager {
         private var followTimer: Timer?
         /// Bumped whenever a pending attempt, not yet locked, must stop being valid.
         private var attemptGeneration = 0
-        /// After sleep, wake or a session change, nothing starts until activity brings idle time
-        /// below this stale reading. Timeout reads never clear it.
-        private var staleIdle: TimeInterval?
+        /// After sleep, wake or a session change, nothing starts until the last-input time moves
+        /// past this reading, i.e. until real input arrives. Timeout reads never clear it.
+        private var staleInputTime: TimeInterval?
+        var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
         private var workspaceObservers: [NSObjectProtocol] = []
+        private var screenParameterObserver: NSObjectProtocol?
         private let workspaceCenter: NotificationCenter
+        private let screenParametersCenter: NotificationCenter
         private static let followLogger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "DisplayStandby")
         var followCheckScheduled: Bool { followTimer != nil }
     #endif
@@ -106,11 +109,13 @@ class IdleTimerManager {
             idleSecondsProvider: @escaping IdleSecondsProvider = IdleTimerManager.systemIdleSeconds,
             displaySleepPreventedProvider: @escaping DisplaySleepPreventedProvider =
                 IdleTimerManager.systemDisplaySleepPrevented,
-            workspaceCenter: NotificationCenter = NSWorkspace.shared.notificationCenter
+            workspaceCenter: NotificationCenter = NSWorkspace.shared.notificationCenter,
+            screenParametersCenter: NotificationCenter = .default
         ) {
             self.idleSecondsProvider = idleSecondsProvider
             self.displaySleepPreventedProvider = displaySleepPreventedProvider
             self.workspaceCenter = workspaceCenter
+            self.screenParametersCenter = screenParametersCenter
         }
     #endif
 
@@ -254,11 +259,20 @@ class IdleTimerManager {
                     MainActor.assumeIsolated { self?.invalidateAttempts() }
                 }
             }
+            // A display reconfiguration ends only the pending attempt. It is not input, so it does
+            // not touch the wake latch, and a locked session is left to the coordinator.
+            screenParameterObserver = screenParametersCenter.addObserver(
+                forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.attemptGeneration += 1 }
+            }
         }
 
         private func removeWorkspaceObservers() {
             workspaceObservers.forEach(workspaceCenter.removeObserver)
             workspaceObservers = []
+            screenParameterObserver.map(screenParametersCenter.removeObserver)
+            screenParameterObserver = nil
         }
 
         /// Sleep, wake and session changes end any attempt that has not locked yet. An established
@@ -268,7 +282,7 @@ class IdleTimerManager {
         private func invalidateAttempts() {
             attemptGeneration += 1
             let idle = currentFollowIdle()
-            staleIdle = min(idle.hid, idle.session)
+            staleInputTime = uptime() - min(idle.hid, idle.session)
             followTimer?.invalidate()
             followTimer = nil
         }
@@ -283,9 +297,11 @@ class IdleTimerManager {
             // The most recent activity of either clock decides: remote input shows only in the
             // combined session, local input in both.
             let active = min(idle.hid, idle.session)
-            if let stale = staleIdle {
-                guard active + FollowStandbyPolicy.activityTolerance < stale else { return }
-                staleIdle = nil
+            if let stale = staleInputTime {
+                // The time of the last input advances only with new input, so it also works when
+                // the idle reading was already near zero when the latch was set.
+                guard uptime() - active > stale + FollowStandbyPolicy.activityTolerance else { return }
+                staleInputTime = nil
                 hasFiredForCurrentIdle = false
             }
             guard let minutes = displaySleepMinutes(), minutes > 0 else {

@@ -92,7 +92,8 @@
                     },
                     showPendingWakeAlert: { AlertPresenter.showError(.standbyWakeUnverified) },
                     readLegacyShape: DisplayStandbySystem.useLegacyRead,
-                    bootSession: StandbyJournal.bootSession
+                    bootSession: StandbyJournal.bootSession,
+                    displayLayout: DisplayStandbySystem.displayLayout
                 ),
                 pending: pendingOnLaunch(),
                 qualifications: qualifications,

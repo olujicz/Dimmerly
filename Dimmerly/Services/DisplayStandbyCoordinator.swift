@@ -4,6 +4,7 @@
 //
 
 #if !APPSTORE
+    import CoreGraphics
     import Foundation
     import Observation
     import OSLog
@@ -33,6 +34,8 @@
             var bootSession: String?
             var now: () -> ContinuousClock.Instant = { ContinuousClock.now }
             var sleep: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+            /// Synchronous snapshot of every active display's id and frame, for the automatic lock.
+            var displayLayout: () -> [UInt32: CGRect] = { [:] }
         }
 
         private enum EntryOutcome {
@@ -271,6 +274,10 @@
             let own = power.assertionID
             var automaticGuard: (@MainActor @Sendable () -> Bool)?
             if let automaticEntry {
+                // Taken before the enumeration so a reconfiguration after it cannot pass: the dispatch
+                // compares this snapshot again, covering a new screen or a moved origin with every
+                // original display id still active.
+                let layout = operations.displayLayout()
                 let current = await operations.targets()
                 // The full target list, not only its routes: a changed display id, proxy or origin
                 // must also stop the lock.
@@ -281,7 +288,7 @@
                 Self.logger.notice("Automatic monitor standby requesting lock")
                 automaticGuard = { [weak self] in
                     guard let self, !stopRequested, !terminating, !Task.isCancelled,
-                          selected.allSatisfy(operations.targetIsActive)
+                          selected.allSatisfy(operations.targetIsActive), operations.displayLayout() == layout
                     else { return false }
                     return automaticEntry.readyToLock(.beforeLock, own)
                 }

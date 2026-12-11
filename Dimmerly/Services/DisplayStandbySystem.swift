@@ -100,6 +100,16 @@
             return unsafeBitCast(symbol, to: Lock.self)
         }()
 
+        /// Id and frame of every active display. A new screen or a moved origin changes it even when
+        /// every original display id is still active.
+        static func displayLayout() -> [UInt32: CGRect] {
+            var count: UInt32 = 0
+            guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return [:] }
+            var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
+            guard CGGetActiveDisplayList(count, &ids, &count) == .success else { return [:] }
+            return Dictionary(uniqueKeysWithValues: ids.prefix(Int(count)).map { ($0, CGDisplayBounds($0)) })
+        }
+
         /// Whether an automatic lock may be dispatched now. The guard runs on the main actor and the
         /// deadline and cancellation are checked again after the hop, so a request that waited behind
         /// the main actor cannot fire after its confirmation window has closed.
@@ -110,6 +120,26 @@
             guard let guardCheck else { return true }
             guard await MainActor.run(body: guardCheck) else { return false }
             return clock.now < deadline && !Task.isCancelled
+        }
+
+        private static func resolvedLock(useChord: Bool) -> (@Sendable () -> Int32)? {
+            guard !useChord, let call = lockImmediately else { return nil }
+            return { call() }
+        }
+
+        /// The lock call in the order that keeps its checks last: resolve the (lazily loaded) symbol
+        /// first, ask the guard, then check the window and cancellation in this task directly before
+        /// invoking it. Returns nil when it did not dispatch.
+        static func dispatchLock(
+            resolve: @Sendable () -> (@Sendable () -> Int32)?,
+            automaticGuard: (@MainActor @Sendable () -> Bool)?,
+            deadline: ContinuousClock.Instant, clock: ContinuousClock = ContinuousClock()
+        ) async -> Int32? {
+            guard clock.now < deadline, !Task.isCancelled else { return nil }
+            let lock = resolve()
+            guard await authorizeDispatch(automaticGuard, deadline: deadline, clock: clock) else { return nil }
+            guard clock.now < deadline, !Task.isCancelled else { return nil }
+            return lock?() ?? -1
         }
 
         /// `automaticGuard` is nil for the manual action, which keeps its direct dispatch and the
@@ -141,12 +171,14 @@
             let result = Mutex<Int32?>(nil)
             let vetoed = Mutex(false)
             let request = Task.detached {
-                guard clock.now < deadline, !Task.isCancelled else { return }
-                guard await authorizeDispatch(automaticGuard, deadline: deadline, clock: clock) else {
+                let status = await dispatchLock(
+                    resolve: { resolvedLock(useChord: useChord) },
+                    automaticGuard: automaticGuard, deadline: deadline, clock: clock
+                )
+                guard let status else {
                     vetoed.withLock { $0 = true }
                     return
                 }
-                let status = useChord ? -1 : (lockImmediately?() ?? -1)
                 result.withLock { $0 = status }
             }
             defer { request.cancel() }
