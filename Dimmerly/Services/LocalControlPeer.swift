@@ -35,6 +35,7 @@
     /// A process of the user running Dimmerly that holds the client end of a connection.
     struct LocalControlPeer: Equatable {
         /// Where its program is, or nil if macOS doesn't say, for example because it was deleted.
+        /// The process still held the connection then.
         let programPath: String?
 
         /// The process that has `address` open, looked for only among this user's processes. Nil
@@ -44,10 +45,24 @@
         /// only. Takes about a millisecond when nothing matches, so call it off the main actor.
         static func find(_ address: LocalControlConnectionAddress) -> LocalControlPeer? {
             var files: [proc_fdinfo] = []
-            for pid in processesOfThisUser() where holds(address, pid: pid, files: &files) {
-                let path = programPath(of: pid)
-                // The process may have ended and its number been used again since the first look.
-                return LocalControlPeer(programPath: holds(address, pid: pid, files: &files) ? path : nil)
+            return find(
+                among: processesOfThisUser(),
+                holds: { holds(address, pid: $0, files: &files) },
+                programPath: programPath(of:)
+            )
+        }
+
+        /// The search itself, apart from the system calls. A process counts only if it holds the
+        /// connection both before and after its path is read: it may have closed the connection or
+        /// ended in between, and its number may have been used again. Otherwise the search goes on.
+        static func find(
+            among processes: [pid_t], holds: (pid_t) -> Bool, programPath: (pid_t) -> String?
+        ) -> LocalControlPeer? {
+            for pid in processes where holds(pid) {
+                let path = programPath(pid)
+                if holds(pid) {
+                    return LocalControlPeer(programPath: path)
+                }
             }
             return nil
         }

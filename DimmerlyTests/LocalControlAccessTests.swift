@@ -414,60 +414,32 @@
             XCTAssertTrue(panel.allowButton.isEnabled)
         }
 
-        private func mouse(
-            _ type: NSEvent.EventType, on button: NSButton, in panel: NSPanel, at time: TimeInterval, clicks: Int = 1
-        ) throws -> NSEvent {
-            try XCTUnwrap(NSEvent.mouseEvent(
-                with: type,
-                location: button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil),
-                modifierFlags: [], timestamp: time, windowNumber: panel.windowNumber, context: nil,
-                eventNumber: 0, clickCount: clicks, pressure: 1
-            ))
-        }
-
-        /// Presses and releases the mouse on Allow, through the panel as AppKit would. Returns
-        /// whether the panel let the press through to the button. The test goes by that because
-        /// AppKit itself holds back clicks while no window can be key, as on a locked screen.
-        private func click(
-            _ panel: LocalControlPromptPanel, at time: TimeInterval, clicks: Int = 1
-        ) throws -> Bool {
-            let press = try mouse(.leftMouseDown, on: panel.allowButton, in: panel, at: time, clicks: clicks)
-            let passed = LocalControlPromptPanel.countsAsAnswer(press, keySince: panel.keySince)
-            // The release waits in the queue, where the button looks for it while it is pressed.
-            try NSApp.postEvent(
-                mouse(.leftMouseUp, on: panel.allowButton, in: panel, at: time, clicks: clicks), atStart: false
-            )
-            panel.sendEvent(press)
-            while NSApp.nextEvent(matching: .leftMouseUp, until: nil, inMode: .default, dequeue: true) != nil {}
-            return passed
-        }
-
-        func testTheClickThatBringsThePanelForwardIsNotAnAnswer() async throws {
-            var answers: [Bool] = []
-            let prompt = LocalControlPrompt(allowDelay: .zero)
-            prompt.show(appName: "Mullion", program: nil) { answers.append($0) }
-            defer { prompt.dismiss() }
-            let panel = try XCTUnwrap(prompt.panel)
-            try await waitForAllow(panel)
-
-            let first = ProcessInfo.processInfo.systemUptime
-            XCTAssertFalse(try click(panel, at: first), "The first click only makes the panel key")
-            XCTAssertNotNil(panel.keySince, "The panel takes the next click")
-            // AppKit may make the panel key before it delivers the click that caused it.
-            XCTAssertFalse(try click(panel, at: first), "Pressed before the panel was key")
-            let later = ProcessInfo.processInfo.systemUptime + 0.01
-            XCTAssertFalse(try click(panel, at: later, clicks: 2), "The second half of a double click")
-
-            panel.resignKey()
-            XCTAssertFalse(try click(panel, at: later + 1), "The user was elsewhere in between")
-            XCTAssertTrue(answers.isEmpty)
-
-            let last = ProcessInfo.processInfo.systemUptime + 0.01
-            XCTAssertTrue(try click(panel, at: last), "A click on the active panel reaches the button")
-            if answers.isEmpty { // AppKit held it back.
-                panel.allowButton.performClick(nil)
+        /// The rule alone. Whether AppKit delivers a click depends on the session the tests run
+        /// in: no window can become key on a locked screen, for example.
+        func testOnlyASingleClickBegunOnTheActivePanelIsAnAnswer() throws {
+            func counts(pressedAt time: TimeInterval, keySince: TimeInterval?, clicks: Int = 1) throws -> Bool {
+                let press = try XCTUnwrap(NSEvent.mouseEvent(
+                    with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: time, windowNumber: 0,
+                    context: nil, eventNumber: 0, clickCount: clicks, pressure: 1
+                ))
+                return LocalControlPromptPanel.countsAsAnswer(press, keySince: keySince)
             }
-            XCTAssertEqual(answers, [true])
+            XCTAssertFalse(try counts(pressedAt: 100, keySince: nil), "The click that brings the panel forward")
+            // AppKit may make the panel key before it delivers the click that caused it.
+            XCTAssertFalse(try counts(pressedAt: 100, keySince: 100.01), "Pressed before the panel was key")
+            XCTAssertFalse(try counts(pressedAt: 100, keySince: 100))
+            XCTAssertFalse(try counts(pressedAt: 101, keySince: 100, clicks: 2), "The rest of a double click")
+            XCTAssertTrue(try counts(pressedAt: 101, keySince: 100))
+        }
+
+        func testThePanelKnowsSinceWhenItIsActive() throws {
+            let panel = LocalControlPrompt.makePanel(appName: "Mullion", program: nil) { _ in }
+            XCTAssertNil(panel.keySince)
+            let before = ProcessInfo.processInfo.systemUptime
+            panel.becomeKey()
+            XCTAssertGreaterThanOrEqual(try XCTUnwrap(panel.keySince), before)
+            panel.resignKey()
+            XCTAssertNil(panel.keySince, "The next click only brings it forward again")
         }
 
         func testEscapeRefuses() {

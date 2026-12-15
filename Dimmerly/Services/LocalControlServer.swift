@@ -165,9 +165,9 @@
     ///
     /// ## Who can connect
     ///
-    /// Only programs of the user running Dimmerly. A connection from another user account, root
-    /// included, is closed without an answer before anything is read from it, so it can't ask for
-    /// approval, use up the one waiting request or cause a pause. `LocalControlPeer` finds the
+    /// Only programs of the user running Dimmerly. A connection from another user account is
+    /// closed without an answer before anything is read from it, so it can't ask for approval,
+    /// use up the one waiting request or cause a pause. `LocalControlPeer` finds the
     /// process by the connection's addresses and ports; when it finds none, the connection is
     /// closed as well. A proxy the user runs counts as the user.
     ///
@@ -220,7 +220,8 @@
     /// Other user accounts are refused before they can send anything, even with a key. Within the
     /// user's own account the key keeps out apps that aren't approved. It can't protect against
     /// software there that reads the key where the approved app keeps it. Which program holds the
-    /// connection is shown when the user approves it and is not compared again later.
+    /// connection is shown when the user approves it and is not compared again later. Nor does
+    /// any of this hold against software with administrator rights, which can act as the user.
     ///
     /// Switching Local Control off pauses approved apps; they work again once it is back on.
     /// Removing an app ends its access for good.
@@ -597,20 +598,25 @@
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + requestTimeout, execute: timeout)
             let address = LocalControlConnectionAddress(client: connection.endpoint, serverPort: boundPort)
-            Self.identify(address, on: peerQueue, with: findPeer) { [weak self] peer in
+            Self.identify(address, unless: timeout, on: peerQueue, with: findPeer) { [weak self] peer in
                 self?.identified(connection, as: peer)
             }
         }
 
-        /// Runs the lookup on `queue`. Built outside the main actor for the same reason as the
+        /// Runs the lookup on `queue`, unless the connection gave its slot back while it waited
+        /// there, which cancels `timeout`. Built outside the main actor for the same reason as the
         /// timeout below.
         private nonisolated static func identify(
             _ address: LocalControlConnectionAddress?,
+            unless timeout: DispatchWorkItem,
             on queue: DispatchQueue,
             with findPeer: @escaping @Sendable (LocalControlConnectionAddress) -> LocalControlPeer?,
             then: @escaping @MainActor (LocalControlPeer?) -> Void
         ) {
+            // Dispatch objects may be used from any thread; this one is only asked if it is cancelled.
+            nonisolated(unsafe) let timeout = timeout
             queue.async {
+                guard !timeout.isCancelled else { return }
                 let peer = address.flatMap(findPeer)
                 Task { @MainActor in then(peer) }
             }

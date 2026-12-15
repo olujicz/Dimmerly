@@ -6,6 +6,7 @@
 #if !APPSTORE
     @testable import Dimmerly
     import Network
+    import os
     import XCTest
 
     @MainActor
@@ -313,9 +314,18 @@
             }
         }
 
-        /// Everything the server sends until it ends the connection.
-        private func readToEnd(_ client: NWConnection) async -> Data {
+        /// Everything the server sends until it ends the connection, which it must do in time.
+        private func readToEnd(_ client: NWConnection, within limit: Duration = .seconds(20)) async -> Data {
             var all = Data()
+            let end = ContinuousClock.now + limit
+            let deadline = Task {
+                try await Task.sleep(until: end)
+                client.cancel() // Ends the receive below.
+            }
+            defer {
+                deadline.cancel()
+                XCTAssertLessThan(ContinuousClock.now, end, "The server didn't end the connection")
+            }
             while true {
                 let (data, ended) = await withCheckedContinuation { continuation in
                     client.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, isComplete, error in
@@ -878,6 +888,61 @@
             XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
         }
 
+        func testAConnectionThatLostItsSlotIsNotLookedUp() async throws {
+            let gate = DispatchSemaphore(value: 0)
+            let lookups = OSAllocatedUnfairLock(initialState: 0)
+            let server = LocalControlServer(
+                access: fixture.access, displays: FakeDisplays(), port: 0, requestTimeout: 600,
+                findPeer: { _ in
+                    lookups.withLock { $0 += 1 }
+                    gate.wait()
+                    return .omniWM
+                }
+            )
+            // Enough for every lookup, so none is left waiting if the test fails early.
+            defer { server.stop(); for _ in 0 ..< 3 {
+                gate.signal()
+            } }
+            var port = try await listeningPort(of: server)
+            let first = try await connect(to: port)
+            defer { first.cancel() }
+            try await waitUntil("the first lookup") { lookups.withLock { $0 } == 1 }
+            let second = try await connect(to: port)
+            defer { second.cancel() }
+            try await waitUntil("the second connection") { server.openConnectionCount == 2 }
+            server.stop()
+
+            port = try await listeningPort(of: server)
+            let third = try await connect(to: port)
+            defer { third.cancel() }
+            try await waitUntil("the third connection") { server.openConnectionCount == 1 }
+            gate.signal()
+            gate.signal()
+            // Lookups run in order, so the second one's turn is over by now.
+            try await waitUntil("the third lookup") { server.connectionsForTesting.count == 1 }
+            XCTAssertEqual(lookups.withLock { $0 }, 2, "The first and the third")
+        }
+
+        /// The connection must still be held once the path is known.
+        func testAProcessThatNoLongerHoldsTheConnectionIsNotItsPeer() {
+            /// Which process holds the connection, at each look.
+            func find(_ holders: [pid_t?], path: String? = "/usr/bin/curl") -> LocalControlPeer? {
+                var looks = 0
+                return LocalControlPeer.find(
+                    among: [10, 20],
+                    holds: { pid in
+                        defer { looks += 1 }
+                        return holders[min(looks, holders.count - 1)] == pid
+                    },
+                    programPath: { $0 == 10 ? path : "/usr/bin/ssh" }
+                )
+            }
+            XCTAssertNil(find([10, nil]), "First a match, then none")
+            XCTAssertEqual(find([10, 20]), LocalControlPeer(programPath: "/usr/bin/ssh"), "Another process has it")
+            XCTAssertEqual(find([10], path: nil), LocalControlPeer(programPath: nil), "Held, but unnamed")
+            XCTAssertNil(find([nil]))
+        }
+
         /// The real lookup, on real connections of this process and of a command-line tool.
         func testFindsThisUsersProcessBehindALoopbackConnection() async throws {
             let (server, port) = try await startedServer(displays: FakeDisplays())
@@ -935,9 +1000,14 @@
 
         /// The delegate stops it before it decides whether quitting has to wait.
         func testTheAppDelegateStopsLocalControlWhenQuittingStarts() {
+            let delegate = DimmerlyAppDelegate()
+            XCTAssertIdentical(delegate.localControlServer, LocalControlServer.shared)
+            // Its own server, because shutting down is for good.
+            let server = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: 0)
+            delegate.localControlServer = server
+            _ = delegate.applicationShouldTerminate(NSApp)
+            XCTAssertTrue(server.isShutDown)
             XCTAssertFalse(LocalControlServer.shared.isShutDown)
-            _ = DimmerlyAppDelegate().applicationShouldTerminate(NSApp)
-            XCTAssertTrue(LocalControlServer.shared.isShutDown)
         }
     }
 #endif
