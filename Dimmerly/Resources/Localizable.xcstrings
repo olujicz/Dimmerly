@@ -33782,73 +33782,357 @@
         }
       }
     },
-    "Apps in your account connect at 127.0.0.1, port %@, once you approve them. Other accounts, web pages and other computers are refused. Software already running in your account could still steal an approved app’s key. Turning this off pauses approved apps; Remove ends an app’s access." : {
-      "comment" : "Settings > General > Local Control: section footer. 127.0.0.1 is this Mac's own network address; %@ is the port number, such as 47321. Accounts are user accounts on this Mac. The key is the secret an approved app uses to connect. Remove is the button next to each approved app; use the same word",
+    "Apps in your account connect at 127.0.0.1, port %@, once you approve them. Other accounts, web pages and other computers are refused. If an app is checked by its signature, a copied key alone doesn’t work in another program. Other software in your account can still get around this. Turning this off pauses approved apps; Remove ends an app’s access." : {
+      "comment" : "Settings > General > Local Control: section footer. 127.0.0.1 is this Mac's own network address; %@ is the port number, such as 47321. Accounts are user accounts on this Mac. The key is the secret an approved app uses to connect. 'Checked by its signature' is also shown under such an app; use the same words. Remove is the button next to each approved app; use the same word 'This' in 'get around this' is the check",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Apps in deinem Benutzerkonto verbinden sich über 127.0.0.1, Port %@, sobald du sie genehmigt hast. Andere Benutzerkonten, Webseiten und andere Computer werden abgewiesen. Software, die bereits in deinem Benutzerkonto läuft, könnte aber den Schlüssel einer genehmigten App stehlen. Wenn du diese Option deaktivierst, pausieren genehmigte Apps; „Entfernen“ beendet den Zugriff einer App."
+            "value" : "Apps in deinem Benutzerkonto verbinden sich über 127.0.0.1, Port %@, sobald du sie genehmigt hast. Andere Benutzerkonten, Webseiten und andere Computer werden abgewiesen. Wird eine App anhand der Signatur geprüft, funktioniert ein kopierter Schlüssel allein nicht in einem anderen Programm. Andere Software in deinem Benutzerkonto kann das trotzdem umgehen. Wenn du diese Option deaktivierst, pausieren genehmigte Apps; „Entfernen“ beendet den Zugriff einer App."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps in your account connect at 127.0.0.1, port %@, once you approve them. Other accounts, web pages and other computers are refused. Software already running in your account could still steal an approved app’s key. Turning this off pauses approved apps; Remove ends an app’s access."
+            "value" : "Apps in your account connect at 127.0.0.1, port %@, once you approve them. Other accounts, web pages and other computers are refused. If an app is checked by its signature, a copied key alone doesn’t work in another program. Other software in your account can still get around this. Turning this off pauses approved apps; Remove ends an app’s access."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Las apps de tu cuenta se conectan a 127.0.0.1, puerto %@, una vez que las apruebas. Se rechazan otras cuentas, páginas web y otros ordenadores. El software que ya se ejecuta en tu cuenta aún podría robar la clave de una app aprobada. Al desactivar esta opción, las apps aprobadas quedan en pausa; «Eliminar» pone fin al acceso de una app."
+            "value" : "Las apps de tu cuenta se conectan a 127.0.0.1, puerto %@, una vez que las apruebas. Se rechazan otras cuentas, páginas web y otros ordenadores. Si una app se comprueba por su firma, una clave copiada no funciona por sí sola en otro programa. Aun así, otro software de tu cuenta puede eludir esta protección. Al desactivar esta opción, las apps aprobadas quedan en pausa; «Eliminar» pone fin al acceso de una app."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Les apps de votre compte se connectent à 127.0.0.1, port %@, une fois que vous les avez approuvées. Les autres comptes, les pages web et les autres ordinateurs sont refusés. Un logiciel déjà lancé dans votre compte pourrait toutefois voler la clé d’une app approuvée. Désactiver cette option suspend les apps approuvées ; « Supprimer » met fin à l’accès d’une app."
+            "value" : "Les apps de votre compte se connectent à 127.0.0.1, port %@, une fois que vous les avez approuvées. Les autres comptes, les pages web et les autres ordinateurs sont refusés. Si une app est vérifiée par sa signature, une clé copiée ne suffit pas pour un autre programme. D’autres logiciels de votre compte peuvent toutefois contourner cette protection. Désactiver cette option suspend les apps approuvées ; « Supprimer » met fin à l’accès d’une app."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le app del tuo account si collegano a 127.0.0.1, porta %@, una volta che le approvi. Gli altri account, le pagine web e gli altri computer vengono rifiutati. Il software già in esecuzione nel tuo account potrebbe comunque rubare la chiave di un’app approvata. Se disattivi questa opzione, le app approvate vengono sospese; «Rimuovi» revoca l’accesso di un’app."
+            "value" : "Le app del tuo account si collegano a 127.0.0.1, porta %@, una volta che le approvi. Gli altri account, le pagine web e gli altri computer vengono rifiutati. Se un’app è verificata tramite la firma, una chiave copiata da sola non funziona in un altro programma. Altro software nel tuo account può comunque aggirare questa protezione. Se disattivi questa opzione, le app approvate vengono sospese; «Rimuovi» revoca l’accesso di un’app."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "自分のアカウントのアプリは、承認すると127.0.0.1のポート%@に接続できます。別のアカウント、Webページ、ほかのコンピュータからの接続は拒否されます。ただし、自分のアカウントですでに動作しているソフトウェアが、承認済みアプリのキーを盗む可能性はあります。オフにすると承認済みアプリは一時停止し、「削除」するとそのアプリのアクセス権がなくなります。"
+            "value" : "自分のアカウントのアプリは、承認すると127.0.0.1のポート%@に接続できます。別のアカウント、Webページ、ほかのコンピュータからの接続は拒否されます。署名で確認されるアプリの場合、コピーしたキーだけでは別のプログラムから使えません。ただし、自分のアカウントのほかのソフトウェアがこの保護を回避する可能性はあります。オフにすると承認済みアプリは一時停止し、「削除」するとそのアプリのアクセス権がなくなります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "사용자 계정의 앱은 승인하면 127.0.0.1, 포트 %@에 연결할 수 있습니다. 다른 계정, 웹 페이지, 다른 컴퓨터의 연결은 거부됩니다. 그러나 사용자의 계정에서 이미 실행 중인 소프트웨어가 승인한 앱의 키를 훔칠 수는 있습니다. 이 옵션을 끄면 승인한 앱이 일시 정지되며, “제거”를 선택하면 앱의 접근 권한이 없어집니다."
+            "value" : "사용자 계정의 앱은 승인하면 127.0.0.1, 포트 %@에 연결할 수 있습니다. 다른 계정, 웹 페이지, 다른 컴퓨터의 연결은 거부됩니다. 서명으로 확인하는 앱의 경우 복사한 키만으로는 다른 프로그램에서 작동하지 않습니다. 그러나 사용자 계정의 다른 소프트웨어가 이 보호를 우회할 수는 있습니다. 이 옵션을 끄면 승인한 앱이 일시 정지되며, “제거”를 선택하면 앱의 접근 권한이 없어집니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Apps in je account maken verbinding via 127.0.0.1, poort %@, zodra je ze hebt goedgekeurd. Andere accounts, webpagina’s en andere computers worden geweigerd. Software die al in je account actief is, kan nog wel de sleutel van een goedgekeurde app stelen. Als je dit uitschakelt, worden goedgekeurde apps gepauzeerd; met ‘Verwijder’ beëindig je de toegang van een app."
+            "value" : "Apps in je account maken verbinding via 127.0.0.1, poort %@, zodra je ze hebt goedgekeurd. Andere accounts, webpagina’s en andere computers worden geweigerd. Als een app via de handtekening wordt gecontroleerd, werkt een gekopieerde sleutel alleen niet in een ander programma. Andere software in je account kan dit nog wel omzeilen. Als je dit uitschakelt, worden goedgekeurde apps gepauzeerd; met ‘Verwijder’ beëindig je de toegang van een app."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Os apps da sua conta se conectam a 127.0.0.1, porta %@, depois que você os aprova. Outras contas, páginas da web e outros computadores são recusados. Um software já em execução na sua conta ainda poderia roubar a chave de um app aprovado. Desativar esta opção pausa os apps aprovados; “Remover” encerra o acesso de um app."
+            "value" : "Os apps da sua conta se conectam a 127.0.0.1, porta %@, depois que você os aprova. Outras contas, páginas da web e outros computadores são recusados. Se um app é verificado pela assinatura, uma chave copiada sozinha não funciona em outro programa. Ainda assim, outro software na sua conta pode contornar essa proteção. Desativar esta opção pausa os apps aprovados; “Remover” encerra o acesso de um app."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Aplikacije u tvom nalogu povezuju se na 127.0.0.1, port %@, kada ih odobriš. Drugi nalozi, veb-stranice i drugi računari se odbijaju. Softver koji već radi u tvom nalogu ipak bi mogao da ukrade ključ odobrene aplikacije. Isključivanje ove opcije pauzira odobrene aplikacije; „Ukloni“ ukida pristup aplikaciji."
+            "value" : "Aplikacije u tvom nalogu povezuju se na 127.0.0.1, port %@, kada ih odobriš. Drugi nalozi, veb-stranice i drugi računari se odbijaju. Ako se aplikacija proverava po potpisu, sam kopirani ključ ne radi u drugom programu. Drugi softver u tvom nalogu ipak može to da zaobiđe. Isključivanje ove opcije pauzira odobrene aplikacije; „Ukloni“ ukida pristup aplikaciji."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "当前账户中的 App 经批准后，可通过 127.0.0.1 的端口 %@ 连接。其他账户、网页和其他电脑的连接会被拒绝。但已在当前账户中运行的软件仍可能窃取已批准 App 的密钥。关闭此选项会暂停已批准的 App；“移除”会终止 App 的访问权限。"
+            "value" : "当前账户中的 App 经批准后，可通过 127.0.0.1 的端口 %@ 连接。其他账户、网页和其他电脑的连接会被拒绝。对于通过签名验证的 App，仅凭复制的密钥无法在其他程序中使用。但当前账户中的其他软件仍可能绕过此保护。关闭此选项会暂停已批准的 App；“移除”会终止 App 的访问权限。"
+          }
+        }
+      }
+    },
+    "Dimmerly checks this program’s signature each time, so a copied key alone doesn’t work in another program." : {
+      "comment" : "Local Control prompt: last line, for a signed program. This is its code signature",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly prüft jedes Mal die Signatur dieses Programms. Ein kopierter Schlüssel allein funktioniert daher nicht in einem anderen Programm."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmerly checks this program’s signature each time, so a copied key alone doesn’t work in another program."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly comprueba la firma de este programa cada vez, así que una clave copiada no funciona por sí sola en otro programa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly vérifie la signature de ce programme à chaque fois. Une clé copiée ne suffit donc pas pour un autre programme."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly controlla ogni volta la firma di questo programma, quindi una chiave copiata da sola non funziona in un altro programma."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerlyがこのプログラムの署名を毎回確認するため、コピーしたキーだけでは別のプログラムから使えません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly에서 매번 이 프로그램의 서명을 확인하므로 복사한 키만으로는 다른 프로그램에서 작동하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly controleert elke keer de handtekening van dit programma. Een gekopieerde sleutel alleen werkt dus niet in een ander programma."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Dimmerly verifica a assinatura deste programa todas as vezes. Por isso, uma chave copiada sozinha não funciona em outro programa."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly svaki put proverava potpis ovog programa, pa sam kopirani ključ ne radi u drugom programu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly 每次都会检查此程序的签名，因此仅凭复制的密钥无法在其他程序中使用。"
+          }
+        }
+      }
+    },
+    "Dimmerly can’t tell this program from others by its signature. Another program that copies its key can use the access too." : {
+      "comment" : "Local Control prompt: last line, a warning. The key is the secret the app gets",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly kann dieses Programm nicht anhand seiner Signatur von anderen unterscheiden. Ein anderes Programm, das den Schlüssel kopiert, kann den Zugriff ebenfalls nutzen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmerly can’t tell this program from others by its signature. Another program that copies its key can use the access too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly no puede distinguir este programa de otros por su firma. Otro programa que copie su clave también podrá usar el acceso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly ne peut pas distinguer ce programme des autres par sa signature. Un autre programme qui copie sa clé pourra aussi utiliser cet accès."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly non può distinguere questo programma dagli altri in base alla firma. Anche un altro programma che ne copia la chiave può usare l’accesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerlyは、このプログラムを署名でほかのプログラムと区別できません。キーをコピーした別のプログラムもアクセスできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly에서 서명으로 이 프로그램을 다른 프로그램과 구별할 수 없습니다. 키를 복사한 다른 프로그램도 접근할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly kan dit programma niet aan de handtekening van andere onderscheiden. Een ander programma dat de sleutel kopieert, kan de toegang ook gebruiken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Dimmerly não consegue distinguir este programa de outros pela assinatura. Outro programa que copiar a chave também poderá usar o acesso."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly ne može po potpisu da razlikuje ovaj program od drugih. I drugi program koji kopira njegov ključ može da koristi pristup."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly 无法通过签名将此程序与其他程序区分开。复制其密钥的其他程序也能获得访问权限。"
+          }
+        }
+      }
+    },
+    "Checked by its signature" : {
+      "comment" : "Settings > General > Local Control: under an approved app's name. Only the app with this code signature can use its key",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Anhand der Signatur geprüft"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checked by its signature"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Comprobada por su firma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vérifiée par sa signature"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verificata tramite la firma"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "署名で確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "서명으로 확인"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gecontroleerd via de handtekening"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verificado pela assinatura"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Proverava se po potpisu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "通过签名验证"
+          }
+        }
+      }
+    },
+    "Protected by its key only" : {
+      "comment" : "Settings > General > Local Control: under an approved app's name. Any program that copies the app's secret key can use it",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nur durch den Schlüssel geschützt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protected by its key only"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Protegida solo por su clave"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Protégée uniquement par sa clé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Protetta solo dalla chiave"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "キーのみで保護"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "키로만 보호"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alleen beveiligd met de sleutel"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Protegido somente pela chave"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zaštićeno samo ključem"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "仅受密钥保护"
           }
         }
       }

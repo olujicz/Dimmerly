@@ -171,7 +171,7 @@ struct GeneralSettingsTab: View {
             } footer: {
                 Text(
                     // swiftlint:disable:next line_length
-                    "Apps in your account connect at 127.0.0.1, port \(port), once you approve them. Other accounts, web pages and other computers are refused. Software already running in your account could still steal an approved app’s key. Turning this off pauses approved apps; Remove ends an app’s access."
+                    "Apps in your account connect at 127.0.0.1, port \(port), once you approve them. Other accounts, web pages and other computers are refused. If an app is checked by its signature, a copied key alone doesn’t work in another program. Other software in your account can still get around this. Turning this off pauses approved apps; Remove ends an app’s access."
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -195,6 +195,10 @@ struct GeneralSettingsTab: View {
                 }
                 .lineLimit(2)
                 Text("Approved \(app.approvedAt, format: .dateTime.day().month().year())")
+                switch app.protection {
+                case .signature: Text("Checked by its signature")
+                case .keyOnly: Text("Protected by its key only")
+                }
             }
         }
     }

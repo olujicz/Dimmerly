@@ -13,17 +13,19 @@
     import OSLog
 
     /// An app the user approved. Only a hash of its key is kept, so neither the saved list nor
-    /// this value can be used to connect.
+    /// this value can be used to connect. The list is in Dimmerly's settings and isn't protected
+    /// from software in the user's account that can write them.
     struct LocalControlApp: Codable, Equatable, Identifiable {
         let id: UUID
         /// The name the app gave itself, cleaned by `LocalControlAppName`. Not verified.
         let name: String
-        /// The program that asked, found from its connection. For the user to recognize; later
-        /// requests aren't checked against it.
+        /// Where the program that asked was. For the user to recognize; later requests are
+        /// checked against `protection`, so the app can be moved.
         let programPath: String?
         /// SHA-256 of the key. The key is 256 random bits, so it needs no salt or slow hash.
         let keyHash: Data
         let approvedAt: Date
+        let protection: LocalControlProtection
 
         var program: LocalControlProgram? {
             LocalControlProgram(path: programPath)
@@ -75,7 +77,10 @@
     @MainActor
     protocol LocalControlPrompting: AnyObject {
         /// Shows the question. `decide` is called with the answer, at most once per question.
-        func show(appName: String, program: LocalControlProgram?, decide: @escaping @MainActor (Bool) -> Void)
+        func show(
+            appName: String, program: LocalControlProgram?, protection: LocalControlProtection,
+            decide: @escaping @MainActor (Bool) -> Void
+        )
         /// Takes the question away unanswered. Does nothing when none is shown.
         func dismiss()
     }
@@ -105,6 +110,8 @@
             case busy(retryAfter: Int)
             /// The last request was refused or ignored a short while ago.
             case paused(retryAfter: Int)
+            /// The signature of the program that asks couldn't be checked.
+            case uncertain
         }
 
         enum RequestStatus: Equatable {
@@ -112,6 +119,8 @@
             case approved(key: String)
             case denied
             case expired
+            /// The signature of the program that asks couldn't be checked.
+            case uncertain
         }
 
         private enum Phase {
@@ -125,6 +134,7 @@
         private struct Request {
             let name: String
             let programPath: String?
+            let protection: LocalControlProtection
             var phase: Phase
             var deadline: ContinuousClock.Instant
 
@@ -150,7 +160,10 @@
         @ObservationIgnored private let answerTime: Duration
         @ObservationIgnored private let now: () -> ContinuousClock.Instant
 
-        nonisolated static let defaultsKey = "dimmerlyLocalControlApps"
+        /// Development builds before the signature check kept a list under
+        /// `dimmerlyLocalControlApps`. It stays untouched and unused: it doesn't say which program
+        /// each key is for, and those builds would drop `protection` from a list they share.
+        nonisolated static let defaultsKey = "dimmerlyLocalControlApprovals"
 
         init(
             defaults: UserDefaults,
@@ -173,8 +186,9 @@
 
         // MARK: Approved apps
 
-        /// The approved app whose key this is. Compares with every app's hash, each in constant
-        /// time, so the time taken says nothing about how close a guess was.
+        /// The approved app whose key this is. That alone doesn't give access: the program using
+        /// the key must fit the app's `protection` too. Compares with every app's hash, each in
+        /// constant time, so the time taken says nothing about how close a guess was.
         func app(forKey key: String) -> LocalControlApp? {
             let hash = Self.hash(key)
             var match: LocalControlApp?
@@ -199,8 +213,31 @@
         // MARK: Requests for approval
 
         /// Starts a request and shows it to the user, unless one is waiting or requests are paused.
-        /// `name` must come from `LocalControlAppName.cleaned`; `peer` is the process that asks.
+        /// `name` must come from `LocalControlAppName.cleaned`; `peer` is the program that asks,
+        /// and the one its key will be for.
         func request(name: String, from peer: LocalControlPeer) -> RequestResult {
+            if let refusal = refusalOfNewRequests() {
+                return refusal
+            }
+            guard let protection = LocalControlProtection(peer.signature) else { return .uncertain }
+            let id = Self.randomToken()
+            let hash = Self.hash(id)
+            let deadline = now() + answerTime
+            requests[hash] = Request(
+                name: name, programPath: peer.programPath, protection: protection, phase: .pending,
+                deadline: deadline
+            )
+            scheduleExpiry()
+            prompt.show(
+                appName: name, program: LocalControlProgram(path: peer.programPath), protection: protection
+            ) { [weak self] allowed in
+                self?.answer(hash, allowed: allowed)
+            }
+            return .created(id: id, expiresIn: seconds(until: deadline))
+        }
+
+        /// Why no request can start now, whoever asks, or nil if one can.
+        func refusalOfNewRequests() -> RequestResult? {
             settle()
             if let waiting = requests.values.first(where: \.isPending) {
                 return .busy(retryAfter: seconds(until: waiting.deadline))
@@ -208,25 +245,26 @@
             if let pausedUntil, pausedUntil > now() {
                 return .paused(retryAfter: seconds(until: pausedUntil))
             }
-            let id = Self.randomToken()
-            let hash = Self.hash(id)
-            let deadline = now() + answerTime
-            requests[hash] = Request(
-                name: name, programPath: peer.programPath, phase: .pending, deadline: deadline
-            )
-            scheduleExpiry()
-            prompt.show(appName: name, program: LocalControlProgram(path: peer.programPath)) { [weak self] allowed in
-                self?.answer(hash, allowed: allowed)
-            }
-            return .created(id: id, expiresIn: seconds(until: deadline))
+            return nil
         }
 
-        /// The state of a request, or nil when there is none with this id. An approved request
-        /// gives its key to the first caller and is then forgotten.
-        func status(ofRequest id: String) -> RequestStatus? {
+        func hasRequest(_ id: String) -> Bool {
+            settle()
+            return requests[Self.hash(id)] != nil
+        }
+
+        /// The state of a request, or nil when there is none with this id that `peer` may ask
+        /// about: the key goes only to a program it will work for. An approved request gives its
+        /// key to the first such caller and is then forgotten.
+        func status(ofRequest id: String, from peer: LocalControlPeer) -> RequestStatus? {
             settle()
             let hash = Self.hash(id)
             guard let request = requests[hash] else { return nil }
+            switch request.protection.verdict(for: peer.signature) {
+            case .accepted: break
+            case .refused: return nil
+            case .uncertain: return .uncertain
+            }
             switch request.phase {
             case .pending: return .pending(expiresIn: seconds(until: request.deadline))
             case .denied: return .denied
@@ -248,7 +286,7 @@
                 let key = Self.randomToken()
                 let app = LocalControlApp(
                     id: UUID(), name: request.name, programPath: request.programPath,
-                    keyHash: Self.hash(key), approvedAt: Date()
+                    keyHash: Self.hash(key), approvedAt: Date(), protection: request.protection
                 )
                 apps.append(app)
                 requests[hash]?.phase = .approved(app: app.id, key: key)

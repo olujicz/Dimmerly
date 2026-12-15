@@ -27,9 +27,14 @@
             self.allowDelay = allowDelay
         }
 
-        func show(appName: String, program: LocalControlProgram?, decide: @escaping @MainActor (Bool) -> Void) {
+        func show(
+            appName: String, program: LocalControlProgram?, protection: LocalControlProtection,
+            decide: @escaping @MainActor (Bool) -> Void
+        ) {
             dismiss()
-            let panel = Self.makePanel(appName: appName, program: program) { [weak self] allowed in
+            let panel = Self.makePanel(
+                appName: appName, program: program, protection: protection
+            ) { [weak self] allowed in
                 self?.dismiss()
                 decide(allowed)
             }
@@ -56,7 +61,8 @@
 
         /// The panel, not shown yet, with Allow still disabled.
         static func makePanel(
-            appName: String, program: LocalControlProgram?, decide: @escaping @MainActor (Bool) -> Void
+            appName: String, program: LocalControlProgram?, protection: LocalControlProtection,
+            decide: @escaping @MainActor (Bool) -> Void
         ) -> LocalControlPromptPanel {
             let panel = LocalControlPromptPanel(
                 contentRect: NSRect(x: 0, y: 0, width: width, height: 200),
@@ -75,14 +81,17 @@
             panel.hidesOnDeactivate = false
             panel.level = .floating
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-            panel.contentView = makeContent(appName: appName, program: program, panel: panel)
+            panel.contentView = makeContent(
+                appName: appName, program: program, protection: protection, panel: panel
+            )
             panel.initialFirstResponder = panel.denyButton
             panel.setContentSize(panel.contentView?.fittingSize ?? .zero)
             return panel
         }
 
         private static func makeContent(
-            appName: String, program: LocalControlProgram?, panel: LocalControlPromptPanel
+            appName: String, program: LocalControlProgram?, protection: LocalControlProtection,
+            panel: LocalControlPromptPanel
         ) -> NSView {
             let icon = NSImageView(image: NSApp.applicationIconImage)
             icon.setAccessibilityElement(false)
@@ -105,17 +114,20 @@
             ))
             details.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
             details.textColor = .secondaryLabelColor
+            let key = NSTextField(wrappingLabelWithString: text(for: protection))
+            key.font = details.font
+            key.textColor = .secondaryLabelColor
 
             let buttons = NSStackView(views: [panel.denyButton, panel.allowButton])
             buttons.distribution = .fillEqually
 
-            let stack = NSStackView(views: [icon, title, name, source, details, buttons])
+            let stack = NSStackView(views: [icon, title, name, source, details, key, buttons])
             stack.orientation = .vertical
             stack.alignment = .leading
             stack.spacing = 8
             stack.setCustomSpacing(2, after: name)
             stack.setCustomSpacing(12, after: source)
-            stack.setCustomSpacing(14, after: details)
+            stack.setCustomSpacing(14, after: key)
             stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
             let textWidth = width - 40
             NSLayoutConstraint.activate([
@@ -126,9 +138,32 @@
                 name.widthAnchor.constraint(equalToConstant: textWidth),
                 source.widthAnchor.constraint(equalToConstant: textWidth),
                 details.widthAnchor.constraint(equalToConstant: textWidth),
+                key.widthAnchor.constraint(equalToConstant: textWidth),
                 buttons.widthAnchor.constraint(equalToConstant: textWidth),
             ])
             return stack
+        }
+
+        /// What keeps other programs from using this approval.
+        private static func text(for protection: LocalControlProtection) -> String {
+            switch protection {
+            case .signature:
+                NSLocalizedString(
+                    """
+                    Dimmerly checks this program’s signature each time, so a copied key alone doesn’t work in \
+                    another program.
+                    """,
+                    comment: "Local Control prompt: last line, for a signed program. This is its code signature"
+                )
+            case .keyOnly:
+                NSLocalizedString(
+                    """
+                    Dimmerly can’t tell this program from others by its signature. Another program that copies \
+                    its key can use the access too.
+                    """,
+                    comment: "Local Control prompt: last line, a warning. The key is the secret the app gets"
+                )
+            }
         }
 
         /// Which program is asking and where it is, as macOS reports it.

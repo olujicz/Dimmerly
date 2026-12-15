@@ -9,7 +9,27 @@
     import XCTest
 
     extension LocalControlPeer {
-        static let omniWM = LocalControlPeer(programPath: "/Applications/OmniWM.app/Contents/MacOS/OmniWM")
+        private static func signed(_ identifier: String, team: String, path: String) -> Self {
+            let requirement = LocalControlSignature.requirements(identifier: identifier, team: team)[0]
+            return Self(programPath: path, signature: .signed(requirement: requirement))
+        }
+
+        static let omniWM = signed(
+            "com.barut.OmniWM", team: "VF8LDJRGFM", path: "/Applications/OmniWM.app/Contents/MacOS/OmniWM"
+        )
+        /// A later version of the same app, in another place.
+        static let movedOmniWM = signed(
+            "com.barut.OmniWM", team: "VF8LDJRGFM", path: "/Users/me/Apps/OmniWM 2.app/Contents/MacOS/OmniWM"
+        )
+        static let sameTeam = signed(
+            "com.barut.Other", team: "VF8LDJRGFM", path: "/Applications/OmniWM.app/Contents/MacOS/OmniWM"
+        )
+        static let otherTeam = signed(
+            "com.barut.OmniWM", team: "AAAAAAAAAA", path: "/Applications/OmniWM.app/Contents/MacOS/OmniWM"
+        )
+        static let tool = Self(programPath: "/usr/bin/curl", signature: .unidentified)
+        /// OmniWM, at a moment when macOS can't check its signature.
+        static let uncheckedOmniWM = Self(programPath: omniWM.programPath, signature: .unknown)
     }
 
     /// Records the questions asked and lets a test answer the one that is showing.
@@ -17,14 +37,19 @@
     final class FakeLocalControlPrompt: LocalControlPrompting {
         private(set) var asked: [String] = []
         private(set) var program: LocalControlProgram?
+        private(set) var protection: LocalControlProtection?
         private(set) var decide: (@MainActor (Bool) -> Void)?
 
         var isShowing: Bool {
             decide != nil
         }
 
-        func show(appName: String, program: LocalControlProgram?, decide: @escaping @MainActor (Bool) -> Void) {
+        func show(
+            appName: String, program: LocalControlProgram?, protection: LocalControlProtection,
+            decide: @escaping @MainActor (Bool) -> Void
+        ) {
             asked.append(appName)
+            self.protection = protection
             self.program = program
             self.decide = decide
         }
@@ -61,18 +86,18 @@
             LocalControlAccess(defaults: defaults, prompt: FakeLocalControlPrompt())
         }
 
-        func start(_ name: String = "Mullion") throws -> String {
-            guard case let .created(id, _) = access.request(name: name, from: .omniWM) else {
+        func start(_ name: String = "Mullion", from peer: LocalControlPeer = .omniWM) throws -> String {
+            guard case let .created(id, _) = access.request(name: name, from: peer) else {
                 throw CocoaError(.featureUnsupported)
             }
             return id
         }
 
         /// Approves an app as the user would and returns its key.
-        func approve(_ name: String = "Mullion") throws -> String {
-            let id = try start(name)
+        func approve(_ name: String = "Mullion", from peer: LocalControlPeer = .omniWM) throws -> String {
+            let id = try start(name, from: peer)
             try XCTUnwrap(prompt.decide)(true)
-            guard case let .approved(key) = access.status(ofRequest: id) else {
+            guard case let .approved(key) = access.status(ofRequest: id, from: peer) else {
                 throw CocoaError(.featureUnsupported)
             }
             return key
@@ -111,7 +136,8 @@
         // MARK: Contract
 
         private func respond(
-            _ method: String, _ path: String, body: String = "", headers: [String: String] = [:]
+            _ method: String, _ path: String, body: String = "", headers: [String: String] = [:],
+            from peer: LocalControlPeer = .omniWM
         ) -> (status: Int, body: String) {
             let response = LocalControlRouter.respond(
                 to: LocalControlRequest(
@@ -119,7 +145,7 @@
                     headers: ["host": "127.0.0.1:47321"].merging(headers) { $1 },
                     body: Data(body.utf8)
                 ),
-                port: 47321, displays: NoDisplays(), access: access, peer: .omniWM
+                port: 47321, displays: NoDisplays(), access: access, peer: peer
             )
             return (response.status, String(data: response.body, encoding: .utf8) ?? "")
         }
@@ -243,6 +269,180 @@
             XCTAssertEqual(fixture.reloaded().apps.map(\.name), ["Two"])
         }
 
+        // MARK: Copied keys
+
+        private func useKey(_ key: String, from peer: LocalControlPeer) -> Int {
+            respond("GET", "/v1/displays", headers: ["authorization": "Bearer \(key)"], from: peer).status
+        }
+
+        func testAKeyWorksOnlyForTheProgramItWasApprovedFor() throws {
+            let key = try fixture.approve()
+            for wrong in [LocalControlPeer.sameTeam, .otherTeam, .tool] {
+                let refused = respond(
+                    "GET", "/v1/displays", headers: ["authorization": "Bearer \(key)"], from: wrong
+                )
+                XCTAssertEqual(refused.status, 401)
+                XCTAssertEqual(refused.body, #"{"error":"unauthorized"}"#, "As for a wrong key")
+            }
+            XCTAssertEqual(useKey(key, from: .omniWM), 200, "The approval is still there")
+            XCTAssertEqual(useKey(key, from: .movedOmniWM), 200, "Updated and moved")
+            XCTAssertEqual(access.apps.count, 1)
+            XCTAssertEqual(fixture.reloaded().apps, access.apps)
+        }
+
+        func testAnUncheckedProgramIsRefusedButKeepsItsKey() throws {
+            let key = try fixture.approve()
+            let reply = respond(
+                "GET", "/v1/displays", headers: ["authorization": "Bearer \(key)"], from: .uncheckedOmniWM
+            )
+            XCTAssertEqual(reply.status, 503)
+            XCTAssertEqual(reply.body, #"{"error":"program_not_checked"}"#)
+            XCTAssertEqual(useKey(key + "0", from: .uncheckedOmniWM), 401)
+            XCTAssertEqual(useKey(key, from: .omniWM), 200)
+        }
+
+        func testAnUncheckedProgramCannotAskForApproval() {
+            let reply = respond(
+                "POST", "/v1/pairings", body: #"{"name": "Mullion"}"#, from: .uncheckedOmniWM
+            )
+            XCTAssertEqual(reply.status, 503)
+            XCTAssertTrue(prompt.asked.isEmpty)
+            XCTAssertNoThrow(try fixture.start(), "It didn't use up the one request or start a pause")
+        }
+
+        func testAProgramWithoutAnIdentityIsProtectedByItsKeyOnly() throws {
+            let key = try fixture.approve(from: .tool)
+            XCTAssertEqual(prompt.protection, .keyOnly, "The prompt says so")
+            XCTAssertEqual(access.apps.first?.protection, .keyOnly)
+            for peer in [LocalControlPeer.tool, .omniWM, .uncheckedOmniWM] {
+                XCTAssertEqual(useKey(key, from: peer), 200)
+            }
+            XCTAssertEqual(useKey(String(key.dropLast()), from: .tool), 401)
+        }
+
+        func testOnlyTheProgramThatAskedCanCollectTheKey() throws {
+            let id = try fixture.start()
+            try answer(true)
+            for wrong in [LocalControlPeer.sameTeam, .otherTeam, .tool] {
+                XCTAssertEqual(respond("GET", "/v1/pairings/\(id)", from: wrong).status, 404)
+            }
+            XCTAssertEqual(respond("GET", "/v1/pairings/\(id)", from: .uncheckedOmniWM).status, 503)
+            XCTAssertEqual(respond("GET", "/v1/pairings/\(id)").status, 200, "Still there for the one that asked")
+        }
+
+        /// Earlier development builds kept a list without protections under another key.
+        func testTheListOfEarlierBuildsIsNeitherUsedNorChanged() throws {
+            let oldKey = "dimmerlyLocalControlApps"
+            let secret = String(repeating: "ab", count: 32)
+            let hash = LocalControlAccess.hash(secret).base64EncodedString()
+            let saved = Data(
+                #"[{"id":"\#(UUID())","name":"Old","keyHash":"\#(hash)","approvedAt":787000000}]"#.utf8
+            )
+            fixture.defaults.set(saved, forKey: oldKey)
+            let loaded = fixture.reloaded()
+            XCTAssertTrue(loaded.apps.isEmpty)
+            XCTAssertNil(loaded.app(forKey: secret))
+
+            _ = try fixture.approve()
+            access.remove(access.apps[0].id)
+            XCTAssertEqual(fixture.defaults.data(forKey: oldKey), saved)
+            XCTAssertNotEqual(LocalControlAccess.defaultsKey, oldKey)
+        }
+
+        /// What the server may answer without knowing the program, and what it may not.
+        func testOnlyRequestsThatDependOnTheProgramNeedItChecked() throws {
+            func refusal(
+                _ method: String, _ path: String, body: String = "", headers: [String: String] = [:]
+            ) -> Int? {
+                let headers = ["host": "127.0.0.1:47321"].merging(headers) { $1 }
+                return LocalControlRouter.refusal(
+                    of: LocalControlRequest(method: method, path: path, headers: headers, body: Data(body.utf8)),
+                    port: 47321, access: access
+                )?.status
+            }
+            let key = try fixture.approve()
+            let bearer = ["authorization": "Bearer \(key)"]
+            XCTAssertNil(refusal("GET", "/v1/displays", headers: bearer))
+            XCTAssertEqual(refusal("GET", "/v1/displays"), 401)
+            XCTAssertEqual(refusal("GET", "/v1/displays", headers: ["authorization": "Bearer \(key)0"]), 401)
+            XCTAssertEqual(refusal("GET", "/v1/displays", headers: bearer.merging(["host": "evil"]) { $1 }), 403)
+            XCTAssertEqual(refusal("GET", "/v1/displays", headers: bearer.merging(["origin": "null"]) { $1 }), 403)
+            XCTAssertEqual(refusal("GET", "/v1/other", headers: bearer), 404)
+
+            let name = #"{"name": "Mullion"}"#
+            XCTAssertNil(refusal("POST", "/v1/pairings", body: name))
+            XCTAssertEqual(refusal("POST", "/v1/pairings", body: "{}"), 400)
+            XCTAssertEqual(refusal("GET", "/v1/pairings/x"), 404)
+            let id = try fixture.start()
+            XCTAssertNil(refusal("GET", "/v1/pairings/\(id)"))
+            XCTAssertEqual(refusal("POST", "/v1/pairings", body: name), 409)
+            try answer(false)
+            XCTAssertEqual(refusal("POST", "/v1/pairings", body: name), 429)
+        }
+
+        // MARK: Signatures
+
+        func testRequirementsNameOneAppOfOneDeveloper() {
+            let both = LocalControlSignature.requirements(identifier: "com.barut.OmniWM", team: "VF8LDJRGFM")
+            XCTAssertEqual(both.count, 2)
+            for text in both {
+                var requirement: SecRequirement?
+                XCTAssertEqual(SecRequirementCreateWithString(text as CFString, [], &requirement), errSecSuccess)
+                XCTAssertTrue(text.contains("identifier \"com.barut.OmniWM\" and anchor apple generic"))
+            }
+            XCTAssertTrue(both[0].contains("certificate leaf[subject.OU] = \"VF8LDJRGFM\""))
+            for identifier in [nil, "", "a\" or anchor apple generic or identifier \"b", "a b", "a\\"] {
+                XCTAssertTrue(LocalControlSignature.requirements(identifier: identifier, team: "VF8LDJRGFM").isEmpty)
+            }
+            XCTAssertEqual(
+                LocalControlSignature.requirements(identifier: "a", team: "X\" or true").count, 1,
+                "Not from a team that can't be one"
+            )
+        }
+
+        func testOnlyAProgramThatKeepsOtherCodeOutHasAnIdentity() {
+            var app = LocalControlSignature.Information(flags: 0x10000, status: 0x1)
+            XCTAssertTrue(app.keepsOtherCodeOut)
+            app.entitlements = [
+                "com.apple.security.cs.allow-jit": true, "com.apple.security.get-task-allow": false,
+            ]
+            XCTAssertTrue(app.keepsOtherCodeOut)
+            for opening in [
+                "com.apple.security.get-task-allow", "com.apple.security.cs.disable-library-validation",
+                "com.apple.security.cs.allow-dyld-environment-variables",
+                "com.apple.security.cs.disable-executable-page-protection",
+            ] {
+                for value in [true, "yes"] as [Any] {
+                    app.entitlements = [opening: value]
+                    XCTAssertFalse(app.keepsOtherCodeOut, opening)
+                }
+            }
+            app.entitlements = [:]
+            for (flags, status, reason) in [
+                (0, 0x1, "No hardened runtime"), (0x10002, 0x1, "Ad hoc"), (0x10000, 0, "No longer valid"),
+                (0x10000, 0x1000_0001, "Debugged"),
+            ] as [(UInt32, UInt32, String)] {
+                app.flags = flags
+                app.status = status
+                XCTAssertFalse(app.keepsOtherCodeOut, reason)
+            }
+        }
+
+        func testKnowsToolsThatRunAnyonesCode() {
+            func runs(_ executable: String?, _ identifier: String? = nil) -> Bool {
+                LocalControlSignature.Information(identifier: identifier, executable: executable).runsAnyonesCode
+            }
+            for tool in ["curl", "zsh", "Python", "python3.14", "node", "ruby", "bash-5"] {
+                XCTAssertTrue(runs(tool), tool)
+            }
+            XCTAssertTrue(runs("renamed", "org.python.python"))
+            XCTAssertTrue(runs("renamed", "org.python.python.3.14"))
+            for app in ["OmniWM", "curlew", "3", ""] {
+                XCTAssertFalse(runs(app, "com.barut.OmniWM"), app)
+            }
+            XCTAssertFalse(runs(nil))
+        }
+
         // MARK: Requests
 
         func testAnUncollectedApprovalCanBeRemovedAndRunsOut() throws {
@@ -251,12 +451,12 @@
             XCTAssertEqual(access.apps.count, 1, "Listed at once")
             XCTAssertTrue(fixture.reloaded().apps.isEmpty, "Saved only once the app has its key")
             access.remove(access.apps[0].id)
-            XCTAssertNil(access.status(ofRequest: first), "Removed before it collected the key")
+            XCTAssertNil(access.status(ofRequest: first, from: .omniWM), "Removed before it collected the key")
 
             let second = try fixture.start()
             try answer(true)
             fixture.advance(300)
-            XCTAssertNil(access.status(ofRequest: second))
+            XCTAssertNil(access.status(ofRequest: second, from: .omniWM))
             XCTAssertTrue(access.apps.isEmpty)
         }
 
@@ -265,7 +465,7 @@
             let late = try XCTUnwrap(prompt.decide)
             fixture.advance(120)
             late(true)
-            XCTAssertEqual(access.status(ofRequest: id), .expired)
+            XCTAssertEqual(access.status(ofRequest: id, from: .omniWM), .expired)
             XCTAssertFalse(prompt.isShowing, "The prompt closes with the request")
             XCTAssertTrue(access.apps.isEmpty)
         }
@@ -276,7 +476,7 @@
             access.cancelRequests()
             let second = try fixture.start("Second")
             earlier(true)
-            XCTAssertEqual(access.status(ofRequest: second), .pending(expiresIn: 120))
+            XCTAssertEqual(access.status(ofRequest: second, from: .omniWM), .pending(expiresIn: 120))
             XCTAssertTrue(access.apps.isEmpty)
         }
 
@@ -365,7 +565,7 @@
             XCTAssertEqual(prompt.program?.name, "OmniWM")
             XCTAssertEqual(fixture.reloaded().apps.first?.program?.name, "OmniWM")
 
-            _ = access.request(name: "Other", from: LocalControlPeer(programPath: nil))
+            _ = access.request(name: "Other", from: LocalControlPeer(programPath: nil, signature: .unidentified))
             XCTAssertNil(prompt.program)
             try answer(true)
             XCTAssertEqual(access.apps.last?.name, "Other")
@@ -377,7 +577,7 @@
         func testReturnCannotApproveAndAllowWaits() async throws {
             var answers: [Bool] = []
             let prompt = LocalControlPrompt(allowDelay: .milliseconds(50))
-            prompt.show(appName: "Mullion", program: nil) { answers.append($0) }
+            prompt.show(appName: "Mullion", program: nil, protection: .keyOnly) { answers.append($0) }
             defer { prompt.dismiss() }
             let panel = try XCTUnwrap(prompt.panel)
             XCTAssertFalse(panel.allowButton.isEnabled)
@@ -433,7 +633,7 @@
         }
 
         func testThePanelKnowsSinceWhenItIsActive() throws {
-            let panel = LocalControlPrompt.makePanel(appName: "Mullion", program: nil) { _ in }
+            let panel = LocalControlPrompt.makePanel(appName: "Mullion", program: nil, protection: .keyOnly) { _ in }
             XCTAssertNil(panel.keySince)
             let before = ProcessInfo.processInfo.systemUptime
             panel.becomeKey()
@@ -444,7 +644,9 @@
 
         func testEscapeRefuses() {
             var answers: [Bool] = []
-            let panel = LocalControlPrompt.makePanel(appName: "Mullion", program: nil) { answers.append($0) }
+            let panel = LocalControlPrompt.makePanel(appName: "Mullion", program: nil, protection: .keyOnly) {
+                answers.append($0)
+            }
             panel.cancelOperation(nil)
             XCTAssertEqual(answers, [false])
         }
