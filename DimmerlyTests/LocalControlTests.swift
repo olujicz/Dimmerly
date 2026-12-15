@@ -996,55 +996,112 @@
             XCTAssertEqual(check(signature: .unidentified), .unidentified)
         }
 
-        /// Over a real connection, so the checks also run where the server runs them.
-        func testACopiedKeyIsRefusedOverHTTPAndTheApprovalStays() async throws {
-            let displays = FakeDisplays()
+        /// A server whose one client has the signature `signature` returns, and a PUT to send it.
+        private func signedServer(
+            displays: LocalControlDisplays, signature: @escaping @Sendable () -> LocalControlSignature,
+            token: @escaping @Sendable () -> UInt8 = { 1 }
+        ) async throws -> (server: LocalControlServer, put: URLRequest) {
             key = try fixture.approve("Signed")
-            let current = OSAllocatedUnfairLock(initialState: LocalControlPeer.omniWM.signature)
-            let replaced = OSAllocatedUnfairLock(initialState: false)
-            let finds = OSAllocatedUnfairLock(initialState: 0)
-            var lookup = LocalControlLookup.finding { finds.withLock { $0 += 1 }; return 10 }
-            lookup.signature = { _ in
-                XCTAssertFalse(Thread.isMainThread)
-                return current.withLock { $0 }
-            }
-            lookup.token = { _ in
-                // Once its signature is being checked, the process turns into something else.
-                Data([replaced.withLock { $0 } && finds.withLock { $0 } == 0 ? 2 : 1])
-            }
+            var lookup = LocalControlLookup.finding { 10 }
+            lookup.signature = { _ in signature() }
+            lookup.token = { _ in Data([token()]) }
             let server = LocalControlServer(access: fixture.access, displays: displays, port: 0, lookup: lookup)
-            defer { server.stop() }
             let port = try await listeningPort(of: server)
             var put = try authorized(XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/v1/displays/\(uuid)")))
             put.httpMethod = "PUT"
             put.httpBody = Data(#"{"brightness": 42}"#.utf8)
-            func status() async throws -> Int? {
-                let (_, response) = try await URLSession.shared.data(for: put)
-                return (response as? HTTPURLResponse)?.statusCode
-            }
+            return (server, put)
+        }
+
+        private func status(of request: URLRequest) async throws -> Int? {
+            let (_, response) = try await URLSession.shared.data(for: request)
+            return (response as? HTTPURLResponse)?.statusCode
+        }
+
+        /// Over a real connection, so the checks also run where the server runs them.
+        func testACopiedKeyIsRefusedOverHTTPAndTheApprovalStays() async throws {
+            let displays = FakeDisplays()
+            let current = OSAllocatedUnfairLock(initialState: LocalControlPeer.omniWM.signature)
+            let checks = OSAllocatedUnfairLock(initialState: 0)
+            let (server, put) = try await signedServer(displays: displays, signature: {
+                XCTAssertFalse(Thread.isMainThread)
+                checks.withLock { $0 += 1 }
+                return current.withLock { $0 }
+            })
+            defer { server.stop() }
             for (signature, expected) in [
                 (LocalControlPeer.sameTeam.signature, 401), (.unidentified, 401), (.unknown, 503),
             ] {
                 current.withLock { $0 = signature }
-                let refused = try await status()
+                let refused = try await status(of: put)
                 XCTAssertEqual(refused, expected)
             }
             XCTAssertTrue(displays.writes.isEmpty)
+            XCTAssertEqual(checks.withLock { $0 }, 3)
+            var unknownKey = put
+            unknownKey.setValue("Bearer \(key)0", forHTTPHeaderField: "Authorization")
+            let refused = try await status(of: unknownKey)
+            XCTAssertEqual(refused, 401)
+            XCTAssertEqual(checks.withLock { $0 }, 3, "No signature check for a key that isn't one")
+
             current.withLock { $0 = LocalControlPeer.movedOmniWM.signature }
-            let accepted = try await status()
+            let accepted = try await status(of: put)
             XCTAssertEqual(accepted, 200)
             XCTAssertEqual(displays.writes.count, 1)
+            XCTAssertEqual(fixture.access.apps.map(\.name), ["Mullion", "Signed"])
+        }
 
-            replaced.withLock { $0 = true }
-            lookup.signature = { _ in finds.withLock { $0 = 0 }; return LocalControlPeer.omniWM.signature }
-            let second = LocalControlServer(access: fixture.access, displays: displays, port: 0, lookup: lookup)
-            defer { second.stop() }
-            let client = try await connect(to: listeningPort(of: second))
+        /// The process changes its program while its signature is checked.
+        func testAProcessReplacedDuringTheSignatureCheckGetsNoAnswer() async throws {
+            let displays = FakeDisplays()
+            let token = OSAllocatedUnfairLock<UInt8>(initialState: 1)
+            let checks = OSAllocatedUnfairLock(initialState: 0)
+            let replaces = OSAllocatedUnfairLock(initialState: false)
+            let (server, put) = try await signedServer(displays: displays, signature: {
+                checks.withLock { $0 += 1 }
+                if replaces.withLock({ $0 }) {
+                    token.withLock { $0 = 2 }
+                }
+                return LocalControlPeer.omniWM.signature
+            }, token: { token.withLock { $0 } })
+            defer { server.stop() }
+            let accepted = try await status(of: put)
+            XCTAssertEqual(accepted, 200, "The same request works while the program stays")
+
+            replaces.withLock { $0 = true }
+            let url = try XCTUnwrap(put.url)
+            let client = try await connect(to: UInt16(XCTUnwrap(url.port)))
             defer { client.cancel() }
-            await send("GET /v1/displays HTTP/1.1\r\nHost: x\r\n\r\n", on: client)
+            await send(
+                "PUT \(url.path) HTTP/1.1\r\nHost: 127.0.0.1:\(url.port ?? 0)\r\n"
+                    + "Authorization: Bearer \(key)\r\nContent-Length: 17\r\n\r\n{\"brightness\":40}",
+                on: client
+            )
             let reply = await readToEnd(client)
             XCTAssertTrue(reply.isEmpty, "Closed without an answer")
+            XCTAssertEqual(checks.withLock { $0 }, 2, "The signature was right; the check after it refused")
+            XCTAssertEqual(token.withLock { $0 }, 2)
+            XCTAssertEqual(displays.writes.count, 1)
             XCTAssertEqual(fixture.access.apps.map(\.name), ["Mullion", "Signed"])
+        }
+
+        func testRemovingAnAppDuringTheSignatureCheckCounts() async throws {
+            let displays = FakeDisplays()
+            let started = OSAllocatedUnfairLock(initialState: false)
+            let gate = DispatchSemaphore(value: 0)
+            let (server, put) = try await signedServer(displays: displays, signature: {
+                started.withLock { $0 = true }
+                gate.wait()
+                return LocalControlPeer.omniWM.signature
+            })
+            defer { server.stop(); gate.signal() }
+            let answer = Task { try await self.status(of: put) }
+            try await waitUntil("the signature check") { started.withLock { $0 } }
+            try fixture.access.remove(XCTUnwrap(fixture.access.app(forKey: key)).id)
+            gate.signal()
+            let refused = try await answer.value
+            XCTAssertEqual(refused, 401)
+            XCTAssertTrue(displays.writes.isEmpty)
         }
 
         /// The real lookup, on real connections of this process and of a command-line tool.
@@ -1096,8 +1153,9 @@
 
         // MARK: Real signatures
 
-        /// A small program that opens `port` the way a plain C program does, then sleeps. Given a
-        /// line on its input it changes to the program in its second argument.
+        /// A small program that opens `port` the way a plain C program does. Given a line on its
+        /// input it changes to the program in its second argument. Without arguments it says that
+        /// it runs, then sleeps.
         private func buildHelper(identifier: String, in folder: URL) throws -> URL {
             let source = folder.appendingPathComponent("\(identifier).c")
             let program = folder.appendingPathComponent(identifier)
@@ -1116,22 +1174,24 @@
                     execl(arguments[2], arguments[2], NULL);
                     return 1;
                 }
+                write(1, "!", 1);
                 for (;;) pause();
             }
             """.utf8).write(to: source)
-            try run("/usr/bin/xcrun", ["clang", source.path, "-o", program.path])
-            try run("/usr/bin/codesign", ["-f", "-s", "-", "-o", "runtime", "-i", identifier, program.path])
+            let built = try run("/usr/bin/xcrun", ["clang", source.path, "-o", program.path]) == 0
+                && run("/usr/bin/codesign", ["-f", "-s", "-", "-o", "runtime", "-i", identifier, program.path]) == 0
+            try XCTSkipUnless(built, "Can't build and sign a program here")
             return program
         }
 
-        private func run(_ tool: String, _ arguments: [String]) throws {
+        private func run(_ tool: String, _ arguments: [String]) throws -> Int32 {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: tool)
             process.arguments = arguments
             process.standardError = FileHandle.nullDevice
             try process.run()
             process.waitUntilExit()
-            guard process.terminationStatus == 0 else { throw XCTSkip("\(tool) failed, so there is nothing to check") }
+            return process.terminationStatus
         }
 
         /// A copy signed without a developer, under an approved app's identifier, and the same
@@ -1151,6 +1211,8 @@
             process.executableURL = copy
             process.arguments = [String(port), other.path]
             process.standardInput = input
+            let output = Pipe()
+            process.standardOutput = output
             try process.run()
             defer { process.terminate() }
             try await waitUntil("the connection") { server.connectionsForTesting.count == 1 }
@@ -1166,7 +1228,10 @@
             XCTAssertEqual(system.socket(before.pid, address), .init(closesOnExec: false))
 
             try input.fileHandleForWriting.write(contentsOf: Data("\n".utf8))
-            try await waitUntil("the other program") { system.token(before.pid) != before.token }
+            // The other program writes once it runs. If it never does, this ends with the process.
+            let said = await Task.detached { output.fileHandleForReading.availableData }.value
+            XCTAssertEqual(said, Data("!".utf8), "The other program runs")
+            XCTAssertNotEqual(system.token(before.pid), before.token)
             XCTAssertNotNil(system.socket(before.pid, address), "The same process still has the connection")
             XCTAssertNil(system.check(before, address), "But it isn't the program that was found")
             XCTAssertEqual(system.signature(before.token), .unknown, "The old token stands for nothing now")
@@ -1180,7 +1245,7 @@
                       let path = system.programPath(token)
                 else { continue }
                 // The file itself agrees.
-                try run("/usr/bin/codesign", ["--verify", "-R=\(requirement)", path])
+                XCTAssertEqual(try run("/usr/bin/codesign", ["--verify", "-R=\(requirement)", path]), 0, path)
                 XCTAssertNotEqual(requirement, LocalControlSignature.requirements(
                     identifier: "com.example.other", team: "AAAAAAAAAA"
                 )[0])

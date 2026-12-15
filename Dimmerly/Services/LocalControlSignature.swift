@@ -63,7 +63,7 @@
         /// The requirements that can identify a program, for the two ways a developer's app
         /// reaches a Mac. Built here and not taken from the program's own designated requirement,
         /// which its developer can make as loose as they like. They hold for every version and
-        /// place of the app, and for no other: Developer ID needs both the team and the
+        /// place of the app that this developer signs, and for no other app: Developer ID needs both the team and the
         /// identifier, and the App Store gives an identifier to one app only. Apple's own programs
         /// and development builds satisfy neither.
         static func requirements(identifier: String?, team: String?) -> [String] {
@@ -150,12 +150,12 @@
         }
     }
 
-    /// How an approved app's key is protected, decided when the user approves the app and never
-    /// changed after that.
+    /// What a program needs besides the key. Decided when the user approves the app; Dimmerly never
+    /// changes it after that.
     enum LocalControlProtection: Codable, Equatable {
-        /// The key works only for a program that satisfies this code signing requirement.
+        /// The key works, and can be collected, only for a program that satisfies this requirement.
         case signature(requirement: String)
-        /// The key works for any program that has it.
+        /// The key works for any program of this user that has it.
         case keyOnly
 
         /// Nil when the signature couldn't be checked: then there is nothing to approve.

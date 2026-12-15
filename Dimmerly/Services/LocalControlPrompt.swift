@@ -149,7 +149,10 @@
             switch protection {
             case .signature:
                 NSLocalizedString(
-                    "The access is for this program only. Dimmerly checks its signature each time.",
+                    """
+                    Dimmerly checks this program’s signature each time, so a copied key alone doesn’t work in \
+                    another program.
+                    """,
                     comment: "Local Control prompt: last line, for a signed program. This is its code signature"
                 )
             case .keyOnly:

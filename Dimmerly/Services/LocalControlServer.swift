@@ -176,13 +176,13 @@
     /// ## Getting access
     ///
     /// An app asks once, when the user chooses to connect it, and keeps the key it is given. The
-    /// program that asks is the one that has to collect the key and use it, so a helper with an
-    /// identifier of its own can't do one of these for the app. See "What is protected".
+    /// program that asks has to collect the key and use it itself: a helper with an identifier of
+    /// its own can't do one of these for a signed app. See "What a copied key can do".
     ///
     /// `POST /v1/pairings` with `{"name": "Mullion"}` asks the user for approval:
     ///
     /// - `201 {"expiresIn":120,"id":"<64 hex digits>","status":"pending"}`: Dimmerly is asking. Keep
-    ///   `id` secret; whoever holds it can collect the key. The name is shown as the app's own claim,
+    ///   `id` secret: it is what the key is collected with. The name is shown as the app's own claim,
     ///   without control and bidirectional characters and cut to 40 characters, next to the program
     ///   that holds the connection.
     /// - `400 {"error":"invalid_name"}`: no name, or nothing visible in it.
@@ -217,9 +217,11 @@
     ///
     /// ## When the program can't be checked
     ///
-    /// Any request above can get `503 {"error":"program_not_checked"}`: macOS couldn't check the
-    /// signature of the program, for example because it was updated while it runs. Nothing was done.
-    /// Keep the key; it works again once the check does, at the latest after the app is restarted.
+    /// A request for approval, for its outcome or for displays can get
+    /// `503 {"error":"program_not_checked"}`: macOS couldn't check the signature of the program, for
+    /// example because it was replaced on disk while it runs. Nothing was done. Keep the key or the
+    /// request's `id` and ask again later. It works again only once the check succeeds, which may take
+    /// until the app is restarted, or never if its signature is damaged.
     ///
     /// ## What is protected
     ///
@@ -229,23 +231,33 @@
     /// DNS rebinding.
     ///
     /// Other user accounts are refused before they can send anything, even with a key. Within the
-    /// user's own account the key keeps out apps that aren't approved.
+    /// user's own account, an app needs a key, which it gets when the user approves it.
     ///
-    /// A key that another program copied is refused as well, if the approved program is signed by an
-    /// identified developer and keeps other software out (`LocalControlSignature` has the rules). Its
-    /// identity is recorded on approval, and every request with the key is checked against the program
-    /// that holds its own connection. The app can be updated and moved. Another app of the same
-    /// developer, or a copy signed by someone else, gets the same 401 as a wrong key, and the approval
-    /// stays. The app must open its sockets close-on-exec, as URLSession and Network.framework do;
-    /// otherwise a request could come from whoever started the app.
+    /// ## What a copied key can do
     ///
-    /// Any other program is protected by its key alone: one that isn't signed or is signed ad hoc,
+    /// For an app signed by an identified developer that keeps other software out
+    /// (`LocalControlSignature` has the rules), a copied key alone doesn't work from another program.
+    /// Approval records a requirement for the app's code signature, and every request with the key is
+    /// checked against the program that holds its own connection. Another app of the same developer,
+    /// or a copy signed by someone else, gets the same 401 as a wrong key, and the approval stays. The
+    /// app can be moved, and updated as long as it stays signed by that developer under the same
+    /// identifier, with the hardened runtime and without an entitlement that lets other software in.
+    /// Only such a program can collect the key, too. The app must open its sockets close-on-exec, as
+    /// URLSession and Network.framework do; otherwise a request could come from whoever started it.
+    ///
+    /// For any other program the key is all there is: one that isn't signed or is signed ad hoc,
     /// Apple's own, such as `curl` and the shells, and one that runs anyone's code or lets it in. Any
-    /// software in the account that reads such a key can use it. The prompt and Settings say so. A
-    /// program approved by its signature never falls back to this.
+    /// program of this user that has the key can use it, and any that has the request's `id` can collect
+    /// it. The prompt and Settings say so. An app approved by its signature never falls back to this.
     ///
-    /// Not stopped: software that gets the approved app to act for it, for example as an add-on or
-    /// script the app runs, and software with administrator rights, which can act as the user.
+    /// This is no protection against all other software in the account. Not stopped are:
+    ///
+    /// - software that changes Dimmerly's saved settings, where the approved apps are listed,
+    /// - software that gets the approved app to act for it, for example as an add-on or a script the
+    ///   app runs,
+    /// - software with administrator rights.
+    ///
+    /// Software in the account can also set brightness without Dimmerly, for example over DDC.
     ///
     /// Switching Local Control off pauses approved apps; they work again once it is back on.
     /// Removing an app ends its access for good.
@@ -273,6 +285,29 @@
             var expiresIn: Int?
         }
 
+        /// What a request that passed the first checks asks for.
+        private enum Route {
+            case requestApproval(name: String)
+            case outcome(request: String)
+            case displays(uuid: String?, app: LocalControlApp)
+        }
+
+        private enum Step {
+            case answered(LocalControlResponse)
+            /// The answer depends on which program asks.
+            case needsPeer(Route)
+        }
+
+        /// The answer to a request that is refused whichever program sent it, for example for an
+        /// unknown key, or nil. Lets the server skip the signature check for those.
+        static func refusal(
+            of request: LocalControlRequest, port: UInt16, access: LocalControlAccess
+        ) -> LocalControlResponse? {
+            guard case let .answered(response) = firstStep(request, port: port, access: access) else { return nil }
+            return response
+        }
+
+        /// Goes through everything again, so what changed during the signature check counts.
         static func respond(
             to request: LocalControlRequest,
             port: UInt16,
@@ -280,30 +315,48 @@
             access: LocalControlAccess,
             peer: LocalControlPeer
         ) -> LocalControlResponse {
+            switch firstStep(request, port: port, access: access) {
+            case let .answered(response):
+                response
+            case let .needsPeer(.requestApproval(name)):
+                answer(to: access.request(name: name, from: peer))
+            case let .needsPeer(.outcome(id)):
+                outcome(of: access.status(ofRequest: id, from: peer))
+            case let .needsPeer(.displays(uuid, app)):
+                switch app.protection.verdict(for: peer.signature) {
+                case .accepted: display(request, uuid: uuid, displays: displays)
+                case .uncertain: notChecked
+                case .refused: .unauthorized
+                }
+            }
+        }
+
+        private static func firstStep(
+            _ request: LocalControlRequest, port: UInt16, access: LocalControlAccess
+        ) -> Step {
             guard request.headers["origin"] == nil, request.headers["sec-fetch-site"] == nil else {
-                return .error(403, "origin_not_allowed")
+                return .answered(.error(403, "origin_not_allowed"))
             }
             let hosts = ["127.0.0.1:\(port)", "localhost:\(port)"]
             guard let host = request.headers["host"]?.lowercased(), hosts.contains(host) else {
-                return .error(403, "host_not_allowed")
+                return .answered(.error(403, "host_not_allowed"))
             }
             let path = request.path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)[0]
             let parts = path.split(separator: "/")
-            guard parts.count >= 2, parts.count <= 3, parts[0] == "v1" else { return .error(404, "not_found") }
+            guard parts.count >= 2, parts.count <= 3, parts[0] == "v1" else {
+                return .answered(.error(404, "not_found"))
+            }
             let item = parts.count == 3 ? String(parts[2]) : nil
             switch parts[1] {
             case "pairings":
-                return pairing(request, id: item, access: access, peer: peer)
+                return pairing(request, id: item, access: access)
             case "displays":
-                guard let key = bearerKey(request), let app = access.app(forKey: key) else { return .unauthorized }
-                switch app.protection?.verdict(for: peer.signature) {
-                case .accepted: return display(request, uuid: item, displays: displays)
-                case .uncertain: return notChecked
-                // Nothing tells the program that its key is a real one.
-                case .refused, nil: return .unauthorized
+                guard let key = bearerKey(request), let app = access.app(forKey: key) else {
+                    return .answered(.unauthorized)
                 }
+                return .needsPeer(.displays(uuid: item, app: app))
             default:
-                return .error(404, "not_found")
+                return .answered(.error(404, "not_found"))
             }
         }
 
@@ -318,32 +371,41 @@
         }
 
         private static func pairing(
-            _ request: LocalControlRequest, id: String?, access: LocalControlAccess, peer: LocalControlPeer
-        ) -> LocalControlResponse {
-            guard let id else {
-                guard request.method == "POST" else { return .error(405, "method_not_allowed") }
-                guard let wanted = try? JSONDecoder().decode(PairingRequest.self, from: request.body),
-                      let name = LocalControlAppName.cleaned(wanted.name)
-                else { return .error(400, "invalid_name") }
-                switch access.request(name: name, from: peer) {
-                case let .created(id, expiresIn):
-                    return .json(201, Pairing(status: "pending", id: id, expiresIn: expiresIn))
-                case let .busy(seconds):
-                    return .error(409, "pairing_in_progress", retryAfter: seconds)
-                case let .paused(seconds):
-                    return .error(429, "pairing_paused", retryAfter: seconds)
-                case .uncertain:
-                    return notChecked
-                }
+            _ request: LocalControlRequest, id: String?, access: LocalControlAccess
+        ) -> Step {
+            guard request.method == (id == nil ? "POST" : "GET") else {
+                return .answered(.error(405, "method_not_allowed"))
             }
-            guard request.method == "GET" else { return .error(405, "method_not_allowed") }
-            switch access.status(ofRequest: id, from: peer) {
-            case let .pending(expiresIn): return .json(200, Pairing(status: "pending", expiresIn: expiresIn))
-            case let .approved(key): return .json(200, Pairing(status: "approved", key: key))
-            case .denied: return .json(200, Pairing(status: "denied"))
-            case .expired: return .json(200, Pairing(status: "expired"))
-            case .uncertain: return notChecked
-            case nil: return .error(404, "unknown_pairing")
+            if let id {
+                return access.hasRequest(id) ? .needsPeer(.outcome(request: id)) : .answered(outcome(of: nil))
+            }
+            guard let wanted = try? JSONDecoder().decode(PairingRequest.self, from: request.body),
+                  let name = LocalControlAppName.cleaned(wanted.name)
+            else { return .answered(.error(400, "invalid_name")) }
+            if let refusal = access.refusalOfNewRequests() {
+                return .answered(answer(to: refusal))
+            }
+            return .needsPeer(.requestApproval(name: name))
+        }
+
+        private static func answer(to result: LocalControlAccess.RequestResult) -> LocalControlResponse {
+            switch result {
+            case let .created(id, expiresIn):
+                .json(201, Pairing(status: "pending", id: id, expiresIn: expiresIn))
+            case let .busy(seconds): .error(409, "pairing_in_progress", retryAfter: seconds)
+            case let .paused(seconds): .error(429, "pairing_paused", retryAfter: seconds)
+            case .uncertain: notChecked
+            }
+        }
+
+        private static func outcome(of status: LocalControlAccess.RequestStatus?) -> LocalControlResponse {
+            switch status {
+            case let .pending(expiresIn): .json(200, Pairing(status: "pending", expiresIn: expiresIn))
+            case let .approved(key): .json(200, Pairing(status: "approved", key: key))
+            case .denied: .json(200, Pairing(status: "denied"))
+            case .expired: .json(200, Pairing(status: "expired"))
+            case .uncertain: notChecked
+            case nil: .error(404, "unknown_pairing")
             }
         }
 
@@ -674,12 +736,19 @@
             }
         }
 
-        /// Checks the program that sent `request`, then answers it. The whole request is here by
-        /// now, so nothing the process does after the check can change what was asked.
+        /// Answers a request that is refused whoever sent it. Checks the program behind any other
+        /// first. The whole request is here by now, so nothing the process does after the check can
+        /// change what was asked.
         private func received(_ request: LocalControlRequest, on connection: NWConnection) {
-            guard let entry = connections[ObjectIdentifier(connection)], entry.connection === connection,
-                  let process = entry.process, let address = entry.address
-            else { return }
+            guard let entry = liveEntry(for: connection), let process = entry.process, let address = entry.address
+            else {
+                connection.cancel()
+                return
+            }
+            if let refusal = LocalControlRouter.refusal(of: request, port: entry.port, access: access) {
+                Self.send(refusal, on: connection)
+                return
+            }
             Self.look(unless: entry.timeout, on: lookupQueue) { [lookup] in
                 lookup.check(process, address)
             } then: { [weak self] peer in
@@ -706,13 +775,19 @@
         func answer(
             _ request: LocalControlRequest, on connection: NWConnection, from peer: LocalControlPeer
         ) -> LocalControlResponse? {
+            guard let entry = liveEntry(for: connection) else { return nil }
+            return LocalControlRouter.respond(
+                to: request, port: entry.port, displays: displays, access: access, peer: peer
+            )
+        }
+
+        /// The connection's entry, if the running listener accepted it and its deadline hasn't passed.
+        private func liveEntry(for connection: NWConnection) -> Entry? {
             guard let entry = connections[ObjectIdentifier(connection)], entry.connection === connection,
                   let listener, entry.listener == ObjectIdentifier(listener),
                   ContinuousClock.now < entry.deadline
             else { return nil }
-            return LocalControlRouter.respond(
-                to: request, port: entry.port, displays: displays, access: access, peer: peer
-            )
+            return entry
         }
 
         /// Gives a connection's slot back. A connection can report its end more than once

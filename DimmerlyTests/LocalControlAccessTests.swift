@@ -297,7 +297,7 @@
             )
             XCTAssertEqual(reply.status, 503)
             XCTAssertEqual(reply.body, #"{"error":"program_not_checked"}"#)
-            XCTAssertEqual(useKey("0" + key.dropFirst(), from: .uncheckedOmniWM) == 200, false)
+            XCTAssertEqual(useKey(key + "0", from: .uncheckedOmniWM), 401)
             XCTAssertEqual(useKey(key, from: .omniWM), 200)
         }
 
@@ -330,40 +330,54 @@
             XCTAssertEqual(respond("GET", "/v1/pairings/\(id)").status, 200, "Still there for the one that asked")
         }
 
-        /// The list as the build before this one saved it, and that build reading the new list.
-        func testAnAppApprovedWithoutAProtectionStaysListedButIsRefused() throws {
-            struct Earlier: Codable, Equatable {
-                let id: UUID
-                let name: String
-                let programPath: String?
-                let keyHash: Data
-                let approvedAt: Date
-            }
-            let key = String(repeating: "ab", count: 32)
-            let old = Earlier(
-                id: UUID(), name: "Old", programPath: LocalControlPeer.omniWM.programPath,
-                keyHash: LocalControlAccess.hash(key), approvedAt: Date()
+        /// Earlier development builds kept a list without protections under another key.
+        func testTheListOfEarlierBuildsIsNeitherUsedNorChanged() throws {
+            let oldKey = "dimmerlyLocalControlApps"
+            let secret = String(repeating: "ab", count: 32)
+            let hash = LocalControlAccess.hash(secret).base64EncodedString()
+            let saved = Data(
+                #"[{"id":"\#(UUID())","name":"Old","keyHash":"\#(hash)","approvedAt":787000000}]"#.utf8
             )
-            let saved = try JSONEncoder().encode([old])
-            fixture.defaults.set(saved, forKey: LocalControlAccess.defaultsKey)
+            fixture.defaults.set(saved, forKey: oldKey)
             let loaded = fixture.reloaded()
-            XCTAssertEqual(loaded.apps.map(\.name), ["Old"])
-            XCTAssertNil(loaded.apps[0].protection)
-            XCTAssertEqual(fixture.defaults.data(forKey: LocalControlAccess.defaultsKey), saved, "Left as it was")
-            for peer in [LocalControlPeer.omniWM, .tool, .uncheckedOmniWM] {
-                let response = LocalControlRouter.respond(
-                    to: LocalControlRequest(
-                        method: "GET", path: "/v1/displays",
-                        headers: ["host": "127.0.0.1:47321", "authorization": "Bearer \(key)"], body: Data()
-                    ),
-                    port: 47321, displays: NoDisplays(), access: loaded, peer: peer
-                )
-                XCTAssertEqual(response.status, 401)
-            }
+            XCTAssertTrue(loaded.apps.isEmpty)
+            XCTAssertNil(loaded.app(forKey: secret))
 
             _ = try fixture.approve()
-            let new = try XCTUnwrap(fixture.defaults.data(forKey: LocalControlAccess.defaultsKey))
-            XCTAssertEqual(try JSONDecoder().decode([Earlier].self, from: new).map(\.name), ["Mullion"])
+            access.remove(access.apps[0].id)
+            XCTAssertEqual(fixture.defaults.data(forKey: oldKey), saved)
+            XCTAssertNotEqual(LocalControlAccess.defaultsKey, oldKey)
+        }
+
+        /// What the server may answer without knowing the program, and what it may not.
+        func testOnlyRequestsThatDependOnTheProgramNeedItChecked() throws {
+            func refusal(
+                _ method: String, _ path: String, body: String = "", headers: [String: String] = [:]
+            ) -> Int? {
+                let headers = ["host": "127.0.0.1:47321"].merging(headers) { $1 }
+                return LocalControlRouter.refusal(
+                    of: LocalControlRequest(method: method, path: path, headers: headers, body: Data(body.utf8)),
+                    port: 47321, access: access
+                )?.status
+            }
+            let key = try fixture.approve()
+            let bearer = ["authorization": "Bearer \(key)"]
+            XCTAssertNil(refusal("GET", "/v1/displays", headers: bearer))
+            XCTAssertEqual(refusal("GET", "/v1/displays"), 401)
+            XCTAssertEqual(refusal("GET", "/v1/displays", headers: ["authorization": "Bearer \(key)0"]), 401)
+            XCTAssertEqual(refusal("GET", "/v1/displays", headers: bearer.merging(["host": "evil"]) { $1 }), 403)
+            XCTAssertEqual(refusal("GET", "/v1/displays", headers: bearer.merging(["origin": "null"]) { $1 }), 403)
+            XCTAssertEqual(refusal("GET", "/v1/other", headers: bearer), 404)
+
+            let name = #"{"name": "Mullion"}"#
+            XCTAssertNil(refusal("POST", "/v1/pairings", body: name))
+            XCTAssertEqual(refusal("POST", "/v1/pairings", body: "{}"), 400)
+            XCTAssertEqual(refusal("GET", "/v1/pairings/x"), 404)
+            let id = try fixture.start()
+            XCTAssertNil(refusal("GET", "/v1/pairings/\(id)"))
+            XCTAssertEqual(refusal("POST", "/v1/pairings", body: name), 409)
+            try answer(false)
+            XCTAssertEqual(refusal("POST", "/v1/pairings", body: name), 429)
         }
 
         // MARK: Signatures

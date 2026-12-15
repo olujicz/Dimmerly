@@ -13,7 +13,8 @@
     import OSLog
 
     /// An app the user approved. Only a hash of its key is kept, so neither the saved list nor
-    /// this value can be used to connect.
+    /// this value can be used to connect. The list is in Dimmerly's settings and isn't protected
+    /// from software in the user's account that can write them.
     struct LocalControlApp: Codable, Equatable, Identifiable {
         let id: UUID
         /// The name the app gave itself, cleaned by `LocalControlAppName`. Not verified.
@@ -24,9 +25,7 @@
         /// SHA-256 of the key. The key is 256 random bits, so it needs no salt or slow hash.
         let keyHash: Data
         let approvedAt: Date
-        /// Nil for an app approved before Dimmerly recorded this. Its key is refused, because
-        /// nothing says which program the user approved; the user connects the app again.
-        let protection: LocalControlProtection?
+        let protection: LocalControlProtection
 
         var program: LocalControlProgram? {
             LocalControlProgram(path: programPath)
@@ -161,7 +160,10 @@
         @ObservationIgnored private let answerTime: Duration
         @ObservationIgnored private let now: () -> ContinuousClock.Instant
 
-        nonisolated static let defaultsKey = "dimmerlyLocalControlApps"
+        /// Development builds before the signature check kept a list under
+        /// `dimmerlyLocalControlApps`. It stays untouched and unused: it doesn't say which program
+        /// each key is for, and those builds would drop `protection` from a list they share.
+        nonisolated static let defaultsKey = "dimmerlyLocalControlApprovals"
 
         init(
             defaults: UserDefaults,
@@ -185,8 +187,8 @@
         // MARK: Approved apps
 
         /// The approved app whose key this is. That alone doesn't give access: the program using
-        /// the key must fit the app's `protection` too. Compares with every app's hash, each in constant
-        /// time, so the time taken says nothing about how close a guess was.
+        /// the key must fit the app's `protection` too. Compares with every app's hash, each in
+        /// constant time, so the time taken says nothing about how close a guess was.
         func app(forKey key: String) -> LocalControlApp? {
             let hash = Self.hash(key)
             var match: LocalControlApp?
@@ -214,14 +216,10 @@
         /// `name` must come from `LocalControlAppName.cleaned`; `peer` is the program that asks,
         /// and the one its key will be for.
         func request(name: String, from peer: LocalControlPeer) -> RequestResult {
-            settle()
+            if let refusal = refusalOfNewRequests() {
+                return refusal
+            }
             guard let protection = LocalControlProtection(peer.signature) else { return .uncertain }
-            if let waiting = requests.values.first(where: \.isPending) {
-                return .busy(retryAfter: seconds(until: waiting.deadline))
-            }
-            if let pausedUntil, pausedUntil > now() {
-                return .paused(retryAfter: seconds(until: pausedUntil))
-            }
             let id = Self.randomToken()
             let hash = Self.hash(id)
             let deadline = now() + answerTime
@@ -236,6 +234,23 @@
                 self?.answer(hash, allowed: allowed)
             }
             return .created(id: id, expiresIn: seconds(until: deadline))
+        }
+
+        /// Why no request can start now, whoever asks, or nil if one can.
+        func refusalOfNewRequests() -> RequestResult? {
+            settle()
+            if let waiting = requests.values.first(where: \.isPending) {
+                return .busy(retryAfter: seconds(until: waiting.deadline))
+            }
+            if let pausedUntil, pausedUntil > now() {
+                return .paused(retryAfter: seconds(until: pausedUntil))
+            }
+            return nil
+        }
+
+        func hasRequest(_ id: String) -> Bool {
+            settle()
+            return requests[Self.hash(id)] != nil
         }
 
         /// The state of a request, or nil when there is none with this id that `peer` may ask
