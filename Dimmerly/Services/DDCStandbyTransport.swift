@@ -61,7 +61,9 @@
 
         static func wakeQuarantinedMonitor(read: () -> UInt16?, wake: () -> Void) {
             let mode = read()
-            if StandbyPowerMode.isStandby(mode) { wake() }
+            if StandbyPowerMode.isStandby(mode) {
+                wake()
+            }
         }
 
         static func standbyRead(_ target: StandbyTarget) -> UInt16? {
@@ -110,7 +112,9 @@
                 return .absent
             }
             var mode = readStandbyPower(transport, legacy: record.readLegacyShape)
-            if mode == 1 { return .verified }
+            if mode == 1 {
+                return .verified
+            }
             if setStandbyPower(1, on: transport) {
                 mode = readStandbyPower(transport, legacy: record.readLegacyShape)
             }
@@ -157,7 +161,9 @@
         private static func standbyOnlineDisplays() -> [UInt32]? {
             var count: UInt32 = 0
             guard CGGetOnlineDisplayList(0, nil, &count) == .success, count <= 32 else { return nil }
-            if count == 0 { return [] }
+            if count == 0 {
+                return []
+            }
             var ids = [UInt32](repeating: 0, count: Int(count))
             guard CGGetOnlineDisplayList(count, &ids, &count) == .success, count == ids.count else { return nil }
             return ids.sorted()
@@ -212,7 +218,9 @@
             while case let entry = IOIteratorNext(iterator), entry != 0 {
                 defer { IOObjectRelease(entry) }
                 if IOObjectConformsTo(entry, "IOMobileFramebuffer") != 0 {
-                    if inSegment { break }
+                    if inSegment {
+                        break
+                    }
                     inSegment = standbyRegistryID(entry) == framebufferID
                 } else if inSegment, IOObjectConformsTo(entry, "DCPAVServiceProxy") != 0,
                           standbyProxyIsExternal(entry), let id = standbyRegistryID(entry), matches[id] == nil
@@ -275,7 +283,9 @@
                 var request = DDCPacketCodec.getRequest(for: .powerMode, includeHostAddress: false)
                 var sent = false
                 for cycle in 0 ..< 2 {
-                    if !legacy || cycle > 0 { busSleep(10) }
+                    if !legacy || cycle > 0 {
+                        busSleep(10)
+                    }
                     sent = IOAVServiceWriteI2C(
                         transport.service, transport.chipAddress, 0x51, &request, UInt32(request.count)
                     ) == KERN_SUCCESS || sent
@@ -292,7 +302,9 @@
                         return reply.currentValue
                     }
                 }
-                if attempt < registers.count - 1 { busSleep(50) }
+                if attempt < registers.count - 1 {
+                    busSleep(50)
+                }
             }
             return nil
         }
@@ -315,19 +327,33 @@
                     transport.service, transport.chipAddress, 0x51, &packet, UInt32(packet.count)
                 ) == KERN_SUCCESS || sent
             }
-            if sent { busSleep(50) }
+            if sent {
+                busSleep(50)
+            }
             return sent
         }
     }
 #elseif !APPSTORE
     extension DDCController {
-        static func standbyTargets() -> [StandbyTarget]? { nil }
-        static func standbyRead(_: StandbyTarget) -> UInt16? { nil }
+        static func standbyTargets() -> [StandbyTarget]? {
+            nil
+        }
+
+        static func standbyRead(_: StandbyTarget) -> UInt16? {
+            nil
+        }
+
         static func standbyOff(
             _: StandbyTarget, topology _: [StandbyTarget], baseline _: [Double],
             permission _: StandbyEntryPermission
-        ) -> StandbySetResult { .aborted }
-        static func standbyWake(_: StandbyRecord) -> StandbyWakeResult { .unverified() }
+        ) -> StandbySetResult {
+            .aborted
+        }
+
+        static func standbyWake(_: StandbyRecord) -> StandbyWakeResult {
+            .unverified()
+        }
+
         static func recoverQuarantinedStandby() {}
     }
 #endif

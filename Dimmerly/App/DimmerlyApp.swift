@@ -151,7 +151,9 @@ struct DimmerlyApp: App {
             }
             .onChange(of: settings.preventScreenLock) { _, _ in
                 #if !APPSTORE
-                    if settings.preventScreenLock { DisplayStandbyCoordinator.shared.interrupt() }
+                    if settings.preventScreenLock {
+                        DisplayStandbyCoordinator.shared.interrupt()
+                    }
                 #endif
                 ControlCenterStatePublisher.live.publishDisplayOffMode(DisplayAction.offMode(settings: settings))
             }

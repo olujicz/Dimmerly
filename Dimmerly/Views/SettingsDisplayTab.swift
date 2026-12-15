@@ -256,7 +256,9 @@ struct DisplaySettingsTab: View {
                     .onChange(of: settings.ddcEnabled) { _, isEnabled in
                         Task {
                             guard settings.ddcEnabled == isEnabled else { return }
-                            if !isEnabled { DisplayStandbyCoordinator.shared.interrupt() }
+                            if !isEnabled {
+                                DisplayStandbyCoordinator.shared.interrupt()
+                            }
                             await applyDDCEnabledChange(
                                 isEnabled,
                                 settings: settings,

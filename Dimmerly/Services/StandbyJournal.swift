@@ -76,7 +76,9 @@
         }
 
         static func loadForApp(from url: URL = url) -> [StandbyRecord]? {
-            if let records = read(from: url) { return records }
+            if let records = read(from: url) {
+                return records
+            }
             let quarantine = url.deletingLastPathComponent()
                 .appending(path: "pending-wake-invalid-\(UUID().uuidString).json")
             do {

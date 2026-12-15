@@ -192,7 +192,9 @@
                 defer { value = hold }
                 return value
             }
-            if !previous.routes.isEmpty, previous != hold { probeAllDisplays(force: false) }
+            if !previous.routes.isEmpty, previous != hold {
+                probeAllDisplays(force: false)
+            }
         }
 
         private nonisolated func isStandbyIOPaused(for displayID: CGDirectDisplayID) -> Bool {

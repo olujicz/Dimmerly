@@ -44,7 +44,9 @@
             case badReadback
 
             var writeAttempted: Bool {
-                if case let .aborted(attempted) = self { return attempted }
+                if case let .aborted(attempted) = self {
+                    return attempted
+                }
                 return true
             }
         }
@@ -101,8 +103,13 @@
             updateDDCHold()
         }
 
-        var blocksSleep: Bool { isBusy || !pending.isEmpty }
-        var needsLaunchRecovery: Bool { needsQuarantineProbe || blocksSleep }
+        var blocksSleep: Bool {
+            isBusy || !pending.isEmpty
+        }
+
+        var needsLaunchRecovery: Bool {
+            needsQuarantineProbe || blocksSleep
+        }
 
         /// Starts the normal action.
         ///
@@ -162,12 +169,16 @@
 
         func recordPicture(_ qualification: StandbyQualification, passed: Bool) {
             qualifications.remove(qualification)
-            if passed { qualifications.insert(qualification) }
+            if passed {
+                qualifications.insert(qualification)
+            }
             saveQualifications(qualifications)
         }
 
         func interrupt() {
-            if isBusy { stopRequested = true }
+            if isBusy {
+                stopRequested = true
+            }
             writePermission?.cancel()
         }
 
@@ -266,7 +277,9 @@
             }
             // Backing out costs nothing yet. Check before the hold so a start that ran late is not
             // locked in after macOS would already have acted.
-            if let automaticEntry, !automaticEntry.readyToLock(.beforeHold, nil) { return .couldNotStart }
+            if let automaticEntry, !automaticEntry.readyToLock(.beforeHold, nil) {
+                return .couldNotStart
+            }
             guard let power = operations.assertDisplaySleep() else {
                 await useNativeFallback(enrolling: candidate, automatic: automatic)
                 return .couldNotStart
@@ -352,8 +365,12 @@
                     revoke(session.selected)
                 }
                 if let enrollment {
-                    if entry.writeAttempted, wake != .verified { return .failed }
-                    if lockedDisplaySlept || end == .displaySlept || end == .wakeInput { return .interrupted }
+                    if entry.writeAttempted, wake != .verified {
+                        return .failed
+                    }
+                    if lockedDisplaySlept || end == .displaySlept || end == .wakeInput {
+                        return .interrupted
+                    }
                     guard case .entered = entry else { return .couldNotStart }
                     guard end == .deadline, !stopRequested, !Task.isCancelled else { return .interrupted }
                     return .passed(enrollment)
@@ -371,8 +388,12 @@
         private func cycleEnd(
             _ outcome: CycleEnd, baseline: [Double], afterFirstCycle: Bool, enrolling: Bool
         ) -> CycleEnd {
-            if outcome == .badReadback { return .badReadback }
-            if lockedDisplaySlept { return .displaySlept }
+            if outcome == .badReadback {
+                return .badReadback
+            }
+            if lockedDisplaySlept {
+                return .displaySlept
+            }
             if outcome == .aborted, afterFirstCycle || !pending.isEmpty || enrolling,
                let current = operations.input(), StandbyPolicy.newInput(since: baseline, in: current)
             {
@@ -410,7 +431,9 @@
             while !stopRequested, !Task.isCancelled, operations.isLocked(), operations.now() <= deadline {
                 let now = operations.now()
                 if operations.keysReleased() {
-                    if let releasedAt, now >= releasedAt + StandbyPolicy.invocationReleaseGrace { return true }
+                    if let releasedAt, now >= releasedAt + StandbyPolicy.invocationReleaseGrace {
+                        return true
+                    }
                     releasedAt = releasedAt ?? now
                 } else {
                     releasedAt = nil
@@ -518,7 +541,9 @@
                       save(pending + [record])
                 else { return .aborted(writeAttempted: !entered.isEmpty) }
                 let result = await operations.standby(target, topology, baseline, permission)
-                if case .readback = result { entered.append(target) }
+                if case .readback = result {
+                    entered.append(target)
+                }
                 guard await checkTopology(topology, entered: entered, baseline: baseline, permission: permission),
                       canHold(permission), StandbyPolicy.inputUnchanged(since: baseline, in: operations.input())
                 else { return .aborted(writeAttempted: !entered.isEmpty) }
@@ -542,7 +567,9 @@
                     Self.logger.notice("Monitor standby wake input: \(category, privacy: .public)")
                     return .wakeInput
                 }
-                if operations.now() >= limit { return .deadline }
+                if operations.now() >= limit {
+                    return .deadline
+                }
                 await operations.sleep(StandbyPolicy.inputPoll)
                 if operations.now() >= nextTopologyCheck {
                     guard await checkTopology(
@@ -559,13 +586,17 @@
             permission: StandbyEntryPermission
         ) async -> Bool {
             let current = await operations.targets()
-            if current == topology { return true }
+            if current == topology {
+                return true
+            }
             guard !entered.isEmpty, canHold(permission),
                   StandbyPolicy.inputUnchanged(since: baseline, in: operations.input())
             else { return false }
             let activeRoutes = Set(current?.map(\.route) ?? [])
             let dropped = entered.filter { !activeRoutes.contains($0.route) && !operations.targetIsActive($0) }
-            if !dropped.isEmpty { revoke(dropped) }
+            if !dropped.isEmpty {
+                revoke(dropped)
+            }
             return false
         }
 

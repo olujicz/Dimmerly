@@ -61,7 +61,9 @@
                 let pass = await recoverOnce(until: limit)
                 modes = pass.modes
                 forgotRecord = forgotRecord || pass.forgotRecord
-                if pending.isEmpty { return forgotRecord ? .forgotten : .verified }
+                if pending.isEmpty {
+                    return forgotRecord ? .forgotten : .verified
+                }
                 guard started < deadline else { break }
                 let next = min(started + StandbyPolicy.recoveryInterval, deadline)
                 await operations.sleep(max(.zero, next - operations.now()))
@@ -78,8 +80,12 @@
             var forgotRecord = false
             var modes: [String] = []
             for record in pending {
-                if let limit, Task.isCancelled || operations.now() >= limit { break }
-                if !operations.canAgeRecovery() { recoveryExpiryStarted.removeAll() }
+                if let limit, Task.isCancelled || operations.now() >= limit {
+                    break
+                }
+                if !operations.canAgeRecovery() {
+                    recoveryExpiryStarted.removeAll()
+                }
                 let result = await operations.wake(record)
                 if result == .verified {
                     Self.logger.notice("Verified monitor wake with D6 readback 01")
@@ -132,7 +138,9 @@
                         let triggered = baseline.flatMap { prior in
                             input.map { StandbyPolicy.newInput(since: prior, in: $0) }
                         } ?? false
-                        if baseline == nil { baseline = input }
+                        if baseline == nil {
+                            baseline = input
+                        }
                         let retryAllowed = lastRecoveryEnded.map {
                             operations.now() >= $0 + StandbyPolicy.minimumRetryInterval
                         } ?? true

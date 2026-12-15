@@ -25,7 +25,9 @@
             Toggle("Use monitor standby", isOn: $settings.monitorStandbyEnabled)
                 .disabled(!settings.ddcEnabled)
                 .onChange(of: settings.monitorStandbyEnabled) {
-                    if !settings.monitorStandbyEnabled { coordinator.interrupt() }
+                    if !settings.monitorStandbyEnabled {
+                        coordinator.interrupt()
+                    }
                 }
             Text(
                 """
@@ -53,7 +55,9 @@
                 Task { await refreshTargets() }
             }
             .onChange(of: coordinator.isBusy) {
-                if !coordinator.isBusy { Task { await refreshTargets() } }
+                if !coordinator.isBusy {
+                    Task { await refreshTargets() }
+                }
             }
             .alert("Test Standby", isPresented: $showPreparation) {
                 Button("Cancel", role: .cancel) {}

@@ -223,7 +223,9 @@ import Testing
             let fixture = StandbyFixture()
             fixture.samplesBeforeInput = .max
             fixture.afterSleep = { fixture in
-                if fixture.standbyAt != nil { fixture.locked = false }
+                if fixture.standbyAt != nil {
+                    fixture.locked = false
+                }
             }
             let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
@@ -235,7 +237,9 @@ import Testing
             let fixture = StandbyFixture()
             fixture.samplesBeforeInput = .max
             fixture.afterSleep = { fixture in
-                if fixture.standbyAt != nil { fixture.inputReadable = false }
+                if fixture.standbyAt != nil {
+                    fixture.inputReadable = false
+                }
             }
             let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
@@ -267,7 +271,9 @@ import Testing
             let fixture = StandbyFixture()
             fixture.samplesBeforeInput = .max
             fixture.afterSleep = { fixture in
-                if fixture.elapsed >= .seconds(1), fixture.standbyAt != nil { fixture.targetsAvailable = false }
+                if fixture.elapsed >= .seconds(1), fixture.standbyAt != nil {
+                    fixture.targetsAvailable = false
+                }
             }
             let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
@@ -291,8 +297,12 @@ import Testing
             fixture.afterSleep = { fixture in
                 if fixture.elapsed >= .milliseconds(1350), fixture.standbyAt != nil {
                     fixture.targetActive = false
-                    if reason == "unlock" { fixture.locked = false }
-                    if reason == "abort" { coordinator.interrupt() }
+                    if reason == "unlock" {
+                        fixture.locked = false
+                    }
+                    if reason == "abort" {
+                        coordinator.interrupt()
+                    }
                     if reason == "new ID" {
                         fixture.reenumeratedTarget = StandbyTarget(
                             route: fixture.target.route, id: 3, proxy: fixture.target.proxy, x: 0, y: 0
@@ -369,7 +379,9 @@ import Testing
                 fixture.canAgeRecovery = fixture.elapsed < .seconds(3) || fixture.elapsed >= .seconds(18)
             }
             fixture.wakeResult = { fixture in
-                if fixture.elapsed >= .seconds(24) { return .verified }
+                if fixture.elapsed >= .seconds(24) {
+                    return .verified
+                }
                 return earlierBoot ? .unverified() : .absent
             }
             let coordinator = fixture.makeCoordinator()
@@ -409,7 +421,9 @@ import Testing
             let fixture = StandbyFixture()
             fixture.samplesBeforeInput = .max
             fixture.afterSleep = { fixture in
-                if fixture.standbyAt != nil { fixture.sleepMultiplier = 100 }
+                if fixture.standbyAt != nil {
+                    fixture.sleepMultiplier = 100
+                }
             }
             let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
@@ -507,7 +521,9 @@ import Testing
                 }
             } else {
                 fixture.afterSleep = { fixture in
-                    if fixture.standbyAt != nil { coordinator.handleDisplaysDidSleep() }
+                    if fixture.standbyAt != nil {
+                        coordinator.handleDisplaysDidSleep()
+                    }
                 }
             }
             let result = await coordinator.enroll(fixture.target)
@@ -546,7 +562,9 @@ import Testing
         @Test(arguments: [false, true])
         func enrollmentWakesAtEightSecondsOrAbortsOnInput(input: Bool) async throws {
             let fixture = StandbyFixture(qualified: false)
-            if !input { fixture.samplesBeforeInput = .max }
+            if !input {
+                fixture.samplesBeforeInput = .max
+            }
             let coordinator = fixture.makeCoordinator()
             let result = await coordinator.enroll(fixture.target)
             let standby = try #require(fixture.standbyAt)
@@ -701,7 +719,9 @@ import Testing
                 parent.standardOutput = reply
                 try parent.run()
                 defer {
-                    if parent.isRunning { parent.terminate() }
+                    if parent.isRunning {
+                        parent.terminate()
+                    }
                     try? control.fileHandleForWriting.close()
                 }
                 try #require(try await helperSignal(response) == 1)
@@ -732,7 +752,10 @@ import Testing
                 throw CocoaError(.fileReadUnknown)
             }
         #endif
+    }
 
+    @MainActor
+    extension DisplayStandbyTests {
         @Test func automaticEntryLocksBeforeStandbyLikeTheManualAction() async {
             let fixture = StandbyFixture()
             let coordinator = fixture.makeCoordinator()
@@ -832,7 +855,9 @@ import Testing
         var elapsed: Duration = .zero
         var sleepMultiplier = 1
         var afterSleep: (StandbyFixture) -> Void = { fixture in
-            if fixture.events.last == "clear" { fixture.locked = false }
+            if fixture.events.last == "clear" {
+                fixture.locked = false
+            }
         }
 
         var afterStandby: (StandbyFixture) -> Void = { _ in }
@@ -877,6 +902,27 @@ import Testing
             return locks
         }
 
+        private func readInput() -> [Double]? {
+            guard inputReadable else { return nil }
+            samples += 1
+            var timestamps = [Double](repeating: 0, count: 5)
+            if elapsed >= releaseAfter {
+                timestamps[1] = 1
+            }
+            if samples >= samplesBeforeInput {
+                timestamps[inputIndex] += 1
+            }
+            timestamps[4] += Double(retryInputs)
+            return timestamps
+        }
+
+        private func persist(_ records: [StandbyRecord]) throws {
+            events.append(records.isEmpty ? "clear" : "journal")
+            if failJournal {
+                throw CocoaError(.fileWriteUnknown)
+            }
+        }
+
         func makeCoordinator() -> DisplayStandbyCoordinator {
             let setup = Set(([target] + [otherTarget].compactMap(\.self)).map(\.route))
             let qualifications = Set(setup.map { StandbyQualification(route: $0, setup: setup) })
@@ -916,24 +962,13 @@ import Testing
                     confirmLock: { self.confirmLock(automaticGuard: $0) },
                     isLocked: { self.locked },
                     keysReleased: { self.elapsed >= self.releaseAfter },
-                    input: {
-                        guard self.inputReadable else { return nil }
-                        self.samples += 1
-                        var timestamps = [Double](repeating: 0, count: 5)
-                        if self.elapsed >= self.releaseAfter { timestamps[1] = 1 }
-                        if self.samples >= self.samplesBeforeInput { timestamps[self.inputIndex] += 1 }
-                        timestamps[4] += Double(self.retryInputs)
-                        return timestamps
-                    },
+                    input: { self.readInput() },
                     startHelper: { _ in
                         self.events.append("helper")
                         guard self.helperReady else { return nil }
                         return StandbyHelper(isRunning: { true }, disarm: { self.events.append("disarm") })
                     },
-                    persist: {
-                        self.events.append($0.isEmpty ? "clear" : "journal")
-                        if self.failJournal { throw CocoaError(.fileWriteUnknown) }
-                    },
+                    persist: { try self.persist($0) },
                     holdDDC: {
                         self.holds.append($0)
                         self.onProgress?()
@@ -960,7 +995,9 @@ import Testing
         }
 
         func waitUntil(withinSteps steps: Int, _ condition: @escaping () -> Bool) async {
-            if condition() { return }
+            if condition() {
+                return
+            }
             let limit = sleepSteps + steps
             // Fail even if a regression stops the work before it can advance the fake clock.
             var onTimeout: (() -> Void)?
@@ -976,14 +1013,18 @@ import Testing
                 }
                 onTimeout = resume
                 onProgress = { [unowned self] in
-                    if condition() || sleepSteps >= limit { resume() }
+                    if condition() || sleepSteps >= limit {
+                        resume()
+                    }
                 }
             }
             watchdog.cancel()
             #expect(condition(), "Condition was not reached within the fake clock step budget")
         }
 
-        func signalProgress() { onProgress?() }
+        func signalProgress() {
+            onProgress?()
+        }
     }
 #else
     struct DisplayStandbyTests {

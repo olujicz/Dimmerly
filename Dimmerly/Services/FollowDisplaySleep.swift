@@ -129,7 +129,9 @@
             // A timeout shorter than the lead leaves nothing to predict from.
             let target = timeout - lead
             guard timeoutMinutes > 0, target > 0, idle >= 0, idle.isFinite else { return .skipIdlePeriod }
-            if idle < target { return .wait(target - idle) }
+            if idle < target {
+                return .wait(target - idle)
+            }
             return idle - target <= maximumLateness ? .start : .skipIdlePeriod
         }
 
@@ -178,6 +180,8 @@
 #if APPSTORE
     extension AppSettings {
         /// The App Store edition has no monitor standby, so the Idle Timer never follows macOS.
-        var followsDisplaySleepNow: Bool { false }
+        var followsDisplaySleepNow: Bool {
+            false
+        }
     }
 #endif

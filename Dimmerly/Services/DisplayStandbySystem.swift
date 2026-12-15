@@ -82,7 +82,9 @@
                     }
                 },
                 release: {
-                    if activity != 0 { IOPMAssertionRelease(activity) }
+                    if activity != 0 {
+                        IOPMAssertionRelease(activity)
+                    }
                     IOPMAssertionRelease(assertion)
                     logger.notice("Released monitor standby display-sleep assertion")
                 },
@@ -187,15 +189,21 @@
             defer { request.cancel() }
             var attemptedChord = false
             while clock.now < deadline, !Task.isCancelled {
-                if vetoed.withLock({ $0 }) { return false }
+                if vetoed.withLock({ $0 }) {
+                    return false
+                }
                 if signal.didLock, isLocked() {
                     logger.notice("Confirmed the console session is locked")
                     return true
                 }
                 if !attemptedChord, let status = result.withLock({ $0 }), status != 0 {
                     attemptedChord = true
-                    if automaticGuard != nil { return false }
-                    if !isLocked(), !postLockChord() { return false }
+                    if automaticGuard != nil {
+                        return false
+                    }
+                    if !isLocked(), !postLockChord() {
+                        return false
+                    }
                 }
                 try? await Task.sleep(for: StandbyPolicy.lockPoll)
             }
@@ -205,9 +213,13 @@
         private final class LockSignal: NSObject {
             private let received = Mutex(false)
 
-            var didLock: Bool { received.withLock { $0 } }
+            var didLock: Bool {
+                received.withLock { $0 }
+            }
 
-            @objc func screenLocked(_: Notification) { received.withLock { $0 = true } }
+            @objc func screenLocked(_: Notification) {
+                received.withLock { $0 = true }
+            }
         }
 
         private static func postLockChord() -> Bool {

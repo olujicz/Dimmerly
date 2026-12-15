@@ -51,7 +51,11 @@ import Testing
                 defer { rig.manager.stop() }
                 let fixture = StandbyFixture()
                 let off = { rig.turnOff() }
-                if stage == "preflight" { fixture.onRead = off } else { fixture.afterAssert = off }
+                if stage == "preflight" {
+                    fixture.onRead = off
+                } else {
+                    fixture.afterAssert = off
+                }
                 await fixture.makeCoordinator().perform(enabled: true, automaticEntry: rig.startEntry())
                 #expect(fixture.events == (stage == "preflight" ? ["read"] : ["read", "assert", "release"]))
             }
@@ -78,7 +82,11 @@ import Testing
             defer { rig.manager.stop() }
             let fixture = StandbyFixture()
             fixture.beforeLockDispatch = {
-                if remote { rig.session = 1 } else { rig.idle = 1 }
+                if remote {
+                    rig.session = 1
+                } else {
+                    rig.idle = 1
+                }
             }
             await fixture.makeCoordinator().perform(enabled: true, automaticEntry: rig.startEntry())
             #expect(fixture.events == ["read", "assert", "lock vetoed", "release"])
@@ -195,9 +203,17 @@ import Testing
 
         private let state = State()
         let manager: IdleTimerManager
-        var idle: TimeInterval { get { state.idle } set { state.idle = newValue } }
-        var session: TimeInterval { get { state.session } set { state.session = newValue } }
-        var held: [UInt32] { get { state.held } set { state.held = newValue } }
+        var idle: TimeInterval {
+            get { state.idle } set { state.idle = newValue }
+        }
+
+        var session: TimeInterval {
+            get { state.session } set { state.session = newValue }
+        }
+
+        var held: [UInt32] {
+            get { state.held } set { state.held = newValue }
+        }
 
         init() {
             let state = state

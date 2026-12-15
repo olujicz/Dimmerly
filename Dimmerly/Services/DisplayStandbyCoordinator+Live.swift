@@ -103,7 +103,9 @@
 
         private static func pendingOnLaunch() -> [StandbyRecord]? {
             #if DEBUG
-                if ScreenshotStage.isActive { return [] }
+                if ScreenshotStage.isActive {
+                    return []
+                }
             #endif
             return StandbyJournal.loadForApp()
         }

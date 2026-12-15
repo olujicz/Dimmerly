@@ -72,7 +72,9 @@ class IdleTimerManager {
         private let workspaceCenter: NotificationCenter
         private let screenParametersCenter: NotificationCenter
         private static let followLogger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "DisplayStandby")
-        var followCheckScheduled: Bool { followTimer != nil }
+        var followCheckScheduled: Bool {
+            followTimer != nil
+        }
     #endif
 
     /// Idle threshold in seconds (converted from user setting in minutes)
@@ -154,7 +156,9 @@ class IdleTimerManager {
         stop()
         thresholdSeconds = TimeInterval(thresholdMinutes * 60)
         #if !APPSTORE
-            if followsDisplaySleep { addWorkspaceObservers() }
+            if followsDisplaySleep {
+                addWorkspaceObservers()
+            }
         #endif
         pollingTimer.start(interval: 10) { [weak self] in
             self?.checkIdleTime()
@@ -314,7 +318,9 @@ class IdleTimerManager {
             switch FollowStandbyPolicy.decision(idle: active, timeoutMinutes: minutes, lead: lead) {
             case let .wait(remaining):
                 hasFiredForCurrentIdle = false
-                if remaining <= 10 { scheduleFollowCheck(after: max(remaining, 0.05)) }
+                if remaining <= 10 {
+                    scheduleFollowCheck(after: max(remaining, 0.05))
+                }
             case .skipIdlePeriod:
                 hasFiredForCurrentIdle = true
             case .start:

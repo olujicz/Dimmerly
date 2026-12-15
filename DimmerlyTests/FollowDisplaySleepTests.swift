@@ -14,7 +14,9 @@ import XCTest
     @MainActor
     private final class Box<Value> {
         var value: Value
-        init(_ value: Value) { self.value = value }
+        init(_ value: Value) {
+            self.value = value
+        }
     }
 
     @MainActor
@@ -75,7 +77,9 @@ import XCTest
         func testStartsOnceAtTheLeadBeforeTheDeadline() {
             let rig = makeRig()
             defer { rig.manager.stop() }
-            for idle in [0, 100, 580, 589.5] as [TimeInterval] { tick(rig, idle: idle) }
+            for idle in [0, 100, 580, 589.5] as [TimeInterval] {
+                tick(rig, idle: idle)
+            }
             XCTAssertEqual(rig.starts.value, 0)
             tick(rig, idle: 590)
             tick(rig, idle: 592)

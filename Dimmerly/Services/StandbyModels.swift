@@ -68,9 +68,13 @@
             self.helperRunning = helperRunning
         }
 
-        var allowsWrite: Bool { !cancelled.withLock { $0 } && helperRunning() }
+        var allowsWrite: Bool {
+            !cancelled.withLock { $0 } && helperRunning()
+        }
 
-        func cancel() { cancelled.withLock { $0 = true } }
+        func cancel() {
+            cancelled.withLock { $0 = true }
+        }
     }
 
     enum StandbyEnrollmentResult: Equatable {
