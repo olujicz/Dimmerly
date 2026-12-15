@@ -42,7 +42,8 @@
 
         static func parse(_ data: Data) -> LocalControlParseResult {
             guard let end = data.range(of: Data("\r\n\r\n".utf8)) else {
-                return data.count > maximumHeadBytes ? .invalid : .incomplete
+                // The head may be exactly `maximumHeadBytes` long with part of the terminator still to come.
+                return data.count > maximumHeadBytes + 3 ? .invalid : .incomplete
             }
             guard data.distance(from: data.startIndex, to: end.lowerBound) <= maximumHeadBytes,
                   let head = String(data: data[data.startIndex ..< end.lowerBound], encoding: .utf8)
@@ -122,7 +123,8 @@
     struct LocalControlDisplay: Codable, Equatable {
         let uuid: String
         let name: String
-        /// Percent, 10–100 (Dimmerly keeps every display at least 10 % bright).
+        /// Percent. Dimmerly never sets a display below 10 %, but a value read back from the
+        /// monitor's hardware can be lower, so a GET can report less than 10.
         let brightness: Int
         let builtIn: Bool
     }
@@ -138,11 +140,18 @@
     /// The API, version 1:
     ///
     /// - `GET /v1/displays` → `{"version": 1, "displays": [LocalControlDisplay]}`
-    /// - `PUT /v1/displays/{uuid}` with `{"brightness": 0–100}` → the display after the change
+    /// - `PUT /v1/displays/{uuid}` with `{"brightness": 0–100}` → the display after the change.
+    ///   A 200 means Dimmerly accepted the value (raised to its 10 % floor) and sent it on; it
+    ///   does not mean the monitor confirmed it.
     ///
     /// Every request must name this server in `Host` (`127.0.0.1:port` or `localhost:port`) and
-    /// carry no `Origin`. Browsers send `Origin` with every cross-site request a page can make
-    /// here, so a web page cannot use the API, and the `Host` check defeats DNS rebinding.
+    /// carry neither `Origin` nor `Sec-Fetch-Site`. A web page can still make a simple GET that
+    /// carries no `Origin`, but it cannot read the reply, and the PUT that changes brightness
+    /// needs a CORS preflight this server never grants and always sends `Origin`. Browsers add
+    /// `Sec-Fetch-Site` to every request they make, which closes the GET too as an extra layer;
+    /// local apps don't send it. The `Host` check defeats DNS rebinding. Nothing here
+    /// distinguishes one local app from another: any process that can reach 127.0.0.1, under
+    /// any user account, can use the API.
     @MainActor
     enum LocalControlRouter {
         static let version = 1
@@ -161,7 +170,9 @@
             port: UInt16,
             displays: LocalControlDisplays
         ) -> LocalControlResponse {
-            guard request.headers["origin"] == nil else { return .error(403, "origin_not_allowed") }
+            guard request.headers["origin"] == nil, request.headers["sec-fetch-site"] == nil else {
+                return .error(403, "origin_not_allowed")
+            }
             let hosts = ["127.0.0.1:\(port)", "localhost:\(port)"]
             guard let host = request.headers["host"]?.lowercased(), hosts.contains(host) else {
                 return .error(403, "host_not_allowed")
@@ -192,15 +203,30 @@
         }
 
         func setLocalControlBrightness(_ percent: Double, forUUID uuid: String) -> LocalControlDisplay? {
+            setLocalControlBrightness(percent, forUUID: uuid, resolvingUUIDsWith: Self.displayUUID)
+        }
+
+        /// `resolveUUID` is injectable so tests can use display IDs that are not attached.
+        func setLocalControlBrightness(
+            _ percent: Double,
+            forUUID uuid: String,
+            resolvingUUIDsWith resolveUUID: (CGDirectDisplayID) -> String?
+        ) -> LocalControlDisplay? {
             guard let display = displays.first(where: {
-                Self.displayUUID(for: $0.id)?.caseInsensitiveCompare(uuid) == .orderedSame
+                resolveUUID($0.id)?.caseInsensitiveCompare(uuid) == .orderedSame
             }) else { return nil }
             setBrightness(for: display.id, to: percent / 100)
-            return displays.first(where: { $0.id == display.id }).flatMap(Self.localControlDisplay)
+            return displays.first(where: { $0.id == display.id }).flatMap {
+                Self.localControlDisplay($0, uuid: resolveUUID($0.id))
+            }
         }
 
         private static func localControlDisplay(_ display: ExternalDisplay) -> LocalControlDisplay? {
-            guard let uuid = displayUUID(for: display.id) else { return nil }
+            localControlDisplay(display, uuid: displayUUID(for: display.id))
+        }
+
+        private static func localControlDisplay(_ display: ExternalDisplay, uuid: String?) -> LocalControlDisplay? {
+            guard let uuid else { return nil }
             return LocalControlDisplay(
                 uuid: uuid,
                 name: display.name,
@@ -228,8 +254,14 @@
             case stopped
             case starting
             case listening(port: UInt16)
-            /// The port could not be opened, usually because another app holds it.
-            case failed
+            /// The listener could not be opened or stopped working.
+            case failed(Failure)
+        }
+
+        enum Failure: Equatable {
+            /// Another app already holds the port.
+            case portInUse
+            case other
         }
 
         private(set) var state = State.stopped
@@ -237,13 +269,37 @@
         private static let logger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "LocalControl")
         /// A connection that has not sent a whole request by then is closed.
         nonisolated static let requestTimeout: TimeInterval = 5
-        private static let maximumConnections = 16
+        nonisolated static let maximumConnections = 16
+
+        /// An accepted connection, owned by the listener that accepted it.
+        private struct Entry {
+            let connection: NWConnection
+            let listener: ObjectIdentifier
+            let port: UInt16
+            let timeout: DispatchWorkItem
+        }
 
         @ObservationIgnored private let displays: LocalControlDisplays
         @ObservationIgnored private let port: UInt16
         @ObservationIgnored private let queue = DispatchQueue(label: "rs.in.olujic.dimmerly.local-control")
         @ObservationIgnored private var listener: NWListener?
-        @ObservationIgnored private var openConnections = 0
+        /// Every connection that holds a slot. A connection leaves this table exactly once, which
+        /// is also what releases its slot, and `stop()` empties it.
+        @ObservationIgnored private var connections: [ObjectIdentifier: Entry] = [:]
+
+        /// Connections currently holding a slot.
+        var openConnectionCount: Int {
+            connections.count
+        }
+
+        /// The accepted connections and the running listener, for tests.
+        var connectionsForTesting: [NWConnection] {
+            connections.values.map(\.connection)
+        }
+
+        var listenerForTesting: NWListener? {
+            listener
+        }
 
         init(displays: LocalControlDisplays? = nil, port: UInt16 = LocalControlServer.defaultPort) {
             self.displays = displays ?? BrightnessManager.shared
@@ -280,24 +336,44 @@
                 Self.logger.error(
                     "Local Control could not create its listener: \(error.localizedDescription, privacy: .public)"
                 )
-                state = .failed
+                state = .failed(Self.failure(for: error))
                 return
             }
             self.listener = listener
             state = .starting
+            // Each callback carries the listener it came from, so one that fires late cannot act
+            // for a listener started after an off/on.
             listener.stateUpdateHandler = { [weak self] newState in
                 Task { @MainActor in self?.listenerChanged(newState, listener) }
             }
             listener.newConnectionHandler = { [weak self] connection in
-                Task { @MainActor in self?.accept(connection) }
+                Task { @MainActor in self?.accept(connection, from: listener) }
             }
             listener.start(queue: queue)
         }
 
+        /// Stops listening and closes every open connection, so nothing accepted before this
+        /// call can still be answered.
         func stop() {
             listener?.cancel()
             listener = nil
+            for entry in connections.values {
+                entry.timeout.cancel()
+                entry.connection.cancel()
+            }
+            connections.removeAll()
             state = .stopped
+        }
+
+        private nonisolated static func failure(for error: NWError) -> Failure {
+            if case let .posix(code) = error, code == .EADDRINUSE {
+                return .portInUse
+            }
+            return .other
+        }
+
+        private nonisolated static func failure(for error: Error) -> Failure {
+            (error as? NWError).map(failure(for:)) ?? .other
         }
 
         private func listenerChanged(_ newState: NWListener.State, _ source: NWListener) {
@@ -305,45 +381,73 @@
             switch newState {
             case .ready:
                 state = .listening(port: source.port?.rawValue ?? port)
+            case let .waiting(error):
+                // Usually the port is taken. The listener stays, so the state moves to
+                // `.listening` by itself if the port frees up.
+                Self.logger.error("Local Control is waiting: \(error.localizedDescription, privacy: .public)")
+                state = .failed(Self.failure(for: error))
             case let .failed(error):
                 Self.logger.error("Local Control stopped: \(error.localizedDescription, privacy: .public)")
-                source.cancel()
-                listener = nil
-                state = .failed
+                stop()
+                state = .failed(Self.failure(for: error))
             default:
                 break
             }
         }
 
-        private func accept(_ connection: NWConnection) {
-            guard listener != nil, case let .listening(boundPort) = state,
-                  openConnections < Self.maximumConnections
+        func accept(_ connection: NWConnection, from source: NWListener) {
+            guard source === listener, case let .listening(boundPort) = state,
+                  connections.count < Self.maximumConnections
             else {
                 connection.cancel()
                 return
             }
-            openConnections += 1
+            let id = ObjectIdentifier(connection)
+            let timeout = DispatchWorkItem { connection.cancel() }
+            connections[id] = Entry(
+                connection: connection, listener: ObjectIdentifier(source), port: boundPort, timeout: timeout
+            )
             connection.stateUpdateHandler = { [weak self] newState in
                 switch newState {
                 case .cancelled, .failed:
-                    Task { @MainActor in self?.openConnections -= 1 }
+                    Task { @MainActor in self?.connectionEnded(connection) }
                 default:
                     break
                 }
             }
             connection.start(queue: queue)
-            queue.asyncAfter(deadline: .now() + Self.requestTimeout) { connection.cancel() }
+            queue.asyncAfter(deadline: .now() + Self.requestTimeout, execute: timeout)
             Self.receive(on: connection, buffer: Data()) { [weak self] request in
-                guard let self else { return .error(403, "stopped") }
-                return LocalControlRouter.respond(to: request, port: boundPort, displays: displays)
+                self?.answer(request, on: connection)
             }
         }
 
-        /// Reads until a whole request has arrived, answers it on the main actor, then closes.
+        /// The response to a whole request, or nil when `connection` no longer holds a slot with
+        /// the listener running now. That drops a request that was queued, or whose connection
+        /// was still open, when `stop()` ran.
+        func answer(_ request: LocalControlRequest, on connection: NWConnection) -> LocalControlResponse? {
+            guard let entry = connections[ObjectIdentifier(connection)], entry.connection === connection,
+                  let listener, entry.listener == ObjectIdentifier(listener)
+            else { return nil }
+            return LocalControlRouter.respond(to: request, port: entry.port, displays: displays)
+        }
+
+        /// Gives a connection's slot back. A connection can report its end more than once
+        /// (`.failed`, then `.cancelled`); only the first call counts.
+        func connectionEnded(_ connection: NWConnection) {
+            let id = ObjectIdentifier(connection)
+            guard let entry = connections[id], entry.connection === connection else { return }
+            connections[id] = nil
+            entry.timeout.cancel()
+            connection.cancel()
+        }
+
+        /// Reads until a whole request has arrived, answers it on the main actor if `respond`
+        /// returns a response, then closes.
         private nonisolated static func receive(
             on connection: NWConnection,
             buffer: Data,
-            respond: @escaping @MainActor (LocalControlRequest) -> LocalControlResponse
+            respond: @escaping @MainActor (LocalControlRequest) -> LocalControlResponse?
         ) {
             connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, isComplete, error in
                 var buffer = buffer
@@ -353,7 +457,10 @@
                 switch LocalControlHTTP.parse(buffer) {
                 case let .complete(request):
                     Task { @MainActor in
-                        let response = respond(request)
+                        guard let response = respond(request) else {
+                            connection.cancel()
+                            return
+                        }
                         connection.send(content: response.serialized, completion: .contentProcessed { _ in
                             connection.cancel()
                         })

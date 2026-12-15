@@ -147,16 +147,23 @@ struct GeneralSettingsTab: View {
                     isOn: $settings.localControlEnabled
                 )
                 .help(Text("Other apps on this Mac can read and set brightness through Dimmerly"))
-                if settings.localControlEnabled, server.state == .failed {
-                    Text("Port \(port) is in use by another app, so Local Control is off.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                if settings.localControlEnabled, case let .failed(failure) = server.state {
+                    Group {
+                        if failure == .portInUse {
+                            Text("Port \(port) is in use by another app, so Local Control is off.")
+                        } else {
+                            Text("Local Control couldn’t start.")
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
             } header: {
                 Text("Local Control")
             } footer: {
                 Text(
-                    "Apps connect at 127.0.0.1, port \(port). Web pages and other computers can’t connect."
+                    // swiftlint:disable:next line_length
+                    "Any app on this Mac, under any account, can connect at 127.0.0.1, port \(port). Web pages can’t read or change brightness; other computers can’t connect."
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)

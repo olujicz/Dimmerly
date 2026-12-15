@@ -72,73 +72,73 @@
         }
       }
     },
-    "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect." : {
-      "comment" : "Settings > General > Local Control: section footer. 127.0.0.1 is this Mac's own network address; %@ is the port number, such as 47321",
+    "Any app on this Mac, under any account, can connect at 127.0.0.1, port %@. Web pages can’t read or change brightness; other computers can’t connect." : {
+      "comment" : "Settings > General > Local Control: section footer. Any program on this Mac, whichever user account it runs under, can use the feature; web pages can't read or change brightness through it; other computers can't connect. 127.0.0.1 is this Mac's own network address; %@ is the port number, such as 47321",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Apps verbinden sich über 127.0.0.1, Port %@. Webseiten und andere Computer können keine Verbindung herstellen."
+            "value" : "Jede App auf diesem Mac kann sich über 127.0.0.1, Port %@ verbinden, auch unter anderen Benutzerkonten. Webseiten können die Helligkeit weder lesen noch ändern; andere Computer können keine Verbindung herstellen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect."
+            "value" : "Any app on this Mac, under any account, can connect at 127.0.0.1, port %@. Web pages can’t read or change brightness; other computers can’t connect."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Las apps se conectan a 127.0.0.1, puerto %@. Las páginas web y otros ordenadores no pueden conectarse."
+            "value" : "Cualquier app de este Mac puede conectarse a 127.0.0.1, puerto %@, incluso desde otras cuentas. Las páginas web no pueden leer ni cambiar el brillo; otros ordenadores no pueden conectarse."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Les apps se connectent à 127.0.0.1, port %@. Les pages web et les autres ordinateurs ne peuvent pas se connecter."
+            "value" : "N’importe quelle app de ce Mac peut se connecter à 127.0.0.1, port %@, même depuis un autre compte. Les pages web ne peuvent ni lire ni modifier la luminosité ; les autres ordinateurs ne peuvent pas se connecter."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le app si collegano a 127.0.0.1, porta %@. Le pagine web e gli altri computer non possono collegarsi."
+            "value" : "Qualsiasi app su questo Mac può collegarsi a 127.0.0.1, porta %@, anche da altri account. Le pagine web non possono leggere né modificare la luminosità; gli altri computer non possono collegarsi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "アプリは127.0.0.1のポート%@に接続します。Webページやほかのコンピュータからは接続できません。"
+            "value" : "このMac上のどのアプリでも、別のアカウントのアプリでも、127.0.0.1のポート%@に接続できます。Webページは輝度の読み取りも変更もできず、ほかのコンピュータからは接続できません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "앱은 127.0.0.1, 포트 %@에 연결합니다. 웹 페이지와 다른 컴퓨터는 연결할 수 없습니다."
+            "value" : "이 Mac의 모든 앱은 다른 계정의 앱도 127.0.0.1, 포트 %@에 연결할 수 있습니다. 웹 페이지는 밝기를 읽거나 변경할 수 없고, 다른 컴퓨터는 연결할 수 없습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Apps maken verbinding via 127.0.0.1, poort %@. Webpagina’s en andere computers kunnen geen verbinding maken."
+            "value" : "Elke app op deze Mac kan verbinding maken via 127.0.0.1, poort %@, ook onder andere accounts. Webpagina’s kunnen de helderheid niet lezen of wijzigen; andere computers kunnen geen verbinding maken."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Os apps se conectam a 127.0.0.1, porta %@. Páginas da web e outros computadores não podem se conectar."
+            "value" : "Qualquer app deste Mac pode se conectar a 127.0.0.1, porta %@, inclusive de outras contas. Páginas da web não podem ler nem alterar o brilho; outros computadores não podem se conectar."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Aplikacije se povezuju na 127.0.0.1, port %@. Veb-stranice i drugi računari ne mogu da se povežu."
+            "value" : "Svaka aplikacija na ovom Mac-u može da se poveže na 127.0.0.1, port %@, čak i iz drugih naloga. Veb-stranice ne mogu da čitaju ni menjaju osvetljenost; drugi računari ne mogu da se povežu."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "App 通过 127.0.0.1 的端口 %@ 连接。网页和其他电脑无法连接。"
+            "value" : "此 Mac 上的任何 App（包括其他账户下的）都可以通过 127.0.0.1 的端口 %@ 连接。网页无法读取或更改亮度，其他电脑无法连接。"
           }
         }
       }
@@ -494,6 +494,77 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "本地控制"
+          }
+        }
+      }
+    },
+    "Local Control couldn’t start." : {
+      "comment" : "Settings > General > Local Control: shown when the switch is on but the listener could not start for a reason other than the port being taken",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die lokale Steuerung konnte nicht gestartet werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local Control couldn’t start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo iniciar el control local."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le contrôle local n’a pas pu démarrer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossibile avviare il controllo locale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ローカル制御を開始できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "로컬 제어를 시작하지 못했습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lokale bediening kon niet starten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não foi possível iniciar o controle local."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lokalno upravljanje nije moglo da se pokrene."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "无法启动本地控制。"
           }
         }
       }
