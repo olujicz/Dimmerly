@@ -10,3 +10,4 @@ Use **schermo** or **display** for the screen and **monitor** when discussing ph
 - Buttons and menu items: second-person imperative (`Riprova`, `Aggiungi`, `Annulla`).
 - Gender: no gendered forms address the user; use impersonal or imperative wording. Do not use `*` or `ə`.
 - Typography: «…» in new prose, Italian apostrophes and accents.
+- Local Control (the Settings section that lets other apps on this Mac set brightness): **Controllo locale** as the header, lowercase in running text. Keep `127.0.0.1` as written.

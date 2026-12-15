@@ -12,3 +12,4 @@ Use **显示器** for display, **亮度** for brightness, **调暗** for dimming
 - Buttons and menu items: verbs (`添加`, `删除`, `切换`).
 - Gender: Chinese forms do not mark the user's gender.
 - Typography (as one decision, enforced by `target_patterns` in `checker-rules.json`): full-width punctuation （）“”，。：; **one space** between Chinese and Latin letters or digits (`Dimmerly 无法`, `锁定 Mac`, `%d 分钟`); no space beside full-width marks; standalone labels omit the final full stop. Keyboard-token groups such as `（⌘,）` keep the half-width comma.
+- Local Control (the Settings section that lets other apps on this Mac set brightness): **本地控制** as the header, lowercase in running text. Keep `127.0.0.1` as written.

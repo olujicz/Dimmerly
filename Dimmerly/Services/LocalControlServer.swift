@@ -1,0 +1,515 @@
+//
+//  LocalControlServer.swift
+//  Dimmerly
+//
+//  Local Control: an opt-in HTTP API on 127.0.0.1 that lets other apps on this Mac,
+//  such as a window manager's bar, read and set display brightness. Direct download only;
+//  the sandboxed App Store edition has no network server entitlement.
+//
+
+#if !APPSTORE
+    import ColorSync
+    import CoreGraphics
+    import Foundation
+    import Network
+    import Observation
+    import os
+
+    // MARK: - Requests
+
+    /// One parsed HTTP/1.1 request. Header names are lowercased.
+    struct LocalControlRequest: Equatable {
+        let method: String
+        let path: String
+        let headers: [String: String]
+        let body: Data
+    }
+
+    enum LocalControlParseResult: Equatable {
+        /// More bytes are needed before the request is whole.
+        case incomplete
+        /// Not a request this server accepts; the connection is closed with 400.
+        case invalid
+        case complete(LocalControlRequest)
+    }
+
+    /// A deliberately small HTTP/1.1 reader: one request per connection, a bounded head, an
+    /// optional `Content-Length` body and no chunked encoding. Clients are local apps sending
+    /// short JSON, so anything else is refused rather than half-supported.
+    enum LocalControlHTTP {
+        static let maximumHeadBytes = 8 * 1024
+        static let maximumBodyBytes = 4 * 1024
+
+        static func parse(_ data: Data) -> LocalControlParseResult {
+            guard let end = data.range(of: Data("\r\n\r\n".utf8)) else {
+                // The head may be exactly `maximumHeadBytes` long with part of the terminator still to come.
+                return data.count > maximumHeadBytes + 3 ? .invalid : .incomplete
+            }
+            guard data.distance(from: data.startIndex, to: end.lowerBound) <= maximumHeadBytes,
+                  let head = String(data: data[data.startIndex ..< end.lowerBound], encoding: .utf8)
+            else { return .invalid }
+            var lines = head.components(separatedBy: "\r\n")
+            let requestLine = lines.removeFirst().split(separator: " ", omittingEmptySubsequences: false)
+            guard requestLine.count == 3, requestLine[2].hasPrefix("HTTP/1."), !requestLine[0].isEmpty
+            else { return .invalid }
+            var headers: [String: String] = [:]
+            for line in lines {
+                guard let colon = line.firstIndex(of: ":") else { return .invalid }
+                let name = line[..<colon].trimmingCharacters(in: .whitespaces).lowercased()
+                let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+                // A repeated header (two Hosts, say) is refused, so the checks below see the only value.
+                guard !name.isEmpty, headers[name] == nil else { return .invalid }
+                headers[name] = value
+            }
+            guard headers["transfer-encoding"] == nil else { return .invalid }
+            var length = 0
+            if let raw = headers["content-length"] {
+                guard let value = Int(raw), (0 ... maximumBodyBytes).contains(value) else { return .invalid }
+                length = value
+            }
+            let bodyStart = end.upperBound
+            guard data.distance(from: bodyStart, to: data.endIndex) >= length else { return .incomplete }
+            let body = Data(data[bodyStart ..< data.index(bodyStart, offsetBy: length)])
+            return .complete(LocalControlRequest(
+                method: String(requestLine[0]),
+                path: String(requestLine[1]),
+                headers: headers,
+                body: body
+            ))
+        }
+    }
+
+    // MARK: - Responses
+
+    struct LocalControlResponse: Equatable {
+        let status: Int
+        let body: Data
+
+        static func json(_ status: Int, _ value: some Encodable) -> Self {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            return Self(status: status, body: (try? encoder.encode(value)) ?? Data("{}".utf8))
+        }
+
+        static func error(_ status: Int, _ code: String) -> Self {
+            json(status, ["error": code])
+        }
+
+        var serialized: Data {
+            let head = "HTTP/1.1 \(status) \(Self.reason(status))\r\n"
+                + "Content-Type: application/json\r\n"
+                + "Content-Length: \(body.count)\r\n"
+                + "Cache-Control: no-store\r\n"
+                + "Connection: close\r\n\r\n"
+            return Data(head.utf8) + body
+        }
+
+        private static func reason(_ status: Int) -> String {
+            switch status {
+            case 200: "OK"
+            case 400: "Bad Request"
+            case 403: "Forbidden"
+            case 404: "Not Found"
+            case 405: "Method Not Allowed"
+            default: "Error"
+            }
+        }
+    }
+
+    // MARK: - Routes
+
+    /// A display as Local Control reports it. `uuid` is the Core Graphics display UUID, the
+    /// identifier other macOS tools (window managers, `m1ddc`) also use.
+    struct LocalControlDisplay: Codable, Equatable {
+        let uuid: String
+        let name: String
+        /// Percent. Dimmerly never sets a display below 10 %, but a value read back from the
+        /// monitor's hardware can be lower, so a GET can report less than 10.
+        let brightness: Int
+        let builtIn: Bool
+    }
+
+    @MainActor
+    protocol LocalControlDisplays: AnyObject {
+        var localControlDisplays: [LocalControlDisplay] { get }
+        /// Sets a display's brightness from a percentage and returns the display as it is now,
+        /// or nil when no connected display has that UUID.
+        func setLocalControlBrightness(_ percent: Double, forUUID uuid: String) -> LocalControlDisplay?
+    }
+
+    /// The API, version 1:
+    ///
+    /// - `GET /v1/displays` → `{"version": 1, "displays": [LocalControlDisplay]}`
+    /// - `PUT /v1/displays/{uuid}` with `{"brightness": 0–100}` → the display after the change.
+    ///   A 200 means Dimmerly accepted the value (raised to its 10 % floor) and sent it on; it
+    ///   does not mean the monitor confirmed it.
+    ///
+    /// Every request must name this server in `Host` (`127.0.0.1:port` or `localhost:port`) and
+    /// carry neither `Origin` nor `Sec-Fetch-Site`. A web page can still make a simple GET that
+    /// carries no `Origin`, but it cannot read the reply, and the PUT that changes brightness
+    /// needs a CORS preflight this server never grants and always sends `Origin`. Browsers that
+    /// support Fetch Metadata add `Sec-Fetch-Site` to requests for URLs they treat as
+    /// trustworthy, which 127.0.0.1 and localhost are in Chromium (checked there; not checked in
+    /// Safari or Firefox). That closes the GET as an extra layer; local apps don't send it.
+    /// The `Host` check defeats DNS rebinding. Nothing here distinguishes one local app from
+    /// another: any process that can reach 127.0.0.1, under any user account, can use the API.
+    @MainActor
+    enum LocalControlRouter {
+        static let version = 1
+
+        private struct DisplayList: Encodable {
+            let version: Int
+            let displays: [LocalControlDisplay]
+        }
+
+        private struct BrightnessChange: Decodable {
+            let brightness: Double?
+        }
+
+        static func respond(
+            to request: LocalControlRequest,
+            port: UInt16,
+            displays: LocalControlDisplays
+        ) -> LocalControlResponse {
+            guard request.headers["origin"] == nil, request.headers["sec-fetch-site"] == nil else {
+                return .error(403, "origin_not_allowed")
+            }
+            let hosts = ["127.0.0.1:\(port)", "localhost:\(port)"]
+            guard let host = request.headers["host"]?.lowercased(), hosts.contains(host) else {
+                return .error(403, "host_not_allowed")
+            }
+            let path = request.path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)[0]
+            let parts = path.split(separator: "/")
+            guard parts.count >= 2, parts.count <= 3, parts[0] == "v1", parts[1] == "displays" else {
+                return .error(404, "not_found")
+            }
+            if parts.count == 2 {
+                guard request.method == "GET" else { return .error(405, "method_not_allowed") }
+                return .json(200, DisplayList(version: version, displays: displays.localControlDisplays))
+            }
+            guard request.method == "PUT" else { return .error(405, "method_not_allowed") }
+            guard let change = try? JSONDecoder().decode(BrightnessChange.self, from: request.body),
+                  let brightness = change.brightness, brightness.isFinite, (0 ... 100).contains(brightness)
+            else { return .error(400, "invalid_brightness") }
+            guard let display = displays.setLocalControlBrightness(brightness, forUUID: String(parts[2])) else {
+                return .error(404, "unknown_display")
+            }
+            return .json(200, display)
+        }
+    }
+
+    extension BrightnessManager: LocalControlDisplays {
+        var localControlDisplays: [LocalControlDisplay] {
+            displays.compactMap(Self.localControlDisplay)
+        }
+
+        func setLocalControlBrightness(_ percent: Double, forUUID uuid: String) -> LocalControlDisplay? {
+            setLocalControlBrightness(percent, forUUID: uuid, resolvingUUIDsWith: Self.displayUUID)
+        }
+
+        /// `resolveUUID` is injectable so tests can use display IDs that are not attached.
+        func setLocalControlBrightness(
+            _ percent: Double,
+            forUUID uuid: String,
+            resolvingUUIDsWith resolveUUID: (CGDirectDisplayID) -> String?
+        ) -> LocalControlDisplay? {
+            guard let display = displays.first(where: {
+                resolveUUID($0.id)?.caseInsensitiveCompare(uuid) == .orderedSame
+            }) else { return nil }
+            setBrightness(for: display.id, to: percent / 100)
+            return displays.first(where: { $0.id == display.id }).flatMap {
+                Self.localControlDisplay($0, uuid: resolveUUID($0.id))
+            }
+        }
+
+        private static func localControlDisplay(_ display: ExternalDisplay) -> LocalControlDisplay? {
+            localControlDisplay(display, uuid: displayUUID(for: display.id))
+        }
+
+        private static func localControlDisplay(_ display: ExternalDisplay, uuid: String?) -> LocalControlDisplay? {
+            guard let uuid else { return nil }
+            return LocalControlDisplay(
+                uuid: uuid,
+                name: display.name,
+                brightness: Int((display.brightness * 100).rounded()),
+                builtIn: display.isBuiltIn
+            )
+        }
+
+        static func displayUUID(for displayID: CGDirectDisplayID) -> String? {
+            guard let uuid = CGDisplayCreateUUIDFromDisplayID(displayID)?.takeRetainedValue() else { return nil }
+            return CFUUIDCreateString(nil, uuid) as String?
+        }
+    }
+
+    // MARK: - Server
+
+    /// Listens on 127.0.0.1 while `AppSettings.localControlEnabled` is on. Off by default.
+    @MainActor
+    @Observable
+    final class LocalControlServer {
+        static let shared = LocalControlServer()
+        nonisolated static let defaultPort: UInt16 = 47321
+
+        enum State: Equatable {
+            case stopped
+            case starting
+            case listening(port: UInt16)
+            /// The listener could not be opened or stopped working.
+            case failed(Failure)
+        }
+
+        enum Failure: Equatable {
+            /// Another app already holds the port.
+            case portInUse
+            case other
+        }
+
+        private(set) var state = State.stopped
+
+        private static let logger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "LocalControl")
+        /// A connection that has not sent a whole request by then is closed.
+        nonisolated static let defaultRequestTimeout: TimeInterval = 5
+        nonisolated static let maximumConnections = 16
+
+        /// An accepted connection, owned by the listener that accepted it.
+        private struct Entry {
+            let connection: NWConnection
+            let listener: ObjectIdentifier
+            let port: UInt16
+            let timeout: DispatchWorkItem
+            /// After this the request is refused even if the connection's cleanup has not run yet.
+            let deadline: ContinuousClock.Instant
+        }
+
+        @ObservationIgnored private let displays: LocalControlDisplays
+        @ObservationIgnored private let port: UInt16
+        @ObservationIgnored private let requestTimeout: TimeInterval
+        @ObservationIgnored private let queue = DispatchQueue(label: "rs.in.olujic.dimmerly.local-control")
+        @ObservationIgnored private var listener: NWListener?
+        /// Every connection that holds a slot. A connection leaves this table exactly once, which
+        /// is also what releases its slot, and `stop()` empties it.
+        @ObservationIgnored private var connections: [ObjectIdentifier: Entry] = [:]
+
+        /// Connections currently holding a slot.
+        var openConnectionCount: Int {
+            connections.count
+        }
+
+        /// The accepted connections and the running listener, for tests.
+        var connectionsForTesting: [NWConnection] {
+            connections.values.map(\.connection)
+        }
+
+        var listenerForTesting: NWListener? {
+            listener
+        }
+
+        init(
+            displays: LocalControlDisplays? = nil,
+            port: UInt16 = LocalControlServer.defaultPort,
+            requestTimeout: TimeInterval = LocalControlServer.defaultRequestTimeout
+        ) {
+            self.displays = displays ?? BrightnessManager.shared
+            self.port = port
+            self.requestTimeout = requestTimeout
+        }
+
+        /// Starts or stops the server with `settings.localControlEnabled`, now and on every change.
+        ///
+        /// A change stops the server at once, inside the change itself (`onChange` runs
+        /// synchronously, before the new value is stored, on the actor that changes the setting),
+        /// so turning the switch off revokes access with no gap and a quick off/on cannot leave
+        /// an old connection alive. The deferred call then starts it again if the setting is on.
+        func follow(_ settings: AppSettings) {
+            if settings.localControlEnabled {
+                start()
+            } else {
+                stop()
+            }
+            withObservationTracking {
+                _ = settings.localControlEnabled
+            } onChange: { [weak self] in
+                // `AppSettings` is main-actor isolated, so this runs on the main actor.
+                MainActor.assumeIsolated { self?.stop() }
+                Task { @MainActor in self?.follow(settings) }
+            }
+        }
+
+        func start() {
+            guard listener == nil else { return }
+            let parameters = NWParameters.tcp
+            parameters.acceptLocalOnly = true
+            parameters.allowLocalEndpointReuse = true
+            parameters.requiredLocalEndpoint = .hostPort(
+                host: .ipv4(.loopback),
+                port: NWEndpoint.Port(rawValue: port) ?? .any
+            )
+            let listener: NWListener
+            do {
+                listener = try NWListener(using: parameters)
+            } catch {
+                Self.logger.error(
+                    "Local Control could not create its listener: \(error.localizedDescription, privacy: .public)"
+                )
+                state = .failed(Self.failure(for: error))
+                return
+            }
+            self.listener = listener
+            state = .starting
+            // Each callback carries the listener it came from, so one that fires late cannot act
+            // for a listener started after an off/on.
+            listener.stateUpdateHandler = { [weak self] newState in
+                Task { @MainActor in self?.listenerChanged(newState, listener) }
+            }
+            listener.newConnectionHandler = { [weak self] connection in
+                Task { @MainActor in self?.accept(connection, from: listener) }
+            }
+            listener.start(queue: queue)
+        }
+
+        /// Stops listening and closes every open connection, so nothing accepted before this
+        /// call can still be answered.
+        func stop() {
+            listener?.cancel()
+            listener = nil
+            closeConnections()
+            state = .stopped
+        }
+
+        private func closeConnections() {
+            for entry in connections.values {
+                entry.timeout.cancel()
+                entry.connection.cancel()
+            }
+            connections.removeAll()
+        }
+
+        private nonisolated static func failure(for error: NWError) -> Failure {
+            if case let .posix(code) = error, code == .EADDRINUSE {
+                return .portInUse
+            }
+            return .other
+        }
+
+        private nonisolated static func failure(for error: Error) -> Failure {
+            (error as? NWError).map(failure(for:)) ?? .other
+        }
+
+        private func listenerChanged(_ newState: NWListener.State, _ source: NWListener) {
+            guard source === listener else { return }
+            switch newState {
+            case .ready:
+                state = .listening(port: source.port?.rawValue ?? port)
+            case let .waiting(error):
+                // Usually the port is taken. The listener stays, so the state moves to
+                // `.listening` by itself if the port frees up. Settings says Local Control is
+                // off meanwhile, so nothing accepted while it was ready stays open.
+                Self.logger.error("Local Control is waiting: \(error.localizedDescription, privacy: .public)")
+                closeConnections()
+                state = .failed(Self.failure(for: error))
+            case let .failed(error):
+                Self.logger.error("Local Control stopped: \(error.localizedDescription, privacy: .public)")
+                stop()
+                state = .failed(Self.failure(for: error))
+            default:
+                break
+            }
+        }
+
+        func accept(_ connection: NWConnection, from source: NWListener) {
+            guard source === listener, case let .listening(boundPort) = state,
+                  connections.count < Self.maximumConnections
+            else {
+                connection.cancel()
+                return
+            }
+            let id = ObjectIdentifier(connection)
+            let timeout = Self.makeTimeout(for: connection)
+            connections[id] = Entry(
+                connection: connection, listener: ObjectIdentifier(source), port: boundPort, timeout: timeout,
+                deadline: .now + .seconds(requestTimeout)
+            )
+            connection.stateUpdateHandler = { [weak self] newState in
+                switch newState {
+                case .cancelled, .failed:
+                    Task { @MainActor in self?.connectionEnded(connection) }
+                default:
+                    break
+                }
+            }
+            connection.start(queue: queue)
+            queue.asyncAfter(deadline: .now() + requestTimeout, execute: timeout)
+            Self.receive(on: connection, buffer: Data()) { [weak self] request in
+                self?.answer(request, on: connection)
+            }
+        }
+
+        /// The timeout's work item. It runs on the network queue, so it is built outside the main
+        /// actor: a closure made inside a main-actor method inherits that isolation, and running
+        /// it on another queue traps.
+        private nonisolated static func makeTimeout(for connection: NWConnection) -> DispatchWorkItem {
+            DispatchWorkItem { connection.cancel() }
+        }
+
+        /// The response to a whole request, or nil when `connection` no longer holds a slot with
+        /// the listener running now, or its deadline has passed. That drops a request that was
+        /// queued, or whose connection was still open, when `stop()` ran or the timeout fired.
+        func answer(_ request: LocalControlRequest, on connection: NWConnection) -> LocalControlResponse? {
+            guard let entry = connections[ObjectIdentifier(connection)], entry.connection === connection,
+                  let listener, entry.listener == ObjectIdentifier(listener),
+                  ContinuousClock.now < entry.deadline
+            else { return nil }
+            return LocalControlRouter.respond(to: request, port: entry.port, displays: displays)
+        }
+
+        /// Gives a connection's slot back. A connection can report its end more than once
+        /// (`.failed`, then `.cancelled`); only the first call counts.
+        func connectionEnded(_ connection: NWConnection) {
+            let id = ObjectIdentifier(connection)
+            guard let entry = connections[id], entry.connection === connection else { return }
+            connections[id] = nil
+            entry.timeout.cancel()
+            connection.cancel()
+        }
+
+        /// Reads until a whole request has arrived, answers it on the main actor if `respond`
+        /// returns a response, then closes.
+        private nonisolated static func receive(
+            on connection: NWConnection,
+            buffer: Data,
+            respond: @escaping @MainActor (LocalControlRequest) -> LocalControlResponse?
+        ) {
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, isComplete, error in
+                var buffer = buffer
+                if let data {
+                    buffer.append(data)
+                }
+                switch LocalControlHTTP.parse(buffer) {
+                case let .complete(request):
+                    Task { @MainActor in
+                        guard let response = respond(request) else {
+                            connection.cancel()
+                            return
+                        }
+                        connection.send(content: response.serialized, completion: .contentProcessed { _ in
+                            connection.cancel()
+                        })
+                    }
+                case .invalid:
+                    send(.error(400, "bad_request"), on: connection)
+                case .incomplete:
+                    if error != nil || isComplete {
+                        connection.cancel()
+                    } else {
+                        receive(on: connection, buffer: buffer, respond: respond)
+                    }
+                }
+            }
+        }
+
+        private nonisolated static func send(_ response: LocalControlResponse, on connection: NWConnection) {
+            connection.send(content: response.serialized, completion: .contentProcessed { _ in connection.cancel() })
+        }
+    }
+#endif

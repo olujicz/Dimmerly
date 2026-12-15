@@ -399,6 +399,7 @@ final class AppServices {
         #if !APPSTORE
             configureHardwareControl()
             UpdaterController.shared.start()
+            LocalControlServer.shared.follow(settings)
         #endif
     }
 

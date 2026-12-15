@@ -1,0 +1,661 @@
+//
+//  LocalControlTests.swift
+//  DimmerlyTests
+//
+
+#if !APPSTORE
+    @testable import Dimmerly
+    import Network
+    import XCTest
+
+    @MainActor
+    private final class FakeDisplays: LocalControlDisplays {
+        var localControlDisplays = [
+            LocalControlDisplay(
+                uuid: "3F443FF9-07FC-47CC-8AAA-EC03D66242E8", name: "PHL 276E8V", brightness: 66, builtIn: false
+            ),
+        ]
+        var writes: [(Double, String)] = []
+
+        func setLocalControlBrightness(_ percent: Double, forUUID uuid: String) -> LocalControlDisplay? {
+            writes.append((percent, uuid))
+            guard let index = localControlDisplays.firstIndex(where: {
+                $0.uuid.caseInsensitiveCompare(uuid) == .orderedSame
+            }) else { return nil }
+            let old = localControlDisplays[index]
+            let updated = LocalControlDisplay(
+                uuid: old.uuid, name: old.name, brightness: Int(max(10, percent).rounded()), builtIn: old.builtIn
+            )
+            localControlDisplays[index] = updated
+            return updated
+        }
+    }
+
+    @MainActor
+    final class LocalControlTests: XCTestCase {
+        private let uuid = "3F443FF9-07FC-47CC-8AAA-EC03D66242E8"
+        private let port: UInt16 = 47321
+
+        private func request(
+            _ method: String,
+            _ path: String,
+            headers: [String: String] = ["host": "127.0.0.1:47321"],
+            body: String = ""
+        ) -> LocalControlRequest {
+            LocalControlRequest(method: method, path: path, headers: headers, body: Data(body.utf8))
+        }
+
+        private func json(_ response: LocalControlResponse) throws -> [String: Any] {
+            try XCTUnwrap(JSONSerialization.jsonObject(with: response.body) as? [String: Any])
+        }
+
+        // MARK: Parsing
+
+        func testParsesARequestWithABody() {
+            let raw = "PUT /v1/displays/x HTTP/1.1\r\nHost: 127.0.0.1:47321\r\nContent-Length: 17\r\n\r\n"
+                + "{\"brightness\":40}"
+            XCTAssertEqual(LocalControlHTTP.parse(Data(raw.utf8)), .complete(LocalControlRequest(
+                method: "PUT",
+                path: "/v1/displays/x",
+                headers: ["host": "127.0.0.1:47321", "content-length": "17"],
+                body: Data("{\"brightness\":40}".utf8)
+            )))
+        }
+
+        func testWaitsForTheRestOfAPartialRequest() {
+            XCTAssertEqual(LocalControlHTTP.parse(Data("GET /v1/displays HTTP/1.1\r\nHost: x".utf8)), .incomplete)
+            let partialBody = "PUT /v1/displays/x HTTP/1.1\r\nContent-Length: 17\r\n\r\n{\"bri"
+            XCTAssertEqual(LocalControlHTTP.parse(Data(partialBody.utf8)), .incomplete)
+        }
+
+        func testRefusesMalformedOrOversizedRequests() {
+            let cases = [
+                "GARBAGE\r\n\r\n",
+                "GET /v1/displays HTTP/1.1\r\nHost: a\r\nHost: b\r\n\r\n",
+                "PUT /x HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n",
+                "PUT /x HTTP/1.1\r\nContent-Length: 999999\r\n\r\n",
+                "GET /x HTTP/1.1\r\nNoColon\r\n\r\n",
+            ]
+            for raw in cases {
+                XCTAssertEqual(LocalControlHTTP.parse(Data(raw.utf8)), .invalid, raw)
+            }
+            let endless = Data(("GET / HTTP/1.1\r\nX: " + String(repeating: "a", count: 9000)).utf8)
+            XCTAssertEqual(LocalControlHTTP.parse(endless), .invalid)
+        }
+
+        func testAcceptsAHeadAtTheLimitWhenTheTerminatorArrivesInPieces() {
+            let prefix = "GET /v1/displays HTTP/1.1\r\nHost: 127.0.0.1:47321\r\nX: "
+            let filler = String(repeating: "a", count: LocalControlHTTP.maximumHeadBytes - prefix.utf8.count)
+            let head = prefix + filler
+            XCTAssertEqual(head.utf8.count, LocalControlHTTP.maximumHeadBytes)
+            for partial in ["", "\r", "\r\n", "\r\n\r"] {
+                let parsed = LocalControlHTTP.parse(Data((head + partial).utf8))
+                XCTAssertEqual(parsed, .incomplete, partial.debugDescription)
+            }
+            guard case .complete = LocalControlHTTP.parse(Data((head + "\r\n\r\n").utf8)) else {
+                return XCTFail("A head of exactly the limit is valid")
+            }
+            let overLimit = LocalControlHTTP.parse(Data((head + "aaaa").utf8))
+            XCTAssertEqual(overLimit, .invalid, "over the limit with no terminator")
+        }
+
+        // MARK: Routes
+
+        func testListsDisplays() throws {
+            let response = LocalControlRouter.respond(
+                to: request("GET", "/v1/displays"), port: port, displays: FakeDisplays()
+            )
+            XCTAssertEqual(response.status, 200)
+            let body = try json(response)
+            XCTAssertEqual(body["version"] as? Int, 1)
+            let first = try XCTUnwrap((body["displays"] as? [[String: Any]])?.first)
+            XCTAssertEqual(first["uuid"] as? String, uuid)
+            XCTAssertEqual(first["brightness"] as? Int, 66)
+            XCTAssertEqual(first["builtIn"] as? Bool, false)
+        }
+
+        func testSetsBrightnessAndAnswersWithTheResult() throws {
+            let displays = FakeDisplays()
+            let response = LocalControlRouter.respond(
+                to: request("PUT", "/v1/displays/\(uuid.lowercased())", body: "{\"brightness\": 5}"),
+                port: port, displays: displays
+            )
+            XCTAssertEqual(response.status, 200)
+            XCTAssertEqual(try json(response)["brightness"] as? Int, 10, "Dimmerly's 10 % floor is reported back")
+            XCTAssertEqual(displays.writes.first?.0, 5)
+        }
+
+        func testAcceptsLocalhostAndIgnoresAQueryString() {
+            let response = LocalControlRouter.respond(
+                to: request("GET", "/v1/displays?from=bar", headers: ["host": "localhost:47321"]),
+                port: port, displays: FakeDisplays()
+            )
+            XCTAssertEqual(response.status, 200)
+        }
+
+        func testRefusesBrowserPagesAndForeignHosts() {
+            let displays = FakeDisplays()
+            let cases: [[String: String]] = [
+                ["host": "127.0.0.1:47321", "origin": "https://example.com"],
+                ["host": "127.0.0.1:47321", "origin": "null"],
+                ["host": "127.0.0.1:47321", "sec-fetch-site": "cross-site"],
+                ["host": "127.0.0.1:47321", "sec-fetch-site": "same-origin"],
+                ["host": "localhost:47321", "sec-fetch-site": "none"],
+                ["host": "evil.example:47321"],
+                ["host": "127.0.0.1:8080"],
+                [:],
+            ]
+            for headers in cases {
+                let response = LocalControlRouter.respond(
+                    to: request("PUT", "/v1/displays/\(uuid)", headers: headers, body: "{\"brightness\": 50}"),
+                    port: port, displays: displays
+                )
+                XCTAssertEqual(response.status, 403, "\(headers)")
+            }
+            XCTAssertTrue(displays.writes.isEmpty)
+        }
+
+        func testRefusesAGetThatCarriesSecFetchSite() {
+            for value in ["cross-site", "same-site", "same-origin", "none"] {
+                let response = LocalControlRouter.respond(
+                    to: request("GET", "/v1/displays", headers: ["host": "127.0.0.1:47321", "sec-fetch-site": value]),
+                    port: port, displays: FakeDisplays()
+                )
+                XCTAssertEqual(response.status, 403, value)
+            }
+        }
+
+        func testRefusesBadBrightnessValues() {
+            let bodies = ["", "{}", "{\"brightness\": 101}", "{\"brightness\": -1}", "{\"brightness\": \"50\"}", "[50]"]
+            for body in bodies {
+                let response = LocalControlRouter.respond(
+                    to: request("PUT", "/v1/displays/\(uuid)", body: body), port: port, displays: FakeDisplays()
+                )
+                XCTAssertEqual(response.status, 400, body)
+            }
+        }
+
+        func testAnswersUnknownDisplaysPathsAndMethods() {
+            let displays = FakeDisplays()
+            XCTAssertEqual(LocalControlRouter.respond(
+                to: request("PUT", "/v1/displays/NOPE", body: "{\"brightness\": 50}"), port: port, displays: displays
+            ).status, 404)
+            func status(_ method: String, _ path: String) -> Int {
+                LocalControlRouter.respond(to: request(method, path), port: port, displays: displays).status
+            }
+            XCTAssertEqual(status("GET", "/v2/displays"), 404)
+            XCTAssertEqual(status("DELETE", "/v1/displays"), 405)
+            XCTAssertEqual(status("GET", "/v1/displays/\(uuid)"), 405)
+        }
+
+        // MARK: Server
+
+        func testServesRequestsOnLoopbackWhileOn() async throws {
+            let server = LocalControlServer(displays: FakeDisplays(), port: 0)
+            server.start()
+            defer { server.stop() }
+            var boundPort: UInt16?
+            for _ in 0 ..< 100 {
+                if case let .listening(port) = server.state {
+                    boundPort = port; break
+                }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            let port = try XCTUnwrap(boundPort)
+            let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/v1/displays/\(uuid)"))
+            var put = URLRequest(url: url)
+            put.httpMethod = "PUT"
+            put.httpBody = Data("{\"brightness\": 42}".utf8)
+            let (data, response) = try await URLSession.shared.data(for: put)
+            XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+            let display = try JSONDecoder().decode(LocalControlDisplay.self, from: data)
+            XCTAssertEqual(display.brightness, 42)
+
+            server.stop()
+            XCTAssertEqual(server.state, .stopped)
+        }
+
+        func testFollowsTheSetting() async throws {
+            let suite = "LocalControlTests-\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let settings = AppSettings(defaults: defaults)
+            XCTAssertFalse(settings.localControlEnabled, "Local Control is off until the user turns it on")
+
+            let server = LocalControlServer(displays: FakeDisplays(), port: 0)
+            defer { server.stop() }
+            server.follow(settings)
+            XCTAssertEqual(server.state, .stopped)
+            settings.localControlEnabled = true
+            for _ in 0 ..< 100 where server.state == .stopped {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            XCTAssertNotEqual(server.state, .stopped)
+            XCTAssertTrue(AppSettings(defaults: defaults).localControlEnabled, "The choice is saved")
+        }
+
+        // MARK: Connection lifetime
+
+        private func waitUntil(_ what: String, timeout: Double = 5, _ condition: () -> Bool) async throws {
+            let deadline = Date().addingTimeInterval(timeout)
+            while !condition() {
+                if Date() > deadline {
+                    return XCTFail("Timed out waiting for \(what)")
+                }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+        }
+
+        private func startedServer(
+            displays: LocalControlDisplays, port: UInt16 = 0
+        ) async throws -> (server: LocalControlServer, port: UInt16) {
+            let server = LocalControlServer(displays: displays, port: port)
+            server.start()
+            try await waitUntil("the server to listen") {
+                if case .listening = server.state {
+                    return true
+                }
+                return false
+            }
+            guard case let .listening(bound) = server.state else { throw XCTSkip("not listening") }
+            return (server, bound)
+        }
+
+        /// A client connection that is ready to send.
+        private func connect(to port: UInt16) async throws -> NWConnection {
+            let client = NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
+            let ready = expectation(description: "client ready")
+            client.stateUpdateHandler = { state in
+                if case .ready = state {
+                    ready.fulfill()
+                }
+            }
+            client.start(queue: .global())
+            await fulfillment(of: [ready], timeout: 5)
+            return client
+        }
+
+        private func send(_ text: String, on client: NWConnection) async {
+            await withCheckedContinuation { continuation in
+                client.send(content: Data(text.utf8), completion: .contentProcessed { _ in continuation.resume() })
+            }
+        }
+
+        /// What the server sent before closing: the bytes, and whether the connection then ended.
+        private func readToEnd(_ client: NWConnection) async -> (data: Data, ended: Bool) {
+            await withCheckedContinuation { continuation in
+                client.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, isComplete, error in
+                    continuation.resume(returning: (data ?? Data(), isComplete || error != nil))
+                }
+            }
+        }
+
+        private var putHead: String {
+            "PUT /v1/displays/\(uuid) HTTP/1.1\r\nHost: 127.0.0.1:47321\r\nContent-Length: 17\r\n\r\n"
+        }
+
+        func testStopClosesAnOpenConnectionBeforeItsRequestCompletes() async throws {
+            let displays = FakeDisplays()
+            let (server, port) = try await startedServer(displays: displays)
+            defer { server.stop() }
+            let client = try await connect(to: port)
+            defer { client.cancel() }
+            await send(
+                "PUT /v1/displays/\(uuid) HTTP/1.1\r\nHost: 127.0.0.1:\(port)\r\nContent-Length: 17\r\n\r\n",
+                on: client
+            )
+            try await waitUntil("the server to hold the connection") { server.openConnectionCount == 1 }
+
+            server.stop()
+            XCTAssertEqual(server.openConnectionCount, 0)
+            await send("{\"brightness\":40}", on: client)
+            let reply = await readToEnd(client)
+            XCTAssertTrue(reply.data.isEmpty, "No reply once Local Control is off")
+            XCTAssertTrue(reply.ended)
+            XCTAssertTrue(displays.writes.isEmpty)
+        }
+
+        func testARequestQueuedBeforeStopIsDroppedAfterIt() async throws {
+            let displays = FakeDisplays()
+            let (server, port) = try await startedServer(displays: displays)
+            defer { server.stop() }
+            let client = try await connect(to: port)
+            defer { client.cancel() }
+            await send(putHead, on: client)
+            try await waitUntil("the server to hold the connection") { server.openConnectionCount == 1 }
+            let accepted = try XCTUnwrap(server.connectionsForTesting.first)
+            let queued = LocalControlRequest(
+                method: "PUT", path: "/v1/displays/\(uuid)",
+                headers: ["host": "127.0.0.1:\(port)"], body: Data("{\"brightness\":40}".utf8)
+            )
+            XCTAssertEqual(server.answer(queued, on: accepted)?.status, 200, "Answered while Local Control is on")
+
+            server.stop()
+            XCTAssertNil(server.answer(queued, on: accepted), "The same request, queued before stop(), is dropped")
+            XCTAssertEqual(displays.writes.count, 1)
+        }
+
+        func testAnOldConnectionAndAnOldListenerCannotActForTheNextListener() async throws {
+            let displays = FakeDisplays()
+            let (server, port) = try await startedServer(displays: displays)
+            defer { server.stop() }
+            let client = try await connect(to: port)
+            defer { client.cancel() }
+            await send(putHead, on: client)
+            try await waitUntil("the server to hold the connection") { server.openConnectionCount == 1 }
+            let accepted = try XCTUnwrap(server.connectionsForTesting.first)
+            let oldListener = try XCTUnwrap(server.listenerForTesting)
+
+            server.stop()
+            server.start()
+            try await waitUntil("the second listener") {
+                if case .listening = server.state {
+                    return true
+                }
+                return false
+            }
+            let request = LocalControlRequest(
+                method: "GET", path: "/v1/displays", headers: [:], body: Data()
+            )
+            XCTAssertNil(server.answer(request, on: accepted), "A connection from before the restart is not live")
+
+            // A callback from the old listener, arriving after the new one is listening.
+            let lateEndpoint = try XCTUnwrap(NWEndpoint.Port(rawValue: port))
+            let late = NWConnection(host: "127.0.0.1", port: lateEndpoint, using: .tcp)
+            server.accept(late, from: oldListener)
+            XCTAssertEqual(server.openConnectionCount, 0, "The old listener's connection is not accepted")
+        }
+
+        func testASlotIsReleasedOnceWhenAConnectionFailsThenCancels() async throws {
+            let (server, port) = try await startedServer(displays: FakeDisplays())
+            defer { server.stop() }
+            let first = try await connect(to: port)
+            let second = try await connect(to: port)
+            defer { first.cancel(); second.cancel() }
+            await send(putHead, on: first)
+            await send(putHead, on: second)
+            try await waitUntil("two held connections") { server.openConnectionCount == 2 }
+
+            let target = try XCTUnwrap(server.connectionsForTesting.first)
+            server.connectionEnded(target) // .failed
+            server.connectionEnded(target) // then .cancelled
+            XCTAssertEqual(server.openConnectionCount, 1, "One connection left, not zero or negative")
+        }
+
+        func testTheConnectionCapHoldsAfterADoubleRelease() async throws {
+            let (server, port) = try await startedServer(displays: FakeDisplays())
+            defer { server.stop() }
+            var clients: [NWConnection] = []
+            defer { clients.forEach { $0.cancel() } }
+            for _ in 0 ..< LocalControlServer.maximumConnections {
+                let client = try await connect(to: port)
+                clients.append(client)
+                await send(putHead, on: client)
+            }
+            try await waitUntil("a full house") { server.openConnectionCount == LocalControlServer.maximumConnections }
+
+            let extra = try await connect(to: port)
+            clients.append(extra)
+            await send(putHead, on: extra)
+            let refused = await readToEnd(extra)
+            XCTAssertTrue(refused.ended, "The 17th connection is closed")
+            XCTAssertEqual(server.openConnectionCount, LocalControlServer.maximumConnections)
+
+            let target = try XCTUnwrap(server.connectionsForTesting.first)
+            server.connectionEnded(target)
+            server.connectionEnded(target)
+            XCTAssertEqual(server.openConnectionCount, LocalControlServer.maximumConnections - 1)
+            let again = try await connect(to: port)
+            clients.append(again)
+            await send(putHead, on: again)
+            try await waitUntil("the freed slot to be used") {
+                server.openConnectionCount == LocalControlServer.maximumConnections
+            }
+            let overflow = try await connect(to: port)
+            clients.append(overflow)
+            await send(putHead, on: overflow)
+            let closed = await readToEnd(overflow)
+            XCTAssertTrue(closed.ended, "Still capped at 16")
+            XCTAssertEqual(server.openConnectionCount, LocalControlServer.maximumConnections)
+        }
+
+        func testReportsAnOccupiedPortAndStartsOnceItIsFree() async throws {
+            let fd = socket(AF_INET, SOCK_STREAM, 0)
+            XCTAssertGreaterThanOrEqual(fd, 0)
+            var closed = false
+            defer {
+                if !closed {
+                    close(fd)
+                }
+            }
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_addr.s_addr = inet_addr("127.0.0.1")
+            address.sin_port = 0
+            let bound = withUnsafePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                }
+            }
+            XCTAssertEqual(bound, 0)
+            XCTAssertEqual(listen(fd, 1), 0)
+            var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+            _ = withUnsafeMutablePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &length) }
+            }
+            let taken = UInt16(bigEndian: address.sin_port)
+
+            let server = LocalControlServer(displays: FakeDisplays(), port: taken)
+            defer { server.stop() }
+            server.start()
+            try await waitUntil("the port conflict") {
+                if case .failed = server.state {
+                    return true
+                }
+                return false
+            }
+            XCTAssertEqual(server.state, .failed(.portInUse))
+
+            close(fd)
+            closed = true
+            server.stop()
+            XCTAssertEqual(server.state, .stopped)
+            server.start()
+            try await waitUntil("recovery") {
+                if case .listening = server.state {
+                    return true
+                }
+                return false
+            }
+            XCTAssertEqual(server.state, .listening(port: taken))
+        }
+
+        // MARK: Real BrightnessManager
+
+        func testTheTenPercentFloorHoldsThroughTheRealBrightnessManager() throws {
+            let suite = "LocalControlTests-\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let manager = BrightnessManager(forTesting: true, defaults: defaults)
+            manager.displays = [ExternalDisplay(id: 9001, name: "Test", brightness: 0.8, warmth: 0, contrast: 0.5)]
+            let resolve: (CGDirectDisplayID) -> String? = { $0 == 9001 ? self.uuid : nil }
+
+            let low = manager.setLocalControlBrightness(0, forUUID: uuid.lowercased(), resolvingUUIDsWith: resolve)
+            XCTAssertEqual(low?.brightness, 10)
+            XCTAssertEqual(try XCTUnwrap(manager.displays.first).brightness, 0.1, accuracy: 0.0001)
+
+            let mid = manager.setLocalControlBrightness(55, forUUID: uuid, resolvingUUIDsWith: resolve)
+            XCTAssertEqual(mid?.brightness, 55)
+            XCTAssertNil(manager.setLocalControlBrightness(50, forUUID: "NOPE", resolvingUUIDsWith: resolve))
+        }
+
+        // MARK: Timeout and the setting
+
+        /// A server with a short request timeout, listening on a port the system chose.
+        private func startedServer(
+            displays: LocalControlDisplays, requestTimeout: TimeInterval
+        ) async throws -> (server: LocalControlServer, port: UInt16) {
+            let server = LocalControlServer(displays: displays, port: 0, requestTimeout: requestTimeout)
+            server.start()
+            try await waitUntil("the server to listen") {
+                if case .listening = server.state {
+                    return true
+                }
+                return false
+            }
+            guard case let .listening(bound) = server.state else { throw XCTSkip("not listening") }
+            return (server, bound)
+        }
+
+        func testAnIdleConnectionIsClosedByItsTimeoutAndGivesItsSlotBack() async throws {
+            let (server, port) = try await startedServer(displays: FakeDisplays(), requestTimeout: 0.3)
+            defer { server.stop() }
+            let client = try await connect(to: port)
+            defer { client.cancel() }
+            await send("GET /v1/dis", on: client)
+
+            // The timeout fires on the network queue. Nothing here depends on seeing the
+            // connection while it is open: the client sees it close, and the slot comes back.
+            let reply = await readToEnd(client)
+            XCTAssertTrue(reply.ended)
+            XCTAssertTrue(reply.data.isEmpty)
+            try await waitUntil("the slot to be released") { server.openConnectionCount == 0 }
+        }
+
+        func testTheServerStillAnswersAfterAConnectionTimedOut() async throws {
+            let (server, port) = try await startedServer(displays: FakeDisplays(), requestTimeout: 2)
+            defer { server.stop() }
+            let idle = try await connect(to: port)
+            defer { idle.cancel() }
+            await send("GET /v1/dis", on: idle)
+            let reply = await readToEnd(idle)
+            XCTAssertTrue(reply.ended, "The idle connection timed out")
+
+            // The follow-up gets a fresh connection and a fresh 2 s budget.
+            let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/v1/displays"))
+            let (_, response) = try await URLSession.shared.data(from: url)
+            XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+        }
+
+        func testARequestIsRefusedOnceItsDeadlinePassedEvenBeforeCleanupRuns() async throws {
+            let displays = FakeDisplays()
+            let (server, port) = try await startedServer(displays: displays, requestTimeout: 2)
+            defer { server.stop() }
+            let client = try await connect(to: port)
+            defer { client.cancel() }
+            await send(putHead, on: client)
+            try await waitUntil("the server to hold the connection") { server.openConnectionCount == 1 }
+            let accepted = try XCTUnwrap(server.connectionsForTesting.first)
+            let queued = LocalControlRequest(
+                method: "PUT", path: "/v1/displays/\(uuid)",
+                headers: ["host": "127.0.0.1:\(port)"], body: Data("{\"brightness\":40}".utf8)
+            )
+
+            // Nothing yields between the check above and here, so the connection is still held.
+            // Holding the main actor past the deadline keeps its cleanup from running, as a busy
+            // main actor would, while the timeout fires on the network queue.
+            usleep(2_500_000)
+            XCTAssertEqual(server.openConnectionCount, 1, "Cleanup has not run yet")
+            XCTAssertNil(server.answer(queued, on: accepted))
+            XCTAssertTrue(displays.writes.isEmpty)
+        }
+
+        func testRestartsOnTheSameFixedPortAfterRepeatedOffAndOn() async throws {
+            // A port that was free a moment ago.
+            let probe = socket(AF_INET, SOCK_STREAM, 0)
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_addr.s_addr = inet_addr("127.0.0.1")
+            _ = withUnsafePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    Darwin.bind(probe, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                }
+            }
+            var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+            _ = withUnsafeMutablePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(probe, $0, &length) }
+            }
+            let fixed = UInt16(bigEndian: address.sin_port)
+            close(probe)
+            XCTAssertNotEqual(fixed, 0)
+
+            let suite = "LocalControlTests-\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let settings = AppSettings(defaults: defaults)
+            settings.localControlEnabled = true
+            let server = LocalControlServer(displays: FakeDisplays(), port: fixed)
+            defer { server.stop() }
+            server.follow(settings)
+            func waitListening() async throws {
+                try await waitUntil("the listener on port \(fixed)") { server.state == .listening(port: fixed) }
+            }
+            try await waitListening()
+
+            for round in 1 ... 5 {
+                settings.localControlEnabled = false
+                settings.localControlEnabled = true // straight back on, no yield
+                if round.isMultiple(of: 2) {
+                    try await Task.sleep(for: .milliseconds(5)) // let the deferred follow run
+                }
+                try await waitListening()
+                // Once it is listening again, toggle after the follow has re-registered.
+                settings.localControlEnabled = false
+                try await Task.sleep(for: .milliseconds(10))
+                settings.localControlEnabled = true
+                try await waitListening()
+            }
+
+            let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(fixed)/v1/displays"))
+            let (_, response) = try await URLSession.shared.data(from: url)
+            XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+        }
+
+        func testTurningTheSettingOffRevokesAccessWithoutWaiting() async throws {
+            let suite = "LocalControlTests-\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let settings = AppSettings(defaults: defaults)
+            settings.localControlEnabled = true
+            let displays = FakeDisplays()
+            let server = LocalControlServer(displays: displays, port: 0)
+            defer { server.stop() }
+            server.follow(settings)
+            try await waitUntil("the server to listen") {
+                if case .listening = server.state {
+                    return true
+                }
+                return false
+            }
+            guard case let .listening(port) = server.state else { return XCTFail("not listening") }
+            let client = try await connect(to: port)
+            defer { client.cancel() }
+            await send(putHead, on: client)
+            try await waitUntil("the server to hold the connection") { server.openConnectionCount == 1 }
+            let accepted = try XCTUnwrap(server.connectionsForTesting.first)
+            let queued = LocalControlRequest(
+                method: "PUT", path: "/v1/displays/\(uuid)",
+                headers: ["host": "127.0.0.1:\(port)"], body: Data("{\"brightness\":40}".utf8)
+            )
+
+            // Off and straight back on, with no chance for a deferred task to run in between.
+            settings.localControlEnabled = false
+            settings.localControlEnabled = true
+            XCTAssertEqual(server.state, .stopped, "Stopped inside the change itself")
+            XCTAssertEqual(server.openConnectionCount, 0)
+            XCTAssertNil(server.answer(queued, on: accepted))
+            XCTAssertTrue(displays.writes.isEmpty)
+
+            // The deferred follow then starts it again, because the setting is on.
+            try await waitUntil("the restart") {
+                if case .listening = server.state {
+                    return true
+                }
+                return false
+            }
+            XCTAssertNil(server.answer(queued, on: accepted), "The old connection stays revoked after the restart")
+        }
+    }
+#endif

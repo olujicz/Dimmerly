@@ -10,3 +10,4 @@ Use **tela** for display in general, **monitor** for physical controls, **brilho
 - Buttons and menu items: infinitive (`Aplicar`, `Excluir`, `Tentar novamente`).
 - Gender: no gendered forms address the user; use impersonal or infinitive wording.
 - Typography: “…”, Brazilian spelling and vocabulary.
+- Local Control (the Settings section that lets other apps on this Mac set brightness): **Controle local** as the header, lowercase in running text. Keep `127.0.0.1` as written.

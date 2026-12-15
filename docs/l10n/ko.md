@@ -13,3 +13,4 @@ Write Hangul with Korean word spacing and use “…” in new prose. Use **디�
 - Gender: no gendered forms; avoid `당신` and `들` plurals.
 - Particles after placeholders use paired forms such as `을(를)` and `(으)로` or are rephrased.
 - Typography: normal Korean word spacing, half-width punctuation and parentheses, “…” in new prose.
+- Local Control (the Settings section that lets other apps on this Mac set brightness): **로컬 제어** as the header, lowercase in running text. Keep `127.0.0.1` as written.

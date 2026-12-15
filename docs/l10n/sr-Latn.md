@@ -10,3 +10,4 @@ Write Serbian Latin with ekavian forms, all diacritics and „…“ quotation m
 - Buttons and menu items: singular imperative (`Primeni`, `Obriši`, `Dodaj`).
 - Gender: no gendered forms address the user.
 - Script: **Latin** throughout, ekavian; Cyrillic text is out of scope. Quotation marks „…“.
+- Local Control (the Settings section that lets other apps on this Mac set brightness): **Lokalno upravljanje** as the header, lowercase in running text. Keep `127.0.0.1` as written.
