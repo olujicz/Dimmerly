@@ -152,6 +152,19 @@ import Testing
             #expect(fixture.events == expected, "No native sleep: macOS keeps its own timer")
         }
 
+        @Test func aLayoutCoveringOnlyOneOfTwoSelectedMonitorsVetoesTheLock() async {
+            let rig = FollowRig()
+            defer { rig.manager.stop() }
+            let fixture = StandbyFixture()
+            fixture.otherTarget = StandbyTarget(
+                route: StandbyRoute(path: "other", vendor: 1, product: 2, serial: 4, address: 0x37),
+                id: 2, proxy: 3, x: 100, y: 0
+            )
+            fixture.layout = [1: CGRect(x: 0, y: 0, width: 100, height: 100)]
+            await fixture.makeCoordinator().perform(enabled: true, automaticEntry: rig.startEntry())
+            #expect(fixture.events.isEmpty)
+        }
+
         @Test func aStartThatRanPastTheDeadlineDoesNotTakeTheHold() async {
             let rig = FollowRig()
             defer { rig.manager.stop() }

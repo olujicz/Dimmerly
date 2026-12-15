@@ -103,10 +103,13 @@
         /// Id and frame of every active display, or nil when the list cannot be read or is empty. A new
         /// screen or a moved origin changes it even when every original display id is still active.
         static func displayLayout() -> [UInt32: CGRect]? {
+            // A fixed buffer larger than any realistic desk, so a display added between the count and
+            // the fill cannot truncate the list. A full buffer is treated as unreadable.
+            let capacity: UInt32 = 32
+            var ids = [CGDirectDisplayID](repeating: 0, count: Int(capacity))
             var count: UInt32 = 0
-            guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return nil }
-            var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
-            guard CGGetActiveDisplayList(count, &ids, &count) == .success, count > 0 else { return nil }
+            guard CGGetActiveDisplayList(capacity, &ids, &count) == .success, count > 0, count < capacity
+            else { return nil }
             return Dictionary(ids.prefix(Int(count)).map { ($0, CGDisplayBounds($0)) }) { first, _ in first }
         }
 

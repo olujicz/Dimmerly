@@ -445,8 +445,12 @@
             Self.logger.notice("Automatic monitor standby requesting lock")
             return { [weak self] in
                 guard let self, !stopRequested, !terminating, !Task.isCancelled,
-                      selected.allSatisfy(operations.targetIsActive), layoutCovers(selected) == layout
+                      selected.allSatisfy(operations.targetIsActive)
                 else { return false }
+                guard layoutCovers(selected) == layout else {
+                    Self.logger.notice("Automatic monitor standby cancelled before lock: display layout changed")
+                    return false
+                }
                 return entry.readyToLock(.beforeLock, own)
             }
         }
@@ -455,7 +459,7 @@
             guard layoutCovers(selected) == nil else { return true }
             let reason = "display layout unreadable or missing a monitor"
             let prefix = automatic ? "Automatic monitor standby cancelled before the hold" : "Standby unavailable"
-            Self.logger.notice("\(prefix): \(reason)")
+            Self.logger.notice("\(prefix, privacy: .public): \(reason, privacy: .public)")
             return false
         }
 
