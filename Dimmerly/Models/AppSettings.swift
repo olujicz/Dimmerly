@@ -245,6 +245,14 @@ class AppSettings {
             didSet { defaults.set(ddcPollingInterval, forKey: "dimmerlyDDCPollingInterval") }
         }
 
+        /// Whether Local Control is on: other apps on this Mac may read and set display
+        /// brightness through `LocalControlServer` on 127.0.0.1. Off by default.
+        var localControlEnabled: Bool {
+            didSet { defaults.set(localControlEnabled, forKey: Self.localControlEnabledKey) }
+        }
+
+        nonisolated static let localControlEnabledKey = "dimmerlyLocalControlEnabled"
+
         /// Minimum delay between DDC write operations (milliseconds).
         /// Higher values are safer for monitors with slow MCUs.
         var ddcWriteDelay: Int {
@@ -347,6 +355,7 @@ class AppSettings {
                 d, "dimmerlyDDCPollingInterval", default: 5, in: Self.ddcPollingIntervalRange
             )
             ddcWriteDelay = Self.integer(d, "dimmerlyDDCWriteDelay", default: 50, in: Self.ddcWriteDelayRange)
+            localControlEnabled = d.bool(forKey: Self.localControlEnabledKey)
         #endif
     }
 

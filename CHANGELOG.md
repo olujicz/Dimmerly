@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+- The direct download adds Local Control. Turn it on in Settings › General › Local Control to let apps on this Mac read and set display brightness at 127.0.0.1, port 47321. Web pages and other computers can't connect. It is off by default, and the App Store edition doesn't include it.
+
 ## [1.5.1] - 2026-11-26
 
 ### Added

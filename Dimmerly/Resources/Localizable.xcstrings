@@ -1,6 +1,148 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Allow apps on this Mac to control display brightness" : {
+      "comment" : "Settings > General > Local Control: switch that lets other apps on this Mac read and set display brightness through a local connection",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apps auf diesem Mac erlauben, die Bildschirmhelligkeit zu steuern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow apps on this Mac to control display brightness"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Permitir que las apps de este Mac controlen el brillo de la pantalla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Autoriser les apps de ce Mac à contrôler la luminosité de l’écran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Consenti alle app su questo Mac di controllare la luminosità dello schermo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このMacのアプリにディスプレイの輝度の制御を許可"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 Mac의 앱이 디스플레이 밝기를 제어하도록 허용"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apps op deze Mac toestaan de schermhelderheid te regelen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Permitir que apps deste Mac controlem o brilho da tela"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dozvoli aplikacijama na ovom Macu da upravljaju osvetljenošću ekrana"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "允许此 Mac 上的 App 控制显示器亮度"
+          }
+        }
+      }
+    },
+    "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect." : {
+      "comment" : "Settings > General > Local Control: section footer. 127.0.0.1 is this Mac's own network address; %@ is the port number, such as 47321",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apps verbinden sich über 127.0.0.1, Port %@. Webseiten und andere Computer können keine Verbindung herstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las apps se conectan a 127.0.0.1, puerto %@. Las páginas web y otros ordenadores no pueden conectarse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les apps se connectent à 127.0.0.1, port %@. Les pages web et les autres ordinateurs ne peuvent pas se connecter."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le app si collegano a 127.0.0.1, porta %@. Le pagine web e gli altri computer non possono collegarsi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "アプリは127.0.0.1のポート%@に接続します。Webページやほかのコンピュータからは接続できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "앱은 127.0.0.1, 포트 %@에 연결합니다. 웹 페이지와 다른 컴퓨터는 연결할 수 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apps maken verbinding via 127.0.0.1, poort %@. Webpagina’s en andere computers kunnen geen verbinding maken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Os apps se conectam a 127.0.0.1, porta %@. Páginas da web e outros computadores não podem se conectar."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aplikacije se povezuju na 127.0.0.1, port %@. Veb-stranice i drugi računari ne mogu da se povežu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "App 通过 127.0.0.1 的端口 %@ 连接。网页和其他电脑无法连接。"
+          }
+        }
+      }
+    },
     "Clear Shortcut for %@" : {
       "comment" : "Accessibility label: button that removes a preset's keyboard shortcut",
       "localizations" : {
@@ -281,6 +423,219 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存储的亮度、色温和对比度将被替换为当前的显示器设置。"
+          }
+        }
+      }
+    },
+    "Local Control" : {
+      "comment" : "Settings > General: section header for the feature that lets other apps on this Mac control brightness",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lokale Steuerung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local Control"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Control local"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contrôle local"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Controllo locale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ローカル制御"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "로컬 제어"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lokale bediening"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Controle local"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lokalno upravljanje"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "本地控制"
+          }
+        }
+      }
+    },
+    "Other apps on this Mac can read and set brightness through Dimmerly" : {
+      "comment" : "Tooltip on the Local Control switch in Settings > General",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Andere Apps auf diesem Mac können die Helligkeit über Dimmerly lesen und einstellen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other apps on this Mac can read and set brightness through Dimmerly"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Otras apps de este Mac pueden leer y ajustar el brillo a través de Dimmerly"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "D’autres apps de ce Mac peuvent lire et régler la luminosité via Dimmerly"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Altre app su questo Mac possono leggere e impostare la luminosità tramite Dimmerly"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このMacのほかのアプリが、Dimmerlyを通じて明るさを読み取ったり設定したりできます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 Mac의 다른 앱이 Dimmerly를 통해 밝기를 읽고 설정할 수 있습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Andere apps op deze Mac kunnen de helderheid via Dimmerly lezen en instellen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Outros apps deste Mac podem ler e ajustar o brilho pelo Dimmerly"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Druge aplikacije na ovom Macu mogu da čitaju i podešavaju osvetljenost preko aplikacije Dimmerly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "此 Mac 上的其他 App 可以通过 Dimmerly 读取和设置亮度"
+          }
+        }
+      }
+    },
+    "Port %@ is in use by another app, so Local Control is off." : {
+      "comment" : "Settings > General > Local Control: shown when the switch is on but the network port is taken. %@ is the port number, such as 47321",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Port %@ wird von einer anderen App verwendet. Die lokale Steuerung ist daher deaktiviert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port %@ is in use by another app, so Local Control is off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Otra app está usando el puerto %@, así que el control local está desactivado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Une autre app utilise le port %@, le contrôle local est donc désactivé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La porta %@ è usata da un’altra app, quindi il controllo locale è disattivato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ポート%@はほかのアプリが使用中のため、ローカル制御はオフです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "포트 %@은(는) 다른 앱에서 사용 중이므로 로컬 제어가 꺼져 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Poort %@ wordt door een andere app gebruikt, dus lokale bediening staat uit."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A porta %@ está sendo usada por outro app, então o controle local está desativado."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Port %@ koristi druga aplikacija, pa je lokalno upravljanje isključeno."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "端口 %@ 已被其他 App 占用，因此本地控制已关闭。"
           }
         }
       }

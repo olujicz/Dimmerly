@@ -51,6 +51,10 @@ struct GeneralSettingsTab: View {
 
                 menuBarIconPicker
             }
+
+            #if !APPSTORE
+                LocalControlSection()
+            #endif
         }
         .formStyle(.grouped)
         .alert(
@@ -124,3 +128,39 @@ struct GeneralSettingsTab: View {
         }
     }
 }
+
+#if !APPSTORE
+
+    // MARK: - Local Control
+
+    /// The Local Control switch, with the address other apps use and a note when the port is taken.
+    struct LocalControlSection: View {
+        @Environment(AppSettings.self) private var settings
+        private let server = LocalControlServer.shared
+        private let port = String(LocalControlServer.defaultPort)
+
+        var body: some View {
+            @Bindable var settings = settings
+            Section {
+                Toggle(
+                    "Allow apps on this Mac to control display brightness",
+                    isOn: $settings.localControlEnabled
+                )
+                .help(Text("Other apps on this Mac can read and set brightness through Dimmerly"))
+                if settings.localControlEnabled, server.state == .failed {
+                    Text("Port \(port) is in use by another app, so Local Control is off.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Local Control")
+            } footer: {
+                Text(
+                    "Apps connect at 127.0.0.1, port \(port). Web pages and other computers can’t connect."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+        }
+    }
+#endif

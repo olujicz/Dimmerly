@@ -705,6 +705,7 @@ final class ScreenshotStageTests: XCTestCase {
             "ScreenBlanker.swift", // Runs only on an explicit Turn Off
             "HiDPIModeManager.swift", // Settings-only; re-reads override files each time, holds no display state
             "ScreenSleepState.swift", // Read-only sleep/wake flag; holds no display state
+            "LocalControlServer.swift", // Listens only once launch setup runs, which the stage skips
         ]
         let sources = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()

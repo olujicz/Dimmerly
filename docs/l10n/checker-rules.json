@@ -446,7 +446,12 @@
           "Finish Change…",
           "Finish HiDPI change for %@",
           "A HiDPI change for this display didn’t finish. Finish it before making another change.",
-          "Dimmerly wants to finish a HiDPI change for %@."
+          "Dimmerly wants to finish a HiDPI change for %@.",
+          "Allow apps on this Mac to control display brightness",
+          "Other apps on this Mac can read and set brightness through Dimmerly",
+          "Port %@ is in use by another app, so Local Control is off.",
+          "Local Control",
+          "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect."
         ],
         "es": [
           "Click to wake",
@@ -486,7 +491,12 @@
           "Finish Change…",
           "Finish HiDPI change for %@",
           "A HiDPI change for this display didn’t finish. Finish it before making another change.",
-          "Dimmerly wants to finish a HiDPI change for %@."
+          "Dimmerly wants to finish a HiDPI change for %@.",
+          "Allow apps on this Mac to control display brightness",
+          "Other apps on this Mac can read and set brightness through Dimmerly",
+          "Port %@ is in use by another app, so Local Control is off.",
+          "Local Control",
+          "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect."
         ],
         "fr": [
           "\"%@\" will be permanently deleted.",
@@ -560,7 +570,12 @@
           "Finish Change…",
           "Finish HiDPI change for %@",
           "A HiDPI change for this display didn’t finish. Finish it before making another change.",
-          "Dimmerly wants to finish a HiDPI change for %@."
+          "Dimmerly wants to finish a HiDPI change for %@.",
+          "Allow apps on this Mac to control display brightness",
+          "Other apps on this Mac can read and set brightness through Dimmerly",
+          "Port %@ is in use by another app, so Local Control is off.",
+          "Local Control",
+          "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect."
         ],
         "it": [
           "Click to wake",
@@ -600,7 +615,12 @@
           "Finish Change…",
           "Finish HiDPI change for %@",
           "A HiDPI change for this display didn’t finish. Finish it before making another change.",
-          "Dimmerly wants to finish a HiDPI change for %@."
+          "Dimmerly wants to finish a HiDPI change for %@.",
+          "Allow apps on this Mac to control display brightness",
+          "Other apps on this Mac can read and set brightness through Dimmerly",
+          "Port %@ is in use by another app, so Local Control is off.",
+          "Local Control",
+          "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect."
         ],
         "ja": [
           "%@ brightness",
@@ -707,7 +727,12 @@
           "Finish Change…",
           "Finish HiDPI change for %@",
           "A HiDPI change for this display didn’t finish. Finish it before making another change.",
-          "Dimmerly wants to finish a HiDPI change for %@."
+          "Dimmerly wants to finish a HiDPI change for %@.",
+          "Allow apps on this Mac to control display brightness",
+          "Other apps on this Mac can read and set brightness through Dimmerly",
+          "Port %@ is in use by another app, so Local Control is off.",
+          "Local Control",
+          "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect."
         ],
         "ko": [
           "%@ is a standard system shortcut. Try a different combination.",
@@ -748,7 +773,12 @@
           "Finish Change…",
           "Finish HiDPI change for %@",
           "A HiDPI change for this display didn’t finish. Finish it before making another change.",
-          "Dimmerly wants to finish a HiDPI change for %@."
+          "Dimmerly wants to finish a HiDPI change for %@.",
+          "Allow apps on this Mac to control display brightness",
+          "Other apps on this Mac can read and set brightness through Dimmerly",
+          "Port %@ is in use by another app, so Local Control is off.",
+          "Local Control",
+          "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect."
         ],
         "nl": [
           "Apply",
@@ -790,7 +820,12 @@
           "Finish Change…",
           "Finish HiDPI change for %@",
           "A HiDPI change for this display didn’t finish. Finish it before making another change.",
-          "Dimmerly wants to finish a HiDPI change for %@."
+          "Dimmerly wants to finish a HiDPI change for %@.",
+          "Allow apps on this Mac to control display brightness",
+          "Other apps on this Mac can read and set brightness through Dimmerly",
+          "Port %@ is in use by another app, so Local Control is off.",
+          "Local Control",
+          "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect."
         ],
         "pt-br": [
           "Click to wake",
@@ -830,7 +865,12 @@
           "Finish Change…",
           "Finish HiDPI change for %@",
           "A HiDPI change for this display didn’t finish. Finish it before making another change.",
-          "Dimmerly wants to finish a HiDPI change for %@."
+          "Dimmerly wants to finish a HiDPI change for %@.",
+          "Allow apps on this Mac to control display brightness",
+          "Other apps on this Mac can read and set brightness through Dimmerly",
+          "Port %@ is in use by another app, so Local Control is off.",
+          "Local Control",
+          "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect."
         ],
         "ru": [
           "Click to wake",
@@ -878,7 +918,12 @@
           "Finish Change…",
           "Finish HiDPI change for %@",
           "A HiDPI change for this display didn’t finish. Finish it before making another change.",
-          "Dimmerly wants to finish a HiDPI change for %@."
+          "Dimmerly wants to finish a HiDPI change for %@.",
+          "Allow apps on this Mac to control display brightness",
+          "Other apps on this Mac can read and set brightness through Dimmerly",
+          "Port %@ is in use by another app, so Local Control is off.",
+          "Local Control",
+          "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect."
         ],
         "zh-hans": [
           "Click to wake",
@@ -920,7 +965,12 @@
           "Finish Change…",
           "Finish HiDPI change for %@",
           "A HiDPI change for this display didn’t finish. Finish it before making another change.",
-          "Dimmerly wants to finish a HiDPI change for %@."
+          "Dimmerly wants to finish a HiDPI change for %@.",
+          "Allow apps on this Mac to control display brightness",
+          "Other apps on this Mac can read and set brightness through Dimmerly",
+          "Port %@ is in use by another app, so Local Control is off.",
+          "Local Control",
+          "Apps connect at 127.0.0.1, port %@. Web pages and other computers can’t connect."
         ]
       }
     },

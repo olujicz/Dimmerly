@@ -11,3 +11,4 @@ Use **pantalla** for display, **monitor** for the hardware, **brillo** for brigh
 - Gender: no gendered forms address the user; prefer impersonal or infinitive wording.
 - Variant: Spain Spanish (`es`), following macOS Spanish labels.
 - Typography: ¿…? and ¡…!, «…» in new prose.
+- Local Control (the Settings section that lets other apps on this Mac set brightness): **Control local** as the header, lowercase in running text. Keep `127.0.0.1` as written.

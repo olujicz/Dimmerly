@@ -12,3 +12,4 @@ Several French labels and the timer's **minute/minutes** forms share English spe
 - Buttons and menu items: infinitive (`Réessayer`, `Appliquer`, `Supprimer`).
 - Gender: no gendered forms address the user; use épicène wording or the infinitive.
 - Typography: « … » with narrow no-break spaces (U+202F), narrow no-break space before `; ! ?` and `:`; curly apostrophes.
+- Local Control (the Settings section that lets other apps on this Mac set brightness): **Contrôle local** as the header, lowercase in running text. Keep `127.0.0.1` as written.

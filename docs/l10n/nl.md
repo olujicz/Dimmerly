@@ -10,3 +10,4 @@ Use **scherm** for display and **monitor** for physical controls. Use **helderhe
 - Buttons and menu items: short commands use the imperative, matching macOS Dutch (`Annuleer`, `Voeg toe`, `Verwijder`, `Werk bij`, `Schakel over`, `Pas toe`, `Probeer opnieuw`). Descriptive actions use the infinitive (`Schema toevoegen…`, `Handmatig invoeren…`).
 - Gender: no gendered forms address the user.
 - Typography: ‘…’ in new prose; compounds written solid.
+- Local Control (the Settings section that lets other apps on this Mac set brightness): **Lokale bediening** as the header, lowercase in running text. Keep `127.0.0.1` as written.

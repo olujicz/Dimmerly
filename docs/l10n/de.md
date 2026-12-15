@@ -13,3 +13,4 @@ Keep German uses of **Name**, **Warm**, **Version** and the established loanword
 - Gender: no gendered forms address the user. Prefer neutral wording; do not use `*`, `_` or `:` inside words.
 - Display terms: **Bildschirm** in action labels and descriptions (`Bildschirm dimmen`, `Bildschirm wiederherstellen`). **Display** stays in compounds, status text and error titles (`Displays werden angepasst`, `Displayeinstellung`), following macOS. Revisit both with a native speaker.
 - Typography: „…“, no space before the ellipsis, long compounds may wrap.
+- Local Control (the Settings section that lets other apps on this Mac set brightness): **Lokale Steuerung** as the header, lowercase in running text. Keep `127.0.0.1` as written.
