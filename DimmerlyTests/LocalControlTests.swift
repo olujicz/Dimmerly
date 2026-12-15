@@ -32,6 +32,23 @@
         }
     }
 
+    private extension LocalControlConnectionAddress {
+        static let example = Self(clientAddress: 1, clientPort: 2, serverAddress: 1, serverPort: 3)
+    }
+
+    private extension LocalControlLookup {
+        /// Finds the process `find` returns behind every connection. It runs an unidentified program.
+        static func finding(_ find: @escaping @Sendable () -> pid_t?) -> Self {
+            Self(
+                processes: { find().map { [$0] } ?? [] },
+                socket: { _, _ in .init(closesOnExec: true) },
+                token: { _ in Data([1]) },
+                programPath: { _ in "/usr/bin/curl" },
+                signature: { _ in .unidentified }
+            )
+        }
+    }
+
     @MainActor
     final class LocalControlTests: XCTestCase {
         private let uuid = "3F443FF9-07FC-47CC-8AAA-EC03D66242E8"
@@ -42,7 +59,8 @@
 
         override func setUp() async throws {
             fixture = try LocalControlAccessFixture()
-            key = try fixture.approve()
+            // These tests connect from the test host, which has no developer identity.
+            key = try fixture.approve(from: .tool)
         }
 
         override func tearDown() async throws {
@@ -377,10 +395,10 @@
                 headers: ["host": "127.0.0.1:\(port)", "authorization": "Bearer \(key)"],
                 body: Data("{\"brightness\":40}".utf8)
             )
-            XCTAssertEqual(server.answer(queued, on: accepted)?.status, 200, "Answered while Local Control is on")
+            XCTAssertEqual(server.answer(queued, on: accepted, from: .tool)?.status, 200, "Answered while it is on")
 
             server.stop()
-            XCTAssertNil(server.answer(queued, on: accepted), "The same request, queued before stop(), is dropped")
+            XCTAssertNil(server.answer(queued, on: accepted, from: .tool), "Queued before stop(), so dropped")
             XCTAssertEqual(displays.writes.count, 1)
         }
 
@@ -406,7 +424,7 @@
             let request = LocalControlRequest(
                 method: "GET", path: "/v1/displays", headers: [:], body: Data()
             )
-            XCTAssertNil(server.answer(request, on: accepted), "A connection from before the restart is not live")
+            XCTAssertNil(server.answer(request, on: accepted, from: .tool), "From before the restart, so not live")
 
             // A callback from the old listener, arriving after the new one is listening.
             let lateEndpoint = try XCTUnwrap(NWEndpoint.Port(rawValue: port))
@@ -607,7 +625,7 @@
             // main actor would, while the timeout fires on the network queue.
             usleep(2_500_000)
             XCTAssertEqual(server.openConnectionCount, 1, "Cleanup has not run yet")
-            XCTAssertNil(server.answer(queued, on: accepted))
+            XCTAssertNil(server.answer(queued, on: accepted, from: .tool))
             XCTAssertTrue(displays.writes.isEmpty)
         }
 
@@ -696,7 +714,7 @@
             settings.localControlEnabled = true
             XCTAssertEqual(server.state, .stopped, "Stopped inside the change itself")
             XCTAssertEqual(server.openConnectionCount, 0)
-            XCTAssertNil(server.answer(queued, on: accepted))
+            XCTAssertNil(server.answer(queued, on: accepted, from: .tool))
             XCTAssertTrue(displays.writes.isEmpty)
 
             // The deferred follow then starts it again, because the setting is on.
@@ -706,7 +724,7 @@
                 }
                 return false
             }
-            XCTAssertNil(server.answer(queued, on: accepted), "The old connection stays revoked after the restart")
+            XCTAssertNil(server.answer(queued, on: accepted, from: .tool), "Still revoked after the restart")
         }
     }
 
@@ -797,7 +815,7 @@
             )
 
             fixture.access.remove(fixture.access.apps[0].id)
-            XCTAssertEqual(server.answer(queued, on: accepted)?.status, 401, "Queued before the removal")
+            XCTAssertEqual(server.answer(queued, on: accepted, from: .tool)?.status, 401, "Queued before the removal")
             await send("{\"brightness\":40}", on: client)
             let reply = await readToEnd(client)
             XCTAssertTrue(String(data: reply, encoding: .utf8)?.hasPrefix("HTTP/1.1 401 ") ?? false)
@@ -816,7 +834,7 @@
             settings.localControlEnabled = false
             XCTAssertFalse(fixture.prompt.isShowing, "The prompt closes inside the change itself")
             click(true)
-            XCTAssertNil(fixture.access.status(ofRequest: id))
+            XCTAssertNil(fixture.access.status(ofRequest: id, from: .omniWM))
             XCTAssertEqual(fixture.access.apps.map(\.name), ["Mullion"])
             XCTAssertNotNil(fixture.access.app(forKey: key), "Approved apps are kept for the next time it is on")
         }
@@ -841,7 +859,7 @@
         func testAnotherAccountsConnectionIsClosedUnreadAndAsksNothing() async throws {
             let displays = FakeDisplays()
             let server = LocalControlServer(
-                access: fixture.access, displays: displays, port: 0, requestTimeout: 600, findPeer: { _ in nil }
+                access: fixture.access, displays: displays, port: 0, requestTimeout: 600, lookup: .finding { nil }
             )
             defer { server.stop() }
             let port = try await listeningPort(of: server)
@@ -874,7 +892,7 @@
             let gate = DispatchSemaphore(value: 0)
             let server = LocalControlServer(
                 access: fixture.access, displays: displays, port: 0, requestTimeout: 600,
-                findPeer: { _ in gate.wait(); return .omniWM }
+                lookup: .finding { gate.wait(); return 10 }
             )
             defer { server.stop(); gate.signal() }
             let port = try await listeningPort(of: server)
@@ -893,10 +911,10 @@
             let lookups = OSAllocatedUnfairLock(initialState: 0)
             let server = LocalControlServer(
                 access: fixture.access, displays: FakeDisplays(), port: 0, requestTimeout: 600,
-                findPeer: { _ in
+                lookup: .finding {
                     lookups.withLock { $0 += 1 }
                     gate.wait()
-                    return .omniWM
+                    return 10
                 }
             )
             // Enough for every lookup, so none is left waiting if the test fails early.
@@ -923,24 +941,110 @@
             XCTAssertEqual(lookups.withLock { $0 }, 2, "The first and the third")
         }
 
-        /// The connection must still be held once the path is known.
+        /// The connection must still be held, by the same program, once the path is known.
         func testAProcessThatNoLongerHoldsTheConnectionIsNotItsPeer() {
-            /// Which process holds the connection, at each look.
-            func find(_ holders: [pid_t?], path: String? = "/usr/bin/curl") -> LocalControlPeer? {
-                var looks = 0
-                return LocalControlPeer.find(
-                    among: [10, 20],
-                    holds: { pid in
-                        defer { looks += 1 }
-                        return holders[min(looks, holders.count - 1)] == pid
-                    },
-                    programPath: { $0 == 10 ? path : "/usr/bin/ssh" }
-                )
+            /// Which process holds the connection, and process 10's token, at each look.
+            func find(
+                _ holders: [pid_t?], tokens: [UInt8] = [1], path: String? = "/usr/bin/curl"
+            ) -> LocalControlProcess? {
+                let looks = OSAllocatedUnfairLock(initialState: (holder: 0, token: 0))
+                var lookup = LocalControlLookup.finding { 10 }
+                lookup.processes = { [10, 20] }
+                lookup.socket = { pid, _ in
+                    let look = looks.withLock { $0.holder += 1; return $0.holder - 1 }
+                    let holder = holders[min(look, holders.count - 1)]
+                    return holder == pid ? .init(closesOnExec: true) : nil
+                }
+                lookup.token = { pid in
+                    guard pid == 10 else { return Data([20]) }
+                    let look = looks.withLock { $0.token += 1; return $0.token - 1 }
+                    return Data([tokens[min(look, tokens.count - 1)]])
+                }
+                lookup.programPath = { $0 == Data([20]) ? "/usr/bin/ssh" : path }
+                return lookup.find(.example)
             }
+            let curl = LocalControlProcess(pid: 10, token: Data([1]), programPath: "/usr/bin/curl")
+            let ssh = LocalControlProcess(pid: 20, token: Data([20]), programPath: "/usr/bin/ssh")
+            XCTAssertEqual(find([10]), curl)
             XCTAssertNil(find([10, nil]), "First a match, then none")
-            XCTAssertEqual(find([10, 20]), LocalControlPeer(programPath: "/usr/bin/ssh"), "Another process has it")
-            XCTAssertEqual(find([10], path: nil), LocalControlPeer(programPath: nil), "Held, but unnamed")
+            XCTAssertEqual(find([10, 20]), ssh, "Another process has it")
+            XCTAssertNil(find([10], tokens: [1, 2]), "It changed its program, or its number was used again")
+            XCTAssertNil(find([10], path: nil)?.programPath, "Held, but unnamed")
+            XCTAssertNotNil(find([10], path: nil))
             XCTAssertNil(find([nil]))
+        }
+
+        /// Between finding the process and using the result of its signature check.
+        func testAProcessReplacedBetweenTheChecksIsRefused() {
+            let process = LocalControlProcess(pid: 10, token: Data([1]), programPath: "/a")
+            func check(
+                token: UInt8? = 1, holds: Bool = true, closesOnExec: Bool = true,
+                signature: LocalControlSignature = LocalControlPeer.omniWM.signature
+            ) -> LocalControlSignature? {
+                var lookup = LocalControlLookup.finding { 10 }
+                lookup.token = { _ in token.map { Data([$0]) } }
+                lookup.socket = { _, _ in holds ? .init(closesOnExec: closesOnExec) : nil }
+                lookup.signature = { $0 == Data([1]) ? signature : .unknown }
+                return lookup.check(process, .example)?.signature
+            }
+            XCTAssertEqual(check(), LocalControlPeer.omniWM.signature)
+            XCTAssertNil(check(token: 2), "Another program, or another process with the same number")
+            XCTAssertNil(check(token: nil), "It ended")
+            XCTAssertNil(check(holds: false))
+            XCTAssertEqual(check(closesOnExec: false), .unidentified, "Opened before the program started")
+            XCTAssertEqual(check(closesOnExec: false, signature: .unknown), .unknown)
+            XCTAssertEqual(check(signature: .unidentified), .unidentified)
+        }
+
+        /// Over a real connection, so the checks also run where the server runs them.
+        func testACopiedKeyIsRefusedOverHTTPAndTheApprovalStays() async throws {
+            let displays = FakeDisplays()
+            key = try fixture.approve("Signed")
+            let current = OSAllocatedUnfairLock(initialState: LocalControlPeer.omniWM.signature)
+            let replaced = OSAllocatedUnfairLock(initialState: false)
+            let finds = OSAllocatedUnfairLock(initialState: 0)
+            var lookup = LocalControlLookup.finding { finds.withLock { $0 += 1 }; return 10 }
+            lookup.signature = { _ in
+                XCTAssertFalse(Thread.isMainThread)
+                return current.withLock { $0 }
+            }
+            lookup.token = { _ in
+                // Once its signature is being checked, the process turns into something else.
+                Data([replaced.withLock { $0 } && finds.withLock { $0 } == 0 ? 2 : 1])
+            }
+            let server = LocalControlServer(access: fixture.access, displays: displays, port: 0, lookup: lookup)
+            defer { server.stop() }
+            let port = try await listeningPort(of: server)
+            var put = try authorized(XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/v1/displays/\(uuid)")))
+            put.httpMethod = "PUT"
+            put.httpBody = Data(#"{"brightness": 42}"#.utf8)
+            func status() async throws -> Int? {
+                let (_, response) = try await URLSession.shared.data(for: put)
+                return (response as? HTTPURLResponse)?.statusCode
+            }
+            for (signature, expected) in [
+                (LocalControlPeer.sameTeam.signature, 401), (.unidentified, 401), (.unknown, 503),
+            ] {
+                current.withLock { $0 = signature }
+                let refused = try await status()
+                XCTAssertEqual(refused, expected)
+            }
+            XCTAssertTrue(displays.writes.isEmpty)
+            current.withLock { $0 = LocalControlPeer.movedOmniWM.signature }
+            let accepted = try await status()
+            XCTAssertEqual(accepted, 200)
+            XCTAssertEqual(displays.writes.count, 1)
+
+            replaced.withLock { $0 = true }
+            lookup.signature = { _ in finds.withLock { $0 = 0 }; return LocalControlPeer.omniWM.signature }
+            let second = LocalControlServer(access: fixture.access, displays: displays, port: 0, lookup: lookup)
+            defer { second.stop() }
+            let client = try await connect(to: listeningPort(of: second))
+            defer { client.cancel() }
+            await send("GET /v1/displays HTTP/1.1\r\nHost: x\r\n\r\n", on: client)
+            let reply = await readToEnd(client)
+            XCTAssertTrue(reply.isEmpty, "Closed without an answer")
+            XCTAssertEqual(fixture.access.apps.map(\.name), ["Mullion", "Signed"])
         }
 
         /// The real lookup, on real connections of this process and of a command-line tool.
@@ -955,7 +1059,14 @@
             let address = try XCTUnwrap(LocalControlConnectionAddress(
                 client: .hostPort(host: "127.0.0.1", port: clientPort), serverPort: port
             ))
-            XCTAssertEqual(LocalControlPeer.find(address)?.programPath, Bundle.main.executablePath)
+            let process = try XCTUnwrap(LocalControlLookup.system.find(address))
+            XCTAssertEqual(process.pid, getpid())
+            XCTAssertEqual(process.programPath, Bundle.main.executablePath)
+            XCTAssertNotNil(LocalControlLookup.system.check(process, address))
+            XCTAssertEqual(
+                LocalControlLookup.system.socket(getpid(), address), .init(closesOnExec: true),
+                "Network.framework's sockets, like URLSession's, can't be handed on"
+            )
 
             // Every part of the address counts.
             let loopback = address.clientAddress
@@ -970,7 +1081,7 @@
                     clientAddress: loopback, clientPort: clientPort.rawValue, serverAddress: 1, serverPort: port
                 ),
             ] {
-                XCTAssertNil(LocalControlPeer.find(wrong))
+                XCTAssertNil(LocalControlLookup.system.find(wrong))
             }
 
             let curl = Process()
@@ -980,6 +1091,125 @@
             try curl.run()
             try await waitUntil("curl's request") { fixture.prompt.asked.last == "Tool" }
             XCTAssertEqual(fixture.prompt.program, LocalControlProgram(path: "/usr/bin/curl"))
+            XCTAssertEqual(fixture.prompt.protection, .keyOnly, "Signed by Apple, but anyone's tool")
+        }
+
+        // MARK: Real signatures
+
+        /// A small program that opens `port` the way a plain C program does, then sleeps. Given a
+        /// line on its input it changes to the program in its second argument.
+        private func buildHelper(identifier: String, in folder: URL) throws -> URL {
+            let source = folder.appendingPathComponent("\(identifier).c")
+            let program = folder.appendingPathComponent(identifier)
+            try Data("""
+            #include <arpa/inet.h>
+            #include <stdlib.h>
+            #include <sys/socket.h>
+            #include <unistd.h>
+            int main(int count, char **arguments) {
+                if (count > 2) {
+                    struct sockaddr_in to = { .sin_family = AF_INET, .sin_port = htons(atoi(arguments[1])) };
+                    to.sin_addr.s_addr = inet_addr("127.0.0.1");
+                    char line;
+                    if (connect(socket(AF_INET, SOCK_STREAM, 0), (void *)&to, sizeof to) || read(0, &line, 1) != 1)
+                        return 1;
+                    execl(arguments[2], arguments[2], NULL);
+                    return 1;
+                }
+                for (;;) pause();
+            }
+            """.utf8).write(to: source)
+            try run("/usr/bin/xcrun", ["clang", source.path, "-o", program.path])
+            try run("/usr/bin/codesign", ["-f", "-s", "-", "-o", "runtime", "-i", identifier, program.path])
+            return program
+        }
+
+        private func run(_ tool: String, _ arguments: [String]) throws {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: tool)
+            process.arguments = arguments
+            process.standardError = FileHandle.nullDevice
+            try process.run()
+            process.waitUntilExit()
+            guard process.terminationStatus == 0 else { throw XCTSkip("\(tool) failed, so there is nothing to check") }
+        }
+
+        /// A copy signed without a developer, under an approved app's identifier, and the same
+        /// process before and after it changes to another program with its connection open.
+        func testAnAdHocCopyAndAReplacedProcessAreNotTheApprovedApp() async throws {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let copy = try buildHelper(identifier: "com.barut.OmniWM", in: folder)
+            let other = try buildHelper(identifier: "com.example.other", in: folder)
+
+            // Never reads the request, so the connection stays open.
+            let (server, port) = try await startedServer(displays: FakeDisplays(), requestTimeout: 600)
+            defer { server.stop() }
+            let process = Process()
+            let input = Pipe()
+            process.executableURL = copy
+            process.arguments = [String(port), other.path]
+            process.standardInput = input
+            try process.run()
+            defer { process.terminate() }
+            try await waitUntil("the connection") { server.connectionsForTesting.count == 1 }
+            let address = try XCTUnwrap(LocalControlConnectionAddress(
+                client: server.connectionsForTesting[0].endpoint, serverPort: port
+            ))
+
+            let system = LocalControlLookup.system
+            let before = try XCTUnwrap(system.find(address))
+            XCTAssertEqual(before.pid, process.processIdentifier)
+            XCTAssertEqual(system.signature(before.token), .unidentified, "Ad hoc, whatever its identifier")
+            XCTAssertEqual(system.check(before, address)?.signature, .unidentified)
+            XCTAssertEqual(system.socket(before.pid, address), .init(closesOnExec: false))
+
+            try input.fileHandleForWriting.write(contentsOf: Data("\n".utf8))
+            try await waitUntil("the other program") { system.token(before.pid) != before.token }
+            XCTAssertNotNil(system.socket(before.pid, address), "The same process still has the connection")
+            XCTAssertNil(system.check(before, address), "But it isn't the program that was found")
+            XCTAssertEqual(system.signature(before.token), .unknown, "The old token stands for nothing now")
+        }
+
+        /// A program of an identified developer. A test can't make one, so this looks at what runs.
+        func testKnowsASignedProgramByItsDeveloper() throws {
+            let system = LocalControlLookup.system
+            for pid in system.processes() {
+                guard let token = system.token(pid), case let .signed(requirement) = system.signature(token),
+                      let path = system.programPath(token)
+                else { continue }
+                // The file itself agrees.
+                try run("/usr/bin/codesign", ["--verify", "-R=\(requirement)", path])
+                XCTAssertNotEqual(requirement, LocalControlSignature.requirements(
+                    identifier: "com.example.other", team: "AAAAAAAAAA"
+                )[0])
+                return
+            }
+            throw XCTSkip("No program with a developer identity is running here")
+        }
+
+        /// Prints what one request's lookups cost here. Not a limit, since CI machines vary.
+        func testMeasuresTheLookups() async throws {
+            let (server, port) = try await startedServer(displays: FakeDisplays(), requestTimeout: 600)
+            defer { server.stop() }
+            let client = try await connect(to: port)
+            defer { client.cancel() }
+            try await waitUntil("the connection") { server.connectionsForTesting.count == 1 }
+            let address = try XCTUnwrap(LocalControlConnectionAddress(
+                client: server.connectionsForTesting[0].endpoint, serverPort: port
+            ))
+            let process = try XCTUnwrap(LocalControlLookup.system.find(address))
+            let clock = ContinuousClock()
+            let find = clock.measure { for _ in 0 ..< 20 {
+                _ = LocalControlLookup.system.find(address)
+            } } / 20
+            let check = clock.measure {
+                for _ in 0 ..< 20 {
+                    _ = LocalControlLookup.system.check(process, address)
+                }
+            } / 20
+            print("Local Control lookups: find \(find), check \(check)")
         }
 
         // MARK: Quitting
