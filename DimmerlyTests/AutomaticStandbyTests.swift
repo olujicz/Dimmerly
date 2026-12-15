@@ -106,13 +106,50 @@ import Testing
             // Runs after the post-hold comparison, with the original display id still active.
             fixture.beforeLockDispatch = {
                 if change == "new screen" {
-                    fixture.layout[2] = CGRect(x: 100, y: 0, width: 100, height: 100)
+                    fixture.layout?[5] = CGRect(x: 200, y: 0, width: 100, height: 100)
                 } else {
-                    fixture.layout[1] = CGRect(x: 50, y: 0, width: 100, height: 100)
+                    fixture.layout?[1] = CGRect(x: 50, y: 0, width: 100, height: 100)
                 }
             }
             await fixture.makeCoordinator().perform(enabled: true, automaticEntry: rig.startEntry())
             #expect(fixture.events == ["read", "assert", "lock vetoed", "release"])
+        }
+
+        @Test(arguments: [0, 1])
+        func manualActionUsesNativeSleepWhenTheLayoutIsUnreadableOrMissingATarget(kind: Int) async {
+            let fixture = StandbyFixture()
+            fixture.layout = kind == 0 ? nil : [9: CGRect(x: 0, y: 0, width: 10, height: 10)]
+            await fixture.makeCoordinator().perform(enabled: true)
+            #expect(fixture.events == ["native"])
+            let empty = StandbyFixture()
+            empty.layout = [:]
+            await empty.makeCoordinator().perform(enabled: true)
+            #expect(empty.events == ["native"])
+        }
+
+        @Test(arguments: ["before the hold", "after the hold", "at dispatch"],
+              ["unreadable", "empty", "missing target"])
+        func anUnreadableOrIncompleteLayoutVetoesTheLock(when: String, failure: String) async {
+            let rig = FollowRig()
+            defer { rig.manager.stop() }
+            let fixture = StandbyFixture()
+            let bad: [UInt32: CGRect]? = switch failure {
+            case "unreadable": nil
+            case "empty": [:]
+            default: [9: CGRect(x: 0, y: 0, width: 10, height: 10)]
+            }
+            switch when {
+            case "before the hold": fixture.layout = bad
+            case "after the hold": fixture.afterAssert = { fixture.layout = bad }
+            default: fixture.beforeLockDispatch = { fixture.layout = bad }
+            }
+            await fixture.makeCoordinator().perform(enabled: true, automaticEntry: rig.startEntry())
+            let expected: [String] = switch when {
+            case "before the hold": []
+            case "after the hold": ["read", "assert", "release"]
+            default: ["read", "assert", "lock vetoed", "release"]
+            }
+            #expect(fixture.events == expected, "No native sleep: macOS keeps its own timer")
         }
 
         @Test func aStartThatRanPastTheDeadlineDoesNotTakeTheHold() async {

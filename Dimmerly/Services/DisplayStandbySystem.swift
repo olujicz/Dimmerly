@@ -100,14 +100,14 @@
             return unsafeBitCast(symbol, to: Lock.self)
         }()
 
-        /// Id and frame of every active display. A new screen or a moved origin changes it even when
-        /// every original display id is still active.
-        static func displayLayout() -> [UInt32: CGRect] {
+        /// Id and frame of every active display, or nil when the list cannot be read or is empty. A new
+        /// screen or a moved origin changes it even when every original display id is still active.
+        static func displayLayout() -> [UInt32: CGRect]? {
             var count: UInt32 = 0
-            guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return [:] }
+            guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return nil }
             var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
-            guard CGGetActiveDisplayList(count, &ids, &count) == .success else { return [:] }
-            return Dictionary(uniqueKeysWithValues: ids.prefix(Int(count)).map { ($0, CGDisplayBounds($0)) })
+            guard CGGetActiveDisplayList(count, &ids, &count) == .success, count > 0 else { return nil }
+            return Dictionary(ids.prefix(Int(count)).map { ($0, CGDisplayBounds($0)) }) { first, _ in first }
         }
 
         /// Whether an automatic lock may be dispatched now. The guard runs on the main actor and the

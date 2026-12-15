@@ -34,8 +34,8 @@
             var bootSession: String?
             var now: () -> ContinuousClock.Instant = { ContinuousClock.now }
             var sleep: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
-            /// Synchronous snapshot of every active display's id and frame, for the automatic lock.
-            var displayLayout: () -> [UInt32: CGRect] = { [:] }
+            /// Synchronous snapshot of every active display's id and frame, or nil when it cannot be read.
+            var displayLayout: () -> [UInt32: CGRect]? = { nil }
         }
 
         private enum EntryOutcome {
@@ -253,6 +253,10 @@
                 await useNativeFallback(enrolling: candidate, automatic: automatic)
                 return .couldNotStart
             }
+            guard layoutReadable(for: selected, automatic: automatic) else {
+                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                return .couldNotStart
+            }
             guard await preflight(selected), !stopRequested, !Task.isCancelled else {
                 if !stopRequested, !Task.isCancelled {
                     revoke(selected)
@@ -274,23 +278,12 @@
             let own = power.assertionID
             var automaticGuard: (@MainActor @Sendable () -> Bool)?
             if let automaticEntry {
-                // Taken before the enumeration so a reconfiguration after it cannot pass: the dispatch
-                // compares this snapshot again, covering a new screen or a moved origin with every
-                // original display id still active.
-                let layout = operations.displayLayout()
-                let current = await operations.targets()
-                // The full target list, not only its routes: a changed display id, proxy or origin
-                // must also stop the lock.
-                guard current == targets, automaticEntry.readyToLock(.beforeLock, own) else {
+                automaticGuard = await automaticLockGuard(
+                    automaticEntry, targets: targets, selected: selected, own: own
+                )
+                guard automaticGuard != nil else {
                     power.release()
                     return .couldNotStart
-                }
-                Self.logger.notice("Automatic monitor standby requesting lock")
-                automaticGuard = { [weak self] in
-                    guard let self, !stopRequested, !terminating, !Task.isCancelled,
-                          selected.allSatisfy(operations.targetIsActive), operations.displayLayout() == layout
-                    else { return false }
-                    return automaticEntry.readyToLock(.beforeLock, own)
                 }
             }
             guard await operations.confirmLock(automaticGuard) else {
@@ -424,6 +417,45 @@
                 }
                 await operations.sleep(StandbyPolicy.shortPoll)
             }
+            return false
+        }
+
+        /// A readable, non-empty layout that contains every selected target. Anything else is a veto.
+        private func layoutCovers(_ selected: [StandbyTarget]) -> [UInt32: CGRect]? {
+            guard let layout = operations.displayLayout(), !layout.isEmpty,
+                  selected.allSatisfy({ layout[$0.id] != nil })
+            else { return nil }
+            return layout
+        }
+
+        /// Final pre-lock validation for an automatic start; nil means stand down and leave sleep to macOS.
+        private func automaticLockGuard(
+            _ entry: AutomaticStandbyEntry, targets: [StandbyTarget], selected: [StandbyTarget], own: UInt32?
+        ) async -> (@MainActor @Sendable () -> Bool)? {
+            // Taken before the enumeration so a reconfiguration after it cannot pass: the dispatch
+            // compares this snapshot again, covering a new screen or a moved origin with every
+            // original display id still active. An unreadable layout is a veto.
+            guard let layout = layoutCovers(selected) else {
+                Self.logger.notice("Automatic monitor standby cancelled before lock: display layout unreadable")
+                return nil
+            }
+            // The full target list, not only its routes: a changed display id, proxy or origin
+            // must also stop the lock.
+            guard await operations.targets() == targets, entry.readyToLock(.beforeLock, own) else { return nil }
+            Self.logger.notice("Automatic monitor standby requesting lock")
+            return { [weak self] in
+                guard let self, !stopRequested, !terminating, !Task.isCancelled,
+                      selected.allSatisfy(operations.targetIsActive), layoutCovers(selected) == layout
+                else { return false }
+                return entry.readyToLock(.beforeLock, own)
+            }
+        }
+
+        private func layoutReadable(for selected: [StandbyTarget], automatic: Bool) -> Bool {
+            guard layoutCovers(selected) == nil else { return true }
+            let reason = "display layout unreadable or missing a monitor"
+            let prefix = automatic ? "Automatic monitor standby cancelled before the hold" : "Standby unavailable"
+            Self.logger.notice("\(prefix): \(reason)")
             return false
         }
 

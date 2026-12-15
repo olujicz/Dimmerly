@@ -836,7 +836,9 @@ import Testing
         }
 
         var afterStandby: (StandbyFixture) -> Void = { _ in }
-        var layout: [UInt32: CGRect] = [1: CGRect(x: 0, y: 0, width: 100, height: 100)]
+        var layout: [UInt32: CGRect]? = [
+            1: CGRect(x: 0, y: 0, width: 100, height: 100), 2: CGRect(x: 100, y: 0, width: 100, height: 100),
+        ]
         var onRead: () -> Void = {}
         var afterAssert: () -> Void = {}
         var beforeLockDispatch: () -> Void = {}
