@@ -35,6 +35,19 @@
     final class LocalControlTests: XCTestCase {
         private let uuid = "3F443FF9-07FC-47CC-8AAA-EC03D66242E8"
         private let port: UInt16 = 47321
+        private var fixture: LocalControlAccessFixture!
+        /// The key of an app the user approved.
+        private var key = ""
+
+        override func setUp() async throws {
+            fixture = try LocalControlAccessFixture()
+            key = try fixture.approve()
+        }
+
+        override func tearDown() async throws {
+            fixture.cleanUp()
+            fixture = nil
+        }
 
         private func request(
             _ method: String,
@@ -42,7 +55,8 @@
             headers: [String: String] = ["host": "127.0.0.1:47321"],
             body: String = ""
         ) -> LocalControlRequest {
-            LocalControlRequest(method: method, path: path, headers: headers, body: Data(body.utf8))
+            let headers = ["authorization": "Bearer \(key)"].merging(headers) { $1 }
+            return LocalControlRequest(method: method, path: path, headers: headers, body: Data(body.utf8))
         }
 
         private func json(_ response: LocalControlResponse) throws -> [String: Any] {
@@ -103,7 +117,7 @@
 
         func testListsDisplays() throws {
             let response = LocalControlRouter.respond(
-                to: request("GET", "/v1/displays"), port: port, displays: FakeDisplays()
+                to: request("GET", "/v1/displays"), port: port, displays: FakeDisplays(), access: fixture.access
             )
             XCTAssertEqual(response.status, 200)
             let body = try json(response)
@@ -118,7 +132,7 @@
             let displays = FakeDisplays()
             let response = LocalControlRouter.respond(
                 to: request("PUT", "/v1/displays/\(uuid.lowercased())", body: "{\"brightness\": 5}"),
-                port: port, displays: displays
+                port: port, displays: displays, access: fixture.access
             )
             XCTAssertEqual(response.status, 200)
             XCTAssertEqual(try json(response)["brightness"] as? Int, 10, "Dimmerly's 10 % floor is reported back")
@@ -128,7 +142,7 @@
         func testAcceptsLocalhostAndIgnoresAQueryString() {
             let response = LocalControlRouter.respond(
                 to: request("GET", "/v1/displays?from=bar", headers: ["host": "localhost:47321"]),
-                port: port, displays: FakeDisplays()
+                port: port, displays: FakeDisplays(), access: fixture.access
             )
             XCTAssertEqual(response.status, 200)
         }
@@ -148,7 +162,7 @@
             for headers in cases {
                 let response = LocalControlRouter.respond(
                     to: request("PUT", "/v1/displays/\(uuid)", headers: headers, body: "{\"brightness\": 50}"),
-                    port: port, displays: displays
+                    port: port, displays: displays, access: fixture.access
                 )
                 XCTAssertEqual(response.status, 403, "\(headers)")
             }
@@ -159,7 +173,7 @@
             for value in ["cross-site", "same-site", "same-origin", "none"] {
                 let response = LocalControlRouter.respond(
                     to: request("GET", "/v1/displays", headers: ["host": "127.0.0.1:47321", "sec-fetch-site": value]),
-                    port: port, displays: FakeDisplays()
+                    port: port, displays: FakeDisplays(), access: fixture.access
                 )
                 XCTAssertEqual(response.status, 403, value)
             }
@@ -169,7 +183,8 @@
             let bodies = ["", "{}", "{\"brightness\": 101}", "{\"brightness\": -1}", "{\"brightness\": \"50\"}", "[50]"]
             for body in bodies {
                 let response = LocalControlRouter.respond(
-                    to: request("PUT", "/v1/displays/\(uuid)", body: body), port: port, displays: FakeDisplays()
+                    to: request("PUT", "/v1/displays/\(uuid)", body: body),
+                    port: port, displays: FakeDisplays(), access: fixture.access
                 )
                 XCTAssertEqual(response.status, 400, body)
             }
@@ -178,10 +193,13 @@
         func testAnswersUnknownDisplaysPathsAndMethods() {
             let displays = FakeDisplays()
             XCTAssertEqual(LocalControlRouter.respond(
-                to: request("PUT", "/v1/displays/NOPE", body: "{\"brightness\": 50}"), port: port, displays: displays
+                to: request("PUT", "/v1/displays/NOPE", body: "{\"brightness\": 50}"),
+                port: port, displays: displays, access: fixture.access
             ).status, 404)
             func status(_ method: String, _ path: String) -> Int {
-                LocalControlRouter.respond(to: request(method, path), port: port, displays: displays).status
+                LocalControlRouter.respond(
+                    to: request(method, path), port: port, displays: displays, access: fixture.access
+                ).status
             }
             XCTAssertEqual(status("GET", "/v2/displays"), 404)
             XCTAssertEqual(status("DELETE", "/v1/displays"), 405)
@@ -191,7 +209,7 @@
         // MARK: Server
 
         func testServesRequestsOnLoopbackWhileOn() async throws {
-            let server = LocalControlServer(displays: FakeDisplays(), port: 0)
+            let server = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: 0)
             server.start()
             defer { server.stop() }
             var boundPort: UInt16?
@@ -205,6 +223,7 @@
             let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/v1/displays/\(uuid)"))
             var put = URLRequest(url: url)
             put.httpMethod = "PUT"
+            put.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
             put.httpBody = Data("{\"brightness\": 42}".utf8)
             let (data, response) = try await URLSession.shared.data(for: put)
             XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
@@ -222,7 +241,7 @@
             let settings = AppSettings(defaults: defaults)
             XCTAssertFalse(settings.localControlEnabled, "Local Control is off until the user turns it on")
 
-            let server = LocalControlServer(displays: FakeDisplays(), port: 0)
+            let server = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: 0)
             defer { server.stop() }
             server.follow(settings)
             XCTAssertEqual(server.state, .stopped)
@@ -232,6 +251,118 @@
             }
             XCTAssertNotEqual(server.state, .stopped)
             XCTAssertTrue(AppSettings(defaults: defaults).localControlEnabled, "The choice is saved")
+        }
+
+        // MARK: Approval
+
+        private func authorized(_ url: URL) -> URLRequest {
+            var request = URLRequest(url: url)
+            request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+            return request
+        }
+
+        func testEveryDisplaysRequestNeedsAKey() {
+            let displays = FakeDisplays()
+            let requests = [("GET", "/v1/displays"), ("PUT", "/v1/displays/\(uuid)"), ("DELETE", "/v1/displays")]
+            for value in ["", "Bearer", "Bearer ", "Basic \(key)", key, "Bearer \(key)0", "Bearer x \(key)"] {
+                for (method, path) in requests {
+                    let response = LocalControlRouter.respond(
+                        to: request(
+                            method, path, headers: ["host": "127.0.0.1:47321", "authorization": value],
+                            body: "{\"brightness\": 50}"
+                        ),
+                        port: port, displays: displays, access: fixture.access
+                    )
+                    XCTAssertEqual(response.status, 401, "\(method) \(value.count)")
+                    XCTAssertEqual(response.headers["WWW-Authenticate"], "Bearer")
+                }
+            }
+            XCTAssertTrue(displays.writes.isEmpty)
+        }
+
+        /// The whole exchange over a real connection, as a client would make it.
+        func testPairsAndSetsBrightnessOverHTTP() async throws {
+            let (server, port) = try await startedServer(displays: FakeDisplays())
+            defer { server.stop() }
+            let base = "http://127.0.0.1:\(port)/v1"
+            func send(_ request: URLRequest) async throws -> (Int, [String: Any]) {
+                let (data, response) = try await URLSession.shared.data(for: request)
+                let status = try XCTUnwrap(response as? HTTPURLResponse).statusCode
+                return try (status, XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any]))
+            }
+            let list = try URLRequest(url: XCTUnwrap(URL(string: "\(base)/displays")))
+            let refused = try await send(list)
+            XCTAssertEqual(refused.0, 401, "URLSession hands the 401 to the client")
+
+            var post = try URLRequest(url: XCTUnwrap(URL(string: "\(base)/pairings")))
+            post.httpMethod = "POST"
+            post.httpBody = Data(#"{"name": "Second"}"#.utf8)
+            let created = try await send(post)
+            XCTAssertEqual(created.0, 201)
+            let id = try XCTUnwrap(created.1["id"] as? String)
+            try XCTUnwrap(fixture.prompt.decide)(true)
+            let approved = try await send(URLRequest(url: XCTUnwrap(URL(string: "\(base)/pairings/\(id)"))))
+            key = try XCTUnwrap(approved.1["key"] as? String)
+            let listed = try await send(authorized(XCTUnwrap(list.url)))
+            XCTAssertEqual(listed.0, 200)
+            XCTAssertEqual(fixture.access.apps.map(\.name), ["Mullion", "Second"])
+        }
+
+        func testRemovingAnAppCountsForAConnectionItAlreadyOpened() async throws {
+            let displays = FakeDisplays()
+            let (server, port) = try await startedServer(displays: displays)
+            defer { server.stop() }
+            let client = try await connect(to: port)
+            defer { client.cancel() }
+            await send(
+                "PUT /v1/displays/\(uuid) HTTP/1.1\r\nHost: 127.0.0.1:\(port)\r\n"
+                    + "Authorization: Bearer \(key)\r\nContent-Length: 17\r\n\r\n",
+                on: client
+            )
+            try await waitUntil("the server to hold the connection") { server.openConnectionCount == 1 }
+            let accepted = try XCTUnwrap(server.connectionsForTesting.first)
+            let queued = LocalControlRequest(
+                method: "PUT", path: "/v1/displays/\(uuid)",
+                headers: ["host": "127.0.0.1:\(port)", "authorization": "Bearer \(key)"],
+                body: Data("{\"brightness\":40}".utf8)
+            )
+
+            fixture.access.remove(fixture.access.apps[0].id)
+            XCTAssertEqual(server.answer(queued, on: accepted)?.status, 401, "Queued before the removal")
+            await send("{\"brightness\":40}", on: client)
+            let reply = await readToEnd(client)
+            XCTAssertTrue(String(data: reply.data, encoding: .utf8)?.hasPrefix("HTTP/1.1 401 ") ?? false)
+            XCTAssertTrue(displays.writes.isEmpty)
+        }
+
+        func testSwitchingOffDropsTheRequestAndItsPromptButKeepsApprovedApps() throws {
+            let settings = AppSettings(defaults: fixture.defaults)
+            settings.localControlEnabled = true
+            let server = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: 0)
+            defer { server.stop() }
+            server.follow(settings)
+            let id = try fixture.start("Other")
+            let click = try XCTUnwrap(fixture.prompt.decide)
+
+            settings.localControlEnabled = false
+            XCTAssertFalse(fixture.prompt.isShowing, "The prompt closes inside the change itself")
+            click(true)
+            XCTAssertNil(fixture.access.status(ofRequest: id))
+            XCTAssertEqual(fixture.access.apps.map(\.name), ["Mullion"])
+            XCTAssertNotNil(fixture.access.app(forKey: key), "Approved apps are kept for the next time it is on")
+        }
+
+        func testTheSwitchEndsThePauseAfterARefusal() throws {
+            let settings = AppSettings(defaults: fixture.defaults)
+            let server = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: 0)
+            defer { server.stop() }
+            server.follow(settings)
+            _ = try fixture.start()
+            try XCTUnwrap(fixture.prompt.decide)(false)
+            XCTAssertEqual(fixture.access.request(name: "Again"), .paused(retryAfter: 60))
+            settings.localControlEnabled = true
+            XCTAssertNoThrow(try fixture.start("Again"))
+            XCTAssertTrue(fixture.prompt.isShowing)
         }
 
         // MARK: Connection lifetime
@@ -249,7 +380,7 @@
         private func startedServer(
             displays: LocalControlDisplays, port: UInt16 = 0
         ) async throws -> (server: LocalControlServer, port: UInt16) {
-            let server = LocalControlServer(displays: displays, port: port)
+            let server = LocalControlServer(access: fixture.access, displays: displays, port: port)
             server.start()
             try await waitUntil("the server to listen") {
                 if case .listening = server.state {
@@ -326,7 +457,8 @@
             let accepted = try XCTUnwrap(server.connectionsForTesting.first)
             let queued = LocalControlRequest(
                 method: "PUT", path: "/v1/displays/\(uuid)",
-                headers: ["host": "127.0.0.1:\(port)"], body: Data("{\"brightness\":40}".utf8)
+                headers: ["host": "127.0.0.1:\(port)", "authorization": "Bearer \(key)"],
+                body: Data("{\"brightness\":40}".utf8)
             )
             XCTAssertEqual(server.answer(queued, on: accepted)?.status, 200, "Answered while Local Control is on")
 
@@ -446,7 +578,7 @@
             }
             let taken = UInt16(bigEndian: address.sin_port)
 
-            let server = LocalControlServer(displays: FakeDisplays(), port: taken)
+            let server = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: taken)
             defer { server.stop() }
             server.start()
             try await waitUntil("the port conflict") {
@@ -496,7 +628,9 @@
         private func startedServer(
             displays: LocalControlDisplays, requestTimeout: TimeInterval
         ) async throws -> (server: LocalControlServer, port: UInt16) {
-            let server = LocalControlServer(displays: displays, port: 0, requestTimeout: requestTimeout)
+            let server = LocalControlServer(
+                access: fixture.access, displays: displays, port: 0, requestTimeout: requestTimeout
+            )
             server.start()
             try await waitUntil("the server to listen") {
                 if case .listening = server.state {
@@ -534,7 +668,7 @@
 
             // The follow-up gets a fresh connection and a fresh 2 s budget.
             let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/v1/displays"))
-            let (_, response) = try await URLSession.shared.data(from: url)
+            let (_, response) = try await URLSession.shared.data(for: authorized(url))
             XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
         }
 
@@ -549,7 +683,8 @@
             let accepted = try XCTUnwrap(server.connectionsForTesting.first)
             let queued = LocalControlRequest(
                 method: "PUT", path: "/v1/displays/\(uuid)",
-                headers: ["host": "127.0.0.1:\(port)"], body: Data("{\"brightness\":40}".utf8)
+                headers: ["host": "127.0.0.1:\(port)", "authorization": "Bearer \(key)"],
+                body: Data("{\"brightness\":40}".utf8)
             )
 
             // Nothing yields between the check above and here, so the connection is still held.
@@ -586,7 +721,7 @@
             defer { defaults.removePersistentDomain(forName: suite) }
             let settings = AppSettings(defaults: defaults)
             settings.localControlEnabled = true
-            let server = LocalControlServer(displays: FakeDisplays(), port: fixed)
+            let server = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: fixed)
             defer { server.stop() }
             server.follow(settings)
             func waitListening() async throws {
@@ -609,7 +744,7 @@
             }
 
             let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(fixed)/v1/displays"))
-            let (_, response) = try await URLSession.shared.data(from: url)
+            let (_, response) = try await URLSession.shared.data(for: authorized(url))
             XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
         }
 
@@ -620,7 +755,7 @@
             let settings = AppSettings(defaults: defaults)
             settings.localControlEnabled = true
             let displays = FakeDisplays()
-            let server = LocalControlServer(displays: displays, port: 0)
+            let server = LocalControlServer(access: fixture.access, displays: displays, port: 0)
             defer { server.stop() }
             server.follow(settings)
             try await waitUntil("the server to listen") {
@@ -637,7 +772,8 @@
             let accepted = try XCTUnwrap(server.connectionsForTesting.first)
             let queued = LocalControlRequest(
                 method: "PUT", path: "/v1/displays/\(uuid)",
-                headers: ["host": "127.0.0.1:\(port)"], body: Data("{\"brightness\":40}".utf8)
+                headers: ["host": "127.0.0.1:\(port)", "authorization": "Bearer \(key)"],
+                body: Data("{\"brightness\":40}".utf8)
             )
 
             // Off and straight back on, with no chance for a deferred task to run in between.

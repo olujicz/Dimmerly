@@ -2,7 +2,7 @@
 //  LocalControlServer.swift
 //  Dimmerly
 //
-//  Local Control: an opt-in HTTP API on 127.0.0.1 that lets other apps on this Mac,
+//  Local Control: an opt-in HTTP API on 127.0.0.1 that lets apps the user has approved,
 //  such as a window manager's bar, read and set display brightness. Direct download only;
 //  the sandboxed App Store edition has no network server entitlement.
 //
@@ -84,6 +84,12 @@
     struct LocalControlResponse: Equatable {
         let status: Int
         let body: Data
+        var headers: [String: String] = [:]
+
+        private struct Failure: Encodable {
+            let error: String
+            var retryAfter: Int?
+        }
 
         static func json(_ status: Int, _ value: some Encodable) -> Self {
             let encoder = JSONEncoder()
@@ -92,7 +98,20 @@
         }
 
         static func error(_ status: Int, _ code: String) -> Self {
-            json(status, ["error": code])
+            json(status, Failure(error: code))
+        }
+
+        /// A refusal that is worth trying again after `seconds`.
+        static func error(_ status: Int, _ code: String, retryAfter seconds: Int) -> Self {
+            var response = json(status, Failure(error: code, retryAfter: seconds))
+            response.headers["Retry-After"] = String(seconds)
+            return response
+        }
+
+        static var unauthorized: Self {
+            var response = error(401, "unauthorized")
+            response.headers["WWW-Authenticate"] = "Bearer"
+            return response
         }
 
         var serialized: Data {
@@ -100,6 +119,7 @@
                 + "Content-Type: application/json\r\n"
                 + "Content-Length: \(body.count)\r\n"
                 + "Cache-Control: no-store\r\n"
+                + headers.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)\r\n" }.joined()
                 + "Connection: close\r\n\r\n"
             return Data(head.utf8) + body
         }
@@ -107,10 +127,14 @@
         private static func reason(_ status: Int) -> String {
             switch status {
             case 200: "OK"
+            case 201: "Created"
             case 400: "Bad Request"
+            case 401: "Unauthorized"
             case 403: "Forbidden"
             case 404: "Not Found"
             case 405: "Method Not Allowed"
+            case 409: "Conflict"
+            case 429: "Too Many Requests"
             default: "Error"
             }
         }
@@ -137,22 +161,56 @@
         func setLocalControlBrightness(_ percent: Double, forUUID uuid: String) -> LocalControlDisplay?
     }
 
-    /// The API, version 1:
+    /// The API, version 1. This is the contract clients are written and tested against.
     ///
-    /// - `GET /v1/displays` → `{"version": 1, "displays": [LocalControlDisplay]}`
+    /// ## Getting access
+    ///
+    /// An app asks once, when the user chooses to connect it, and keeps the key it is given.
+    ///
+    /// `POST /v1/pairings` with `{"name": "Mullion"}` asks the user for approval:
+    ///
+    /// - `201 {"expiresIn":120,"id":"<64 hex digits>","status":"pending"}`: Dimmerly is asking. Keep
+    ///   `id` secret; whoever holds it can collect the key. The name is shown as the app's own claim,
+    ///   without control and bidirectional characters and cut to 40 characters.
+    /// - `400 {"error":"invalid_name"}`: no name, or nothing visible in it.
+    /// - `409 {"error":"pairing_in_progress","retryAfter":90}`: another request is waiting. There
+    ///   is never more than one.
+    /// - `429 {"error":"pairing_paused","retryAfter":60}`: the last request was refused or left
+    ///   unanswered. The pause starts at a minute and doubles each time in a row, up to an hour. It
+    ///   applies to every app, and ends early when the user switches Local Control off and on.
+    ///
+    /// `retryAfter` is in seconds and is also sent as `Retry-After`.
+    ///
+    /// `GET /v1/pairings/{id}` says how it went. Ask at most every two seconds:
+    ///
+    /// - `200 {"expiresIn":118,"status":"pending"}`: not answered yet.
+    /// - `200 {"key":"<64 hex digits>","status":"approved"}`: the key, sent this once. The request is
+    ///   then gone. A key not collected within five minutes of the approval is void.
+    /// - `200 {"status":"denied"}` or `200 {"status":"expired"}`: ask again only when the user does.
+    /// - `404 {"error":"unknown_pairing"}`: no such request, or it is over: the key was collected, the
+    ///   request is more than five minutes past its end, or Local Control was switched off.
+    ///
+    /// ## Using it
+    ///
+    /// Requests for displays need `Authorization: Bearer <key>`. Without a valid key the answer is
+    /// `401 {"error":"unauthorized"}`, which also means that the user removed the app: drop the key
+    /// and let the user connect again.
+    ///
+    /// - `GET /v1/displays` → `{"displays":[LocalControlDisplay],"version":1}`
     /// - `PUT /v1/displays/{uuid}` with `{"brightness": 0–100}` → the display after the change.
     ///   A 200 means Dimmerly accepted the value (raised to its 10 % floor) and sent it on; it
     ///   does not mean the monitor confirmed it.
     ///
-    /// Every request must name this server in `Host` (`127.0.0.1:port` or `localhost:port`) and
-    /// carry neither `Origin` nor `Sec-Fetch-Site`. A web page can still make a simple GET that
-    /// carries no `Origin`, but it cannot read the reply, and the PUT that changes brightness
-    /// needs a CORS preflight this server never grants and always sends `Origin`. Browsers that
-    /// support Fetch Metadata add `Sec-Fetch-Site` to requests for URLs they treat as
-    /// trustworthy, which 127.0.0.1 and localhost are in Chromium (checked there; not checked in
-    /// Safari or Firefox). That closes the GET as an extra layer; local apps don't send it.
-    /// The `Host` check defeats DNS rebinding. Nothing here distinguishes one local app from
-    /// another: any process that can reach 127.0.0.1, under any user account, can use the API.
+    /// ## What is protected
+    ///
+    /// Every request, for pairings too, must name this server in `Host` (`127.0.0.1:port` or
+    /// `localhost:port`) and carry neither `Origin` nor `Sec-Fetch-Site`. Web pages therefore can't
+    /// ask for approval (a POST always carries `Origin`), and have no key. The `Host` check defeats
+    /// DNS rebinding.
+    ///
+    /// The key keeps out every app the user has not approved, under any user account. It can't
+    /// protect against software already running in the user's own account, which could read the key
+    /// where the approved app keeps it.
     @MainActor
     enum LocalControlRouter {
         static let version = 1
@@ -166,10 +224,22 @@
             let brightness: Double?
         }
 
+        private struct PairingRequest: Decodable {
+            let name: String
+        }
+
+        private struct Pairing: Encodable {
+            let status: String
+            var id: String?
+            var key: String?
+            var expiresIn: Int?
+        }
+
         static func respond(
             to request: LocalControlRequest,
             port: UInt16,
-            displays: LocalControlDisplays
+            displays: LocalControlDisplays,
+            access: LocalControlAccess
         ) -> LocalControlResponse {
             guard request.headers["origin"] == nil, request.headers["sec-fetch-site"] == nil else {
                 return .error(403, "origin_not_allowed")
@@ -180,10 +250,56 @@
             }
             let path = request.path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)[0]
             let parts = path.split(separator: "/")
-            guard parts.count >= 2, parts.count <= 3, parts[0] == "v1", parts[1] == "displays" else {
+            guard parts.count >= 2, parts.count <= 3, parts[0] == "v1" else { return .error(404, "not_found") }
+            let item = parts.count == 3 ? String(parts[2]) : nil
+            switch parts[1] {
+            case "pairings":
+                return pairing(request, id: item, access: access)
+            case "displays":
+                guard let key = bearerKey(request), access.app(forKey: key) != nil else { return .unauthorized }
+                return display(request, uuid: item, displays: displays)
+            default:
                 return .error(404, "not_found")
             }
-            if parts.count == 2 {
+        }
+
+        private static func bearerKey(_ request: LocalControlRequest) -> String? {
+            let parts = request.headers["authorization"]?.split(separator: " ") ?? []
+            guard parts.count == 2, parts[0].lowercased() == "bearer" else { return nil }
+            return String(parts[1])
+        }
+
+        private static func pairing(
+            _ request: LocalControlRequest, id: String?, access: LocalControlAccess
+        ) -> LocalControlResponse {
+            guard let id else {
+                guard request.method == "POST" else { return .error(405, "method_not_allowed") }
+                guard let wanted = try? JSONDecoder().decode(PairingRequest.self, from: request.body),
+                      let name = LocalControlAppName.cleaned(wanted.name)
+                else { return .error(400, "invalid_name") }
+                switch access.request(name: name) {
+                case let .created(id, expiresIn):
+                    return .json(201, Pairing(status: "pending", id: id, expiresIn: expiresIn))
+                case let .busy(seconds):
+                    return .error(409, "pairing_in_progress", retryAfter: seconds)
+                case let .paused(seconds):
+                    return .error(429, "pairing_paused", retryAfter: seconds)
+                }
+            }
+            guard request.method == "GET" else { return .error(405, "method_not_allowed") }
+            switch access.status(ofRequest: id) {
+            case let .pending(expiresIn): return .json(200, Pairing(status: "pending", expiresIn: expiresIn))
+            case let .approved(key): return .json(200, Pairing(status: "approved", key: key))
+            case .denied: return .json(200, Pairing(status: "denied"))
+            case .expired: return .json(200, Pairing(status: "expired"))
+            case nil: return .error(404, "unknown_pairing")
+            }
+        }
+
+        private static func display(
+            _ request: LocalControlRequest, uuid: String?, displays: LocalControlDisplays
+        ) -> LocalControlResponse {
+            guard let uuid else {
                 guard request.method == "GET" else { return .error(405, "method_not_allowed") }
                 return .json(200, DisplayList(version: version, displays: displays.localControlDisplays))
             }
@@ -191,7 +307,7 @@
             guard let change = try? JSONDecoder().decode(BrightnessChange.self, from: request.body),
                   let brightness = change.brightness, brightness.isFinite, (0 ... 100).contains(brightness)
             else { return .error(400, "invalid_brightness") }
-            guard let display = displays.setLocalControlBrightness(brightness, forUUID: String(parts[2])) else {
+            guard let display = displays.setLocalControlBrightness(brightness, forUUID: uuid) else {
                 return .error(404, "unknown_display")
             }
             return .json(200, display)
@@ -248,7 +364,9 @@
     @MainActor
     @Observable
     final class LocalControlServer {
-        static let shared = LocalControlServer()
+        static let shared = LocalControlServer(
+            access: LocalControlAccess(defaults: .standard, prompt: LocalControlPrompt())
+        )
         nonisolated static let defaultPort: UInt16 = 47321
 
         enum State: Equatable {
@@ -282,6 +400,8 @@
             let deadline: ContinuousClock.Instant
         }
 
+        /// The approved apps, and the request for approval that may be waiting.
+        @ObservationIgnored let access: LocalControlAccess
         @ObservationIgnored private let displays: LocalControlDisplays
         @ObservationIgnored private let port: UInt16
         @ObservationIgnored private let requestTimeout: TimeInterval
@@ -306,10 +426,12 @@
         }
 
         init(
+            access: LocalControlAccess,
             displays: LocalControlDisplays? = nil,
             port: UInt16 = LocalControlServer.defaultPort,
             requestTimeout: TimeInterval = LocalControlServer.defaultRequestTimeout
         ) {
+            self.access = access
             self.displays = displays ?? BrightnessManager.shared
             self.port = port
             self.requestTimeout = requestTimeout
@@ -331,7 +453,10 @@
                 _ = settings.localControlEnabled
             } onChange: { [weak self] in
                 // `AppSettings` is main-actor isolated, so this runs on the main actor.
-                MainActor.assumeIsolated { self?.stop() }
+                MainActor.assumeIsolated {
+                    self?.stop()
+                    self?.access.allowRequestsAgain()
+                }
                 Task { @MainActor in self?.follow(settings) }
             }
         }
@@ -368,8 +493,8 @@
             listener.start(queue: queue)
         }
 
-        /// Stops listening and closes every open connection, so nothing accepted before this
-        /// call can still be answered.
+        /// Stops listening, closes every open connection and drops a request for approval with its
+        /// prompt, so nothing accepted before this call can still be answered. Approved apps stay.
         func stop() {
             listener?.cancel()
             listener = nil
@@ -378,6 +503,7 @@
         }
 
         private func closeConnections() {
+            access.cancelRequests()
             for entry in connections.values {
                 entry.timeout.cancel()
                 entry.connection.cancel()
@@ -454,13 +580,14 @@
 
         /// The response to a whole request, or nil when `connection` no longer holds a slot with
         /// the listener running now, or its deadline has passed. That drops a request that was
-        /// queued, or whose connection was still open, when `stop()` ran or the timeout fired.
+        /// queued, or whose connection was still open, when `stop()` ran or the timeout fired. The
+        /// app's key is checked here too, so removing an app counts for connections it has open.
         func answer(_ request: LocalControlRequest, on connection: NWConnection) -> LocalControlResponse? {
             guard let entry = connections[ObjectIdentifier(connection)], entry.connection === connection,
                   let listener, entry.listener == ObjectIdentifier(listener),
                   ContinuousClock.now < entry.deadline
             else { return nil }
-            return LocalControlRouter.respond(to: request, port: entry.port, displays: displays)
+            return LocalControlRouter.respond(to: request, port: entry.port, displays: displays, access: access)
         }
 
         /// Gives a connection's slot back. A connection can report its end more than once
