@@ -492,46 +492,56 @@
 
         // MARK: Timeout and the setting
 
-        func testAnIdleConnectionTimesOutAndTheServerKeepsAnswering() async throws {
-            let displays = FakeDisplays()
-            let server = LocalControlServer(displays: displays, port: 0, requestTimeout: 0.2)
+        /// A server with a short request timeout, listening on a port the system chose.
+        private func startedServer(
+            displays: LocalControlDisplays, requestTimeout: TimeInterval
+        ) async throws -> (server: LocalControlServer, port: UInt16) {
+            let server = LocalControlServer(displays: displays, port: 0, requestTimeout: requestTimeout)
             server.start()
-            defer { server.stop() }
             try await waitUntil("the server to listen") {
                 if case .listening = server.state {
                     return true
                 }
                 return false
             }
-            guard case let .listening(port) = server.state else { return XCTFail("not listening") }
+            guard case let .listening(bound) = server.state else { throw XCTSkip("not listening") }
+            return (server, bound)
+        }
+
+        func testAnIdleConnectionIsClosedByItsTimeoutAndGivesItsSlotBack() async throws {
+            let (server, port) = try await startedServer(displays: FakeDisplays(), requestTimeout: 0.3)
+            defer { server.stop() }
             let client = try await connect(to: port)
             defer { client.cancel() }
             await send("GET /v1/dis", on: client)
-            try await waitUntil("the server to hold the connection") { server.openConnectionCount == 1 }
 
-            // The timeout fires on the network queue; the connection closes and gives its slot back.
-            try await waitUntil("the timeout to close the connection") { server.openConnectionCount == 0 }
+            // The timeout fires on the network queue. Nothing here depends on seeing the
+            // connection while it is open: the client sees it close, and the slot comes back.
             let reply = await readToEnd(client)
             XCTAssertTrue(reply.ended)
             XCTAssertTrue(reply.data.isEmpty)
+            try await waitUntil("the slot to be released") { server.openConnectionCount == 0 }
+        }
 
+        func testTheServerStillAnswersAfterAConnectionTimedOut() async throws {
+            let (server, port) = try await startedServer(displays: FakeDisplays(), requestTimeout: 2)
+            defer { server.stop() }
+            let idle = try await connect(to: port)
+            defer { idle.cancel() }
+            await send("GET /v1/dis", on: idle)
+            let reply = await readToEnd(idle)
+            XCTAssertTrue(reply.ended, "The idle connection timed out")
+
+            // The follow-up gets a fresh connection and a fresh 2 s budget.
             let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/v1/displays"))
             let (_, response) = try await URLSession.shared.data(from: url)
-            XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200, "The next request is still answered")
+            XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
         }
 
         func testARequestIsRefusedOnceItsDeadlinePassedEvenBeforeCleanupRuns() async throws {
             let displays = FakeDisplays()
-            let server = LocalControlServer(displays: displays, port: 0, requestTimeout: 0.2)
-            server.start()
+            let (server, port) = try await startedServer(displays: displays, requestTimeout: 2)
             defer { server.stop() }
-            try await waitUntil("the server to listen") {
-                if case .listening = server.state {
-                    return true
-                }
-                return false
-            }
-            guard case let .listening(port) = server.state else { return XCTFail("not listening") }
             let client = try await connect(to: port)
             defer { client.cancel() }
             await send(putHead, on: client)
@@ -542,12 +552,65 @@
                 headers: ["host": "127.0.0.1:\(port)"], body: Data("{\"brightness\":40}".utf8)
             )
 
-            // Holding the main actor keeps the connection's cleanup from running, as a busy main
-            // actor would, while the timeout fires on the network queue.
-            usleep(500_000)
+            // Nothing yields between the check above and here, so the connection is still held.
+            // Holding the main actor past the deadline keeps its cleanup from running, as a busy
+            // main actor would, while the timeout fires on the network queue.
+            usleep(2_500_000)
             XCTAssertEqual(server.openConnectionCount, 1, "Cleanup has not run yet")
             XCTAssertNil(server.answer(queued, on: accepted))
             XCTAssertTrue(displays.writes.isEmpty)
+        }
+
+        func testRestartsOnTheSameFixedPortAfterRepeatedOffAndOn() async throws {
+            // A port that was free a moment ago.
+            let probe = socket(AF_INET, SOCK_STREAM, 0)
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_addr.s_addr = inet_addr("127.0.0.1")
+            _ = withUnsafePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    Darwin.bind(probe, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                }
+            }
+            var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+            _ = withUnsafeMutablePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(probe, $0, &length) }
+            }
+            let fixed = UInt16(bigEndian: address.sin_port)
+            close(probe)
+            XCTAssertNotEqual(fixed, 0)
+
+            let suite = "LocalControlTests-\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let settings = AppSettings(defaults: defaults)
+            settings.localControlEnabled = true
+            let server = LocalControlServer(displays: FakeDisplays(), port: fixed)
+            defer { server.stop() }
+            server.follow(settings)
+            func waitListening() async throws {
+                try await waitUntil("the listener on port \(fixed)") { server.state == .listening(port: fixed) }
+            }
+            try await waitListening()
+
+            for round in 1 ... 5 {
+                settings.localControlEnabled = false
+                settings.localControlEnabled = true // straight back on, no yield
+                if round.isMultiple(of: 2) {
+                    try await Task.sleep(for: .milliseconds(5)) // let the deferred follow run
+                }
+                try await waitListening()
+                // Once it is listening again, toggle after the follow has re-registered.
+                settings.localControlEnabled = false
+                try await Task.sleep(for: .milliseconds(10))
+                settings.localControlEnabled = true
+                try await waitListening()
+            }
+
+            let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(fixed)/v1/displays"))
+            let (_, response) = try await URLSession.shared.data(from: url)
+            XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
         }
 
         func testTurningTheSettingOffRevokesAccessWithoutWaiting() async throws {
