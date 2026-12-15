@@ -163,6 +163,14 @@
 
     /// The API, version 1. This is the contract clients are written and tested against.
     ///
+    /// ## Who can connect
+    ///
+    /// Only programs of the user running Dimmerly. A connection from another user account, root
+    /// included, is closed without an answer before anything is read from it, so it can't ask for
+    /// approval, use up the one waiting request or cause a pause. `LocalControlPeer` finds the
+    /// process by the connection's addresses and ports; when it finds none, the connection is
+    /// closed as well. A proxy the user runs counts as the user.
+    ///
     /// ## Getting access
     ///
     /// An app asks once, when the user chooses to connect it, and keeps the key it is given.
@@ -171,7 +179,8 @@
     ///
     /// - `201 {"expiresIn":120,"id":"<64 hex digits>","status":"pending"}`: Dimmerly is asking. Keep
     ///   `id` secret; whoever holds it can collect the key. The name is shown as the app's own claim,
-    ///   without control and bidirectional characters and cut to 40 characters.
+    ///   without control and bidirectional characters and cut to 40 characters, next to the program
+    ///   that holds the connection.
     /// - `400 {"error":"invalid_name"}`: no name, or nothing visible in it.
     /// - `409 {"error":"pairing_in_progress","retryAfter":90}`: another request is waiting. There
     ///   is never more than one.
@@ -208,9 +217,13 @@
     /// ask for approval (a POST always carries `Origin`), and have no key. The `Host` check defeats
     /// DNS rebinding.
     ///
-    /// The key keeps out every app the user has not approved, under any user account. It can't
-    /// protect against software already running in the user's own account, which could read the key
-    /// where the approved app keeps it.
+    /// Other user accounts are refused before they can send anything, even with a key. Within the
+    /// user's own account the key keeps out apps that aren't approved. It can't protect against
+    /// software there that reads the key where the approved app keeps it. Which program holds the
+    /// connection is shown when the user approves it and is not compared again later.
+    ///
+    /// Switching Local Control off pauses approved apps; they work again once it is back on.
+    /// Removing an app ends its access for good.
     @MainActor
     enum LocalControlRouter {
         static let version = 1
@@ -239,7 +252,8 @@
             to request: LocalControlRequest,
             port: UInt16,
             displays: LocalControlDisplays,
-            access: LocalControlAccess
+            access: LocalControlAccess,
+            peer: LocalControlPeer
         ) -> LocalControlResponse {
             guard request.headers["origin"] == nil, request.headers["sec-fetch-site"] == nil else {
                 return .error(403, "origin_not_allowed")
@@ -254,7 +268,7 @@
             let item = parts.count == 3 ? String(parts[2]) : nil
             switch parts[1] {
             case "pairings":
-                return pairing(request, id: item, access: access)
+                return pairing(request, id: item, access: access, peer: peer)
             case "displays":
                 guard let key = bearerKey(request), access.app(forKey: key) != nil else { return .unauthorized }
                 return display(request, uuid: item, displays: displays)
@@ -270,14 +284,14 @@
         }
 
         private static func pairing(
-            _ request: LocalControlRequest, id: String?, access: LocalControlAccess
+            _ request: LocalControlRequest, id: String?, access: LocalControlAccess, peer: LocalControlPeer
         ) -> LocalControlResponse {
             guard let id else {
                 guard request.method == "POST" else { return .error(405, "method_not_allowed") }
                 guard let wanted = try? JSONDecoder().decode(PairingRequest.self, from: request.body),
                       let name = LocalControlAppName.cleaned(wanted.name)
                 else { return .error(400, "invalid_name") }
-                switch access.request(name: name) {
+                switch access.request(name: name, from: peer) {
                 case let .created(id, expiresIn):
                     return .json(201, Pairing(status: "pending", id: id, expiresIn: expiresIn))
                 case let .busy(seconds):
@@ -398,6 +412,8 @@
             let timeout: DispatchWorkItem
             /// After this the request is refused even if the connection's cleanup has not run yet.
             let deadline: ContinuousClock.Instant
+            /// The process at the other end, once found. Nothing is read or answered before.
+            var peer: LocalControlPeer?
         }
 
         /// The approved apps, and the request for approval that may be waiting.
@@ -406,7 +422,12 @@
         @ObservationIgnored private let port: UInt16
         @ObservationIgnored private let requestTimeout: TimeInterval
         @ObservationIgnored private let queue = DispatchQueue(label: "rs.in.olujic.dimmerly.local-control")
+        /// Looking for a connection's process takes up to a millisecond or so; not on the main
+        /// actor, and not on the queue that runs the timeouts.
+        @ObservationIgnored private let peerQueue = DispatchQueue(label: "rs.in.olujic.dimmerly.local-control.peer")
+        @ObservationIgnored private let findPeer: @Sendable (LocalControlConnectionAddress) -> LocalControlPeer?
         @ObservationIgnored private var listener: NWListener?
+        @ObservationIgnored private(set) var isShutDown = false
         /// Every connection that holds a slot. A connection leaves this table exactly once, which
         /// is also what releases its slot, and `stop()` empties it.
         @ObservationIgnored private var connections: [ObjectIdentifier: Entry] = [:]
@@ -416,9 +437,9 @@
             connections.count
         }
 
-        /// The accepted connections and the running listener, for tests.
+        /// The connections whose process was found, and the running listener, for tests.
         var connectionsForTesting: [NWConnection] {
-            connections.values.map(\.connection)
+            connections.values.filter { $0.peer != nil }.map(\.connection)
         }
 
         var listenerForTesting: NWListener? {
@@ -429,12 +450,14 @@
             access: LocalControlAccess,
             displays: LocalControlDisplays? = nil,
             port: UInt16 = LocalControlServer.defaultPort,
-            requestTimeout: TimeInterval = LocalControlServer.defaultRequestTimeout
+            requestTimeout: TimeInterval = LocalControlServer.defaultRequestTimeout,
+            findPeer: @escaping @Sendable (LocalControlConnectionAddress) -> LocalControlPeer? = LocalControlPeer.find
         ) {
             self.access = access
             self.displays = displays ?? BrightnessManager.shared
             self.port = port
             self.requestTimeout = requestTimeout
+            self.findPeer = findPeer
         }
 
         /// Starts or stops the server with `settings.localControlEnabled`, now and on every change.
@@ -462,7 +485,7 @@
         }
 
         func start() {
-            guard listener == nil else { return }
+            guard listener == nil, !isShutDown else { return }
             let parameters = NWParameters.tcp
             parameters.acceptLocalOnly = true
             parameters.allowLocalEndpointReuse = true
@@ -500,6 +523,13 @@
             listener = nil
             closeConnections()
             state = .stopped
+        }
+
+        /// Stops for good, because Dimmerly is quitting. Quitting can take a while, and nothing may
+        /// start Local Control again meanwhile.
+        func shutDown() {
+            isShutDown = true
+            stop()
         }
 
         private func closeConnections() {
@@ -566,6 +596,35 @@
             }
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + requestTimeout, execute: timeout)
+            let address = LocalControlConnectionAddress(client: connection.endpoint, serverPort: boundPort)
+            Self.identify(address, on: peerQueue, with: findPeer) { [weak self] peer in
+                self?.identified(connection, as: peer)
+            }
+        }
+
+        /// Runs the lookup on `queue`. Built outside the main actor for the same reason as the
+        /// timeout below.
+        private nonisolated static func identify(
+            _ address: LocalControlConnectionAddress?,
+            on queue: DispatchQueue,
+            with findPeer: @escaping @Sendable (LocalControlConnectionAddress) -> LocalControlPeer?,
+            then: @escaping @MainActor (LocalControlPeer?) -> Void
+        ) {
+            queue.async {
+                let peer = address.flatMap(findPeer)
+                Task { @MainActor in then(peer) }
+            }
+        }
+
+        /// Starts reading from a connection of this user, and closes any other one unread.
+        private func identified(_ connection: NWConnection, as peer: LocalControlPeer?) {
+            let id = ObjectIdentifier(connection)
+            guard connections[id]?.connection === connection else { return }
+            guard let peer else {
+                connectionEnded(connection)
+                return
+            }
+            connections[id]?.peer = peer
             Self.receive(on: connection, buffer: Data()) { [weak self] request in
                 self?.answer(request, on: connection)
             }
@@ -578,16 +637,19 @@
             DispatchWorkItem { connection.cancel() }
         }
 
-        /// The response to a whole request, or nil when `connection` no longer holds a slot with
+        /// The response to a whole request, or nil when the process behind `connection` isn't known
+        /// to be this user's, when `connection` no longer holds a slot with
         /// the listener running now, or its deadline has passed. That drops a request that was
         /// queued, or whose connection was still open, when `stop()` ran or the timeout fired. The
         /// app's key is checked here too, so removing an app counts for connections it has open.
         func answer(_ request: LocalControlRequest, on connection: NWConnection) -> LocalControlResponse? {
             guard let entry = connections[ObjectIdentifier(connection)], entry.connection === connection,
-                  let listener, entry.listener == ObjectIdentifier(listener),
+                  let peer = entry.peer, let listener, entry.listener == ObjectIdentifier(listener),
                   ContinuousClock.now < entry.deadline
             else { return nil }
-            return LocalControlRouter.respond(to: request, port: entry.port, displays: displays, access: access)
+            return LocalControlRouter.respond(
+                to: request, port: entry.port, displays: displays, access: access, peer: peer
+            )
         }
 
         /// Gives a connection's slot back. A connection can report its end more than once

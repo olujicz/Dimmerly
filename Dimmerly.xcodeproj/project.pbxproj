@@ -124,6 +124,7 @@
 		PT00000000000000000012 /* PollingTimerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = PT00000000000000000002 /* PollingTimerTests.swift */; };
 		LC00000000000000000011 /* LocalControlServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = LC00000000000000000001 /* LocalControlServer.swift */; };
 		LC00000000000000000014 /* LocalControlPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = LC00000000000000000004 /* LocalControlPrompt.swift */; };
+		LC00000000000000000016 /* LocalControlPeer.swift in Sources */ = {isa = PBXBuildFile; fileRef = LC00000000000000000006 /* LocalControlPeer.swift */; };
 		LC00000000000000000013 /* LocalControlAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = LC00000000000000000003 /* LocalControlAccess.swift */; };
 		LC00000000000000000012 /* LocalControlTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LC00000000000000000002 /* LocalControlTests.swift */; };
 		LC00000000000000000015 /* LocalControlAccessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LC00000000000000000005 /* LocalControlAccessTests.swift */; };
@@ -356,6 +357,7 @@
 		PT00000000000000000002 /* PollingTimerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PollingTimerTests.swift; sourceTree = "<group>"; };
 		LC00000000000000000001 /* LocalControlServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalControlServer.swift; sourceTree = "<group>"; };
 		LC00000000000000000004 /* LocalControlPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalControlPrompt.swift; sourceTree = "<group>"; };
+		LC00000000000000000006 /* LocalControlPeer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalControlPeer.swift; sourceTree = "<group>"; };
 		LC00000000000000000003 /* LocalControlAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalControlAccess.swift; sourceTree = "<group>"; };
 		LC00000000000000000002 /* LocalControlTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalControlTests.swift; sourceTree = "<group>"; };
 		LC00000000000000000005 /* LocalControlAccessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalControlAccessTests.swift; sourceTree = "<group>"; };
@@ -625,6 +627,7 @@
 				PT00000000000000000001 /* PollingTimer.swift */,
 				LC00000000000000000001 /* LocalControlServer.swift */,
 				LC00000000000000000004 /* LocalControlPrompt.swift */,
+				LC00000000000000000006 /* LocalControlPeer.swift */,
 				LC00000000000000000003 /* LocalControlAccess.swift */,
 				HM00000000000000000001 /* HiDPIModeManager.swift */,
 				HO00000000000000000001 /* HiDPIOverride.swift */,
@@ -1068,6 +1071,7 @@
 				PT00000000000000000011 /* PollingTimer.swift in Sources */,
 				LC00000000000000000011 /* LocalControlServer.swift in Sources */,
 				LC00000000000000000014 /* LocalControlPrompt.swift in Sources */,
+				LC00000000000000000016 /* LocalControlPeer.swift in Sources */,
 				LC00000000000000000013 /* LocalControlAccess.swift in Sources */,
 				HM00000000000000000011 /* HiDPIModeManager.swift in Sources */,
 				HO00000000000000000011 /* HiDPIOverride.swift in Sources */,

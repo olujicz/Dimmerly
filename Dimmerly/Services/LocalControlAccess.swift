@@ -18,20 +18,26 @@
         let id: UUID
         /// The name the app gave itself, cleaned by `LocalControlAppName`. Not verified.
         let name: String
+        /// The program that asked, found from its connection. For the user to recognize; later
+        /// requests aren't checked against it.
+        let programPath: String?
         /// SHA-256 of the key. The key is 256 random bits, so it needs no salt or slow hash.
         let keyHash: Data
         let approvedAt: Date
+
+        var program: LocalControlProgram? {
+            LocalControlProgram(path: programPath)
+        }
     }
 
     /// Makes the name an app sent safe to show. The app is not trusted yet, so the name must not
     /// be able to reorder, hide or push away Dimmerly's own words.
     enum LocalControlAppName {
         static let maximumCharacters = 40
-        /// Also limits stacked combining marks, which count as one character.
-        static let maximumScalars = 80
-
         /// The name to show, or nil if nothing visible is left of it.
-        static func cleaned(_ raw: String) -> String? {
+        static func cleaned(_ raw: String, limit maximumCharacters: Int = maximumCharacters) -> String? {
+            // Also limits stacked combining marks, which count as one character.
+            let maximumScalars = 2 * maximumCharacters
             var scalars = String.UnicodeScalarView()
             for scalar in raw.precomposedStringWithCanonicalMapping.unicodeScalars {
                 if scalar.properties.isWhitespace {
@@ -69,7 +75,7 @@
     @MainActor
     protocol LocalControlPrompting: AnyObject {
         /// Shows the question. `decide` is called with the answer, at most once per question.
-        func show(appName: String, decide: @escaping @MainActor (Bool) -> Void)
+        func show(appName: String, program: LocalControlProgram?, decide: @escaping @MainActor (Bool) -> Void)
         /// Takes the question away unanswered. Does nothing when none is shown.
         func dismiss()
     }
@@ -118,6 +124,7 @@
 
         private struct Request {
             let name: String
+            let programPath: String?
             var phase: Phase
             var deadline: ContinuousClock.Instant
 
@@ -192,8 +199,8 @@
         // MARK: Requests for approval
 
         /// Starts a request and shows it to the user, unless one is waiting or requests are paused.
-        /// `name` must come from `LocalControlAppName.cleaned`.
-        func request(name: String) -> RequestResult {
+        /// `name` must come from `LocalControlAppName.cleaned`; `peer` is the process that asks.
+        func request(name: String, from peer: LocalControlPeer) -> RequestResult {
             settle()
             if let waiting = requests.values.first(where: \.isPending) {
                 return .busy(retryAfter: seconds(until: waiting.deadline))
@@ -204,9 +211,11 @@
             let id = Self.randomToken()
             let hash = Self.hash(id)
             let deadline = now() + answerTime
-            requests[hash] = Request(name: name, phase: .pending, deadline: deadline)
+            requests[hash] = Request(
+                name: name, programPath: peer.programPath, phase: .pending, deadline: deadline
+            )
             scheduleExpiry()
-            prompt.show(appName: name) { [weak self] allowed in
+            prompt.show(appName: name, program: LocalControlProgram(path: peer.programPath)) { [weak self] allowed in
                 self?.answer(hash, allowed: allowed)
             }
             return .created(id: id, expiresIn: seconds(until: deadline))
@@ -237,7 +246,10 @@
             prompt.dismiss()
             if allowed {
                 let key = Self.randomToken()
-                let app = LocalControlApp(id: UUID(), name: request.name, keyHash: Self.hash(key), approvedAt: Date())
+                let app = LocalControlApp(
+                    id: UUID(), name: request.name, programPath: request.programPath,
+                    keyHash: Self.hash(key), approvedAt: Date()
+                )
                 apps.append(app)
                 requests[hash]?.phase = .approved(app: app.id, key: key)
                 requests[hash]?.deadline = now() + Self.collectTime

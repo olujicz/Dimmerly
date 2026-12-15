@@ -171,7 +171,7 @@ struct GeneralSettingsTab: View {
             } footer: {
                 Text(
                     // swiftlint:disable:next line_length
-                    "Apps connect at 127.0.0.1, port \(port). Apps you haven’t approved, including those under other accounts, can’t use it. Software already running in your account could still steal an approved app’s key. Web pages and other computers can’t use it."
+                    "Apps in your account connect at 127.0.0.1, port \(port), once you approve them. Other accounts, web pages and other computers are refused. Software already running in your account could still steal an approved app’s key. Turning this off pauses approved apps; Remove ends an app’s access."
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -185,8 +185,15 @@ struct GeneralSettingsTab: View {
                 }
                 .accessibilityLabel(Text("Remove \(app.name)"))
             } label: {
-                Text(verbatim: app.name)
-                    .lineLimit(1)
+                Group {
+                    if let program = app.program {
+                        Text("\(app.name), from \(program.name)")
+                            .help(Text(verbatim: program.path))
+                    } else {
+                        Text("\(app.name), from an unidentified program")
+                    }
+                }
+                .lineLimit(2)
                 Text("Approved \(app.approvedAt, format: .dateTime.day().month().year())")
             }
         }

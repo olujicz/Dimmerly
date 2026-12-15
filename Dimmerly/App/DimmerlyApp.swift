@@ -580,6 +580,8 @@ final class DimmerlyAppDelegate: NSObject, NSApplicationDelegate {
 
     #if !APPSTORE
         func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+            // First, because quitting can still wait for the displays below.
+            LocalControlServer.shared.shutDown()
             guard !isHostingUnitTests, services.isConfigured, DisplayStandbyCoordinator.shared.blocksSleep else {
                 return .terminateNow
             }

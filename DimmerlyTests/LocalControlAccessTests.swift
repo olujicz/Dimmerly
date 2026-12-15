@@ -8,18 +8,24 @@
     @testable import Dimmerly
     import XCTest
 
+    extension LocalControlPeer {
+        static let omniWM = LocalControlPeer(programPath: "/Applications/OmniWM.app/Contents/MacOS/OmniWM")
+    }
+
     /// Records the questions asked and lets a test answer the one that is showing.
     @MainActor
     final class FakeLocalControlPrompt: LocalControlPrompting {
         private(set) var asked: [String] = []
+        private(set) var program: LocalControlProgram?
         private(set) var decide: (@MainActor (Bool) -> Void)?
 
         var isShowing: Bool {
             decide != nil
         }
 
-        func show(appName: String, decide: @escaping @MainActor (Bool) -> Void) {
+        func show(appName: String, program: LocalControlProgram?, decide: @escaping @MainActor (Bool) -> Void) {
             asked.append(appName)
+            self.program = program
             self.decide = decide
         }
 
@@ -56,7 +62,7 @@
         }
 
         func start(_ name: String = "Mullion") throws -> String {
-            guard case let .created(id, _) = access.request(name: name) else {
+            guard case let .created(id, _) = access.request(name: name, from: .omniWM) else {
                 throw CocoaError(.featureUnsupported)
             }
             return id
@@ -113,7 +119,7 @@
                     headers: ["host": "127.0.0.1:47321"].merging(headers) { $1 },
                     body: Data(body.utf8)
                 ),
-                port: 47321, displays: NoDisplays(), access: access
+                port: 47321, displays: NoDisplays(), access: access, peer: .omniWM
             )
             return (response.status, String(data: response.body, encoding: .utf8) ?? "")
         }
@@ -219,7 +225,7 @@
             }
         }
 
-        func testComparesEveryByte() {
+        func testTellsEqualHashesFromDifferentOnes() {
             let bytes = Data([1, 2, 3])
             XCTAssertTrue(LocalControlAccess.constantTimeEqual(bytes, Data([1, 2, 3])))
             XCTAssertFalse(LocalControlAccess.constantTimeEqual(bytes, Data([9, 2, 3])))
@@ -283,7 +289,7 @@
                 } else {
                     fixture.advance(120) // left unanswered
                 }
-                guard case let .paused(seconds) = access.request(name: "Again") else {
+                guard case let .paused(seconds) = access.request(name: "Again", from: .omniWM) else {
                     return XCTFail("Not paused in round \(round)")
                 }
                 pauses.append(seconds)
@@ -295,7 +301,8 @@
             _ = try fixture.approve()
             _ = try fixture.start()
             try answer(false)
-            XCTAssertEqual(access.request(name: "Again"), .paused(retryAfter: 60), "Back to the first pause")
+            let again = access.request(name: "Again", from: .omniWM)
+            XCTAssertEqual(again, .paused(retryAfter: 60), "Back to the first pause")
         }
 
         func testAnUnansweredPromptClosesWithoutAnyRequest() async throws {
@@ -303,7 +310,7 @@
             let access = LocalControlAccess(
                 defaults: fixture.defaults, prompt: prompt, answerTime: .milliseconds(50)
             )
-            _ = access.request(name: "Mullion")
+            _ = access.request(name: "Mullion", from: .omniWM)
             for _ in 0 ..< 500 where prompt.isShowing {
                 try await Task.sleep(for: .milliseconds(10))
             }
@@ -329,7 +336,40 @@
             let stacked = try XCTUnwrap(
                 LocalControlAppName.cleaned("a" + String(repeating: "\u{0301}\u{0316}", count: 900))
             )
-            XCTAssertLessThanOrEqual(stacked.unicodeScalars.count, LocalControlAppName.maximumScalars)
+            XCTAssertLessThanOrEqual(stacked.unicodeScalars.count, 2 * LocalControlAppName.maximumCharacters)
+        }
+
+        // MARK: Programs
+
+        func testNamesTheAppOrTheToolThatAsks() {
+            func shown(_ path: String?) -> [String]? {
+                LocalControlProgram(path: path).map { [$0.name, $0.path] }
+            }
+            XCTAssertEqual(
+                shown("/Applications/OmniWM.app/Contents/MacOS/OmniWM"), ["OmniWM", "/Applications/OmniWM.app"]
+            )
+            XCTAssertEqual(
+                shown("/Applications/A.app/Contents/Helpers/B.app/Contents/MacOS/B"), ["A", "/Applications/A.app"],
+                "A helper counts as the app around it"
+            )
+            XCTAssertEqual(shown("/usr/bin/curl"), ["curl", "/usr/bin/curl"])
+            XCTAssertEqual(shown("/tmp/tool.app"), ["tool.app", "/tmp/tool.app"], "A file, not an app")
+            XCTAssertEqual(shown("/tmp/a\u{202E}b"), ["ab", "/tmp/ab"])
+            for nothing in [nil, "", "curl", "/", "/tmp/\u{202E}"] {
+                XCTAssertNil(shown(nothing))
+            }
+        }
+
+        func testTheProgramIsShownAndSavedWithTheApp() throws {
+            _ = try fixture.approve()
+            XCTAssertEqual(prompt.program?.name, "OmniWM")
+            XCTAssertEqual(fixture.reloaded().apps.first?.program?.name, "OmniWM")
+
+            _ = access.request(name: "Other", from: LocalControlPeer(programPath: nil))
+            XCTAssertNil(prompt.program)
+            try answer(true)
+            XCTAssertEqual(access.apps.last?.name, "Other")
+            XCTAssertNil(access.apps.last?.program)
         }
 
         // MARK: Prompt
@@ -337,10 +377,10 @@
         func testReturnCannotApproveAndAllowWaits() async throws {
             var answers: [Bool] = []
             let prompt = LocalControlPrompt(allowDelay: .milliseconds(50))
-            prompt.show(appName: "Mullion") { answers.append($0) }
+            prompt.show(appName: "Mullion", program: nil) { answers.append($0) }
             defer { prompt.dismiss() }
             let panel = try XCTUnwrap(prompt.panel)
-            XCTAssertFalse(panel.allowButton.isEnabled, "A click meant for something else can't approve")
+            XCTAssertFalse(panel.allowButton.isEnabled)
             panel.allowButton.performClick(nil)
             XCTAssertTrue(answers.isEmpty)
 
@@ -351,9 +391,7 @@
             XCTAssertNil(panel.defaultButtonCell)
             XCTAssertIdentical(panel.initialFirstResponder, panel.denyButton)
 
-            for _ in 0 ..< 200 where !panel.allowButton.isEnabled {
-                try await Task.sleep(for: .milliseconds(10))
-            }
+            try await waitForAllow(panel)
             let returnKey = try XCTUnwrap(NSEvent.keyEvent(
                 with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
                 windowNumber: panel.windowNumber, context: nil, characters: "\r",
@@ -369,9 +407,72 @@
             XCTAssertNil(prompt.panel)
         }
 
+        private func waitForAllow(_ panel: LocalControlPromptPanel) async throws {
+            for _ in 0 ..< 500 where !panel.allowButton.isEnabled {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTAssertTrue(panel.allowButton.isEnabled)
+        }
+
+        private func mouse(
+            _ type: NSEvent.EventType, on button: NSButton, in panel: NSPanel, at time: TimeInterval, clicks: Int = 1
+        ) throws -> NSEvent {
+            try XCTUnwrap(NSEvent.mouseEvent(
+                with: type,
+                location: button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil),
+                modifierFlags: [], timestamp: time, windowNumber: panel.windowNumber, context: nil,
+                eventNumber: 0, clickCount: clicks, pressure: 1
+            ))
+        }
+
+        /// Presses and releases the mouse on Allow, through the panel as AppKit would. Returns
+        /// whether the panel let the press through to the button. The test goes by that because
+        /// AppKit itself holds back clicks while no window can be key, as on a locked screen.
+        private func click(
+            _ panel: LocalControlPromptPanel, at time: TimeInterval, clicks: Int = 1
+        ) throws -> Bool {
+            let press = try mouse(.leftMouseDown, on: panel.allowButton, in: panel, at: time, clicks: clicks)
+            let passed = LocalControlPromptPanel.countsAsAnswer(press, keySince: panel.keySince)
+            // The release waits in the queue, where the button looks for it while it is pressed.
+            try NSApp.postEvent(
+                mouse(.leftMouseUp, on: panel.allowButton, in: panel, at: time, clicks: clicks), atStart: false
+            )
+            panel.sendEvent(press)
+            while NSApp.nextEvent(matching: .leftMouseUp, until: nil, inMode: .default, dequeue: true) != nil {}
+            return passed
+        }
+
+        func testTheClickThatBringsThePanelForwardIsNotAnAnswer() async throws {
+            var answers: [Bool] = []
+            let prompt = LocalControlPrompt(allowDelay: .zero)
+            prompt.show(appName: "Mullion", program: nil) { answers.append($0) }
+            defer { prompt.dismiss() }
+            let panel = try XCTUnwrap(prompt.panel)
+            try await waitForAllow(panel)
+
+            let first = ProcessInfo.processInfo.systemUptime
+            XCTAssertFalse(try click(panel, at: first), "The first click only makes the panel key")
+            XCTAssertNotNil(panel.keySince, "The panel takes the next click")
+            // AppKit may make the panel key before it delivers the click that caused it.
+            XCTAssertFalse(try click(panel, at: first), "Pressed before the panel was key")
+            let later = ProcessInfo.processInfo.systemUptime + 0.01
+            XCTAssertFalse(try click(panel, at: later, clicks: 2), "The second half of a double click")
+
+            panel.resignKey()
+            XCTAssertFalse(try click(panel, at: later + 1), "The user was elsewhere in between")
+            XCTAssertTrue(answers.isEmpty)
+
+            let last = ProcessInfo.processInfo.systemUptime + 0.01
+            XCTAssertTrue(try click(panel, at: last), "A click on the active panel reaches the button")
+            if answers.isEmpty { // AppKit held it back.
+                panel.allowButton.performClick(nil)
+            }
+            XCTAssertEqual(answers, [true])
+        }
+
         func testEscapeRefuses() {
             var answers: [Bool] = []
-            let panel = LocalControlPrompt.makePanel(appName: "Mullion") { answers.append($0) }
+            let panel = LocalControlPrompt.makePanel(appName: "Mullion", program: nil) { answers.append($0) }
             panel.cancelOperation(nil)
             XCTAssertEqual(answers, [false])
         }
