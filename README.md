@@ -51,7 +51,7 @@ See [the changelog](CHANGELOG.md#150---2026-11-14) for the full release notes.
 - Per-display brightness, warmth, contrast, and blanking controls
 - Built-in display support where macOS exposes the needed controls
 - Experimental native brightness for some external displays in the direct-download build (opt-in, off by default)
-- Local Control in the direct-download build (Settings > General, off by default): apps on this Mac can read and set display brightness at 127.0.0.1:47321, including apps under other user accounts; web pages can't read or change brightness and other computers can't connect
+- Local Control in the direct-download build (Settings > General, off by default): apps in your user account can read and set display brightness at 127.0.0.1:47321 once you approve them. Other user accounts, web pages and other computers are refused. Software already running in your own account could still steal an approved app's key. Turning Local Control off pauses approved apps; removing an app in Settings ends its access. The API is described in [LocalControlServer.swift](Dimmerly/Services/LocalControlServer.swift)
 - Presets for saving and restoring complete display setups
 - Global keyboard shortcuts for dimming and presets
 - Schedules based on a fixed time, sunrise, or sunset

@@ -133,20 +133,20 @@ struct GeneralSettingsTab: View {
 
     // MARK: - Local Control
 
-    /// The Local Control switch, with the address other apps use and a note when the port is taken.
+    /// The Local Control switch and the apps the user approved, with a note when the port is taken.
     struct LocalControlSection: View {
         @Environment(AppSettings.self) private var settings
-        private let server = LocalControlServer.shared
+        var server = LocalControlServer.shared
         private let port = String(LocalControlServer.defaultPort)
 
         var body: some View {
             @Bindable var settings = settings
             Section {
                 Toggle(
-                    "Allow apps on this Mac to control display brightness",
+                    "Allow approved apps to control display brightness",
                     isOn: $settings.localControlEnabled
                 )
-                .help(Text("Other apps on this Mac can read and set brightness through Dimmerly"))
+                .help(Text("Dimmerly asks you before an app can read and set brightness"))
                 if settings.localControlEnabled, case let .failed(failure) = server.state {
                     Group {
                         if failure == .portInUse {
@@ -158,15 +158,43 @@ struct GeneralSettingsTab: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
+                ForEach(server.access.apps) { app in
+                    approvedAppRow(app)
+                }
+                if settings.localControlEnabled, server.access.apps.isEmpty {
+                    Text("No approved apps. An app asks when you connect it to Dimmerly.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             } header: {
                 Text("Local Control")
             } footer: {
                 Text(
                     // swiftlint:disable:next line_length
-                    "Any app on this Mac, under any account, can connect at 127.0.0.1, port \(port). Web pages can’t read or change brightness; other computers can’t connect."
+                    "Apps in your account connect at 127.0.0.1, port \(port), once you approve them. Other accounts, web pages and other computers are refused. Software already running in your account could still steal an approved app’s key. Turning this off pauses approved apps; Remove ends an app’s access."
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            }
+        }
+
+        private func approvedAppRow(_ app: LocalControlApp) -> some View {
+            LabeledContent {
+                Button("Remove") {
+                    server.access.remove(app.id)
+                }
+                .accessibilityLabel(Text("Remove \(app.name)"))
+            } label: {
+                Group {
+                    if let program = app.program {
+                        Text("\(app.name), from \(program.name)")
+                            .help(Text(verbatim: program.path))
+                    } else {
+                        Text("\(app.name), from an unidentified program")
+                    }
+                }
+                .lineLimit(2)
+                Text("Approved \(app.approvedAt, format: .dateTime.day().month().year())")
             }
         }
     }

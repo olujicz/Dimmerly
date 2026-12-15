@@ -8,7 +8,7 @@ Semantic Versioning.
 ## [Unreleased]
 
 ### Added
-- The direct download adds Local Control. Turn it on in Settings › General › Local Control to let apps on this Mac read and set display brightness at 127.0.0.1, port 47321. It is off by default. Any app on this Mac can use it, including apps running under other user accounts. Web pages can't read or change brightness, and other computers can't connect. The App Store edition doesn't include it.
+- The direct download adds Local Control. Turn it on in Settings › General › Local Control to let apps you approve read and set display brightness at 127.0.0.1, port 47321. It is off by default. An app has to ask first: Dimmerly shows the name the app gave itself and the program it comes from, and nothing is allowed until you choose **Allow**. Turning Local Control off pauses the apps you approved; **Remove** ends an app's access. Other user accounts, web pages and other computers are refused. Software already running in your own account could still steal an approved app's key. The App Store edition doesn't include it.
 
 ## [1.5.1] - 2026-11-26
 

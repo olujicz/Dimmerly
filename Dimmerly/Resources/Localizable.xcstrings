@@ -1,148 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Allow apps on this Mac to control display brightness" : {
-      "comment" : "Settings > General > Local Control: switch that lets other apps on this Mac read and set display brightness through a local connection",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apps auf diesem Mac erlauben, die Bildschirmhelligkeit zu steuern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow apps on this Mac to control display brightness"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Permitir que las apps de este Mac controlen el brillo de la pantalla"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Autoriser les apps de ce Mac à contrôler la luminosité de l’écran"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Consenti alle app su questo Mac di controllare la luminosità dello schermo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "このMacのアプリにディスプレイの輝度の制御を許可"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "이 Mac의 앱이 디스플레이 밝기를 제어하도록 허용"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apps op deze Mac toestaan de schermhelderheid te regelen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Permitir que apps deste Mac controlem o brilho da tela"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dozvoli aplikacijama na ovom Macu da upravljaju osvetljenošću ekrana"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "允许此 Mac 上的 App 控制显示器亮度"
-          }
-        }
-      }
-    },
-    "Any app on this Mac, under any account, can connect at 127.0.0.1, port %@. Web pages can’t read or change brightness; other computers can’t connect." : {
-      "comment" : "Settings > General > Local Control: section footer. Any program on this Mac, whichever user account it runs under, can use the feature; web pages can't read or change brightness through it; other computers can't connect. 127.0.0.1 is this Mac's own network address; %@ is the port number, such as 47321",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Jede App auf diesem Mac kann sich über 127.0.0.1, Port %@ verbinden, auch unter anderen Benutzerkonten. Webseiten können die Helligkeit weder lesen noch ändern; andere Computer können keine Verbindung herstellen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Any app on this Mac, under any account, can connect at 127.0.0.1, port %@. Web pages can’t read or change brightness; other computers can’t connect."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Cualquier app de este Mac puede conectarse a 127.0.0.1, puerto %@, incluso desde otras cuentas. Las páginas web no pueden leer ni cambiar el brillo; otros ordenadores no pueden conectarse."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "N’importe quelle app de ce Mac peut se connecter à 127.0.0.1, port %@, même depuis un autre compte. Les pages web ne peuvent ni lire ni modifier la luminosité ; les autres ordinateurs ne peuvent pas se connecter."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Qualsiasi app su questo Mac può collegarsi a 127.0.0.1, porta %@, anche da altri account. Le pagine web non possono leggere né modificare la luminosità; gli altri computer non possono collegarsi."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "このMac上のどのアプリでも、別のアカウントのアプリでも、127.0.0.1のポート%@に接続できます。Webページは輝度の読み取りも変更もできず、ほかのコンピュータからは接続できません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "이 Mac의 모든 앱은 다른 계정의 앱도 127.0.0.1, 포트 %@에 연결할 수 있습니다. 웹 페이지는 밝기를 읽거나 변경할 수 없고, 다른 컴퓨터는 연결할 수 없습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Elke app op deze Mac kan verbinding maken via 127.0.0.1, poort %@, ook onder andere accounts. Webpagina’s kunnen de helderheid niet lezen of wijzigen; andere computers kunnen geen verbinding maken."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Qualquer app deste Mac pode se conectar a 127.0.0.1, porta %@, inclusive de outras contas. Páginas da web não podem ler nem alterar o brilho; outros computadores não podem se conectar."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Svaka aplikacija na ovom Mac-u može da se poveže na 127.0.0.1, port %@, čak i iz drugih naloga. Veb-stranice ne mogu da čitaju ni menjaju osvetljenost; drugi računari ne mogu da se povežu."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "此 Mac 上的任何 App（包括其他账户下的）都可以通过 127.0.0.1 的端口 %@ 连接。网页无法读取或更改亮度，其他电脑无法连接。"
-          }
-        }
-      }
-    },
     "Clear Shortcut for %@" : {
       "comment" : "Accessibility label: button that removes a preset's keyboard shortcut",
       "localizations" : {
@@ -565,77 +423,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "无法启动本地控制。"
-          }
-        }
-      }
-    },
-    "Other apps on this Mac can read and set brightness through Dimmerly" : {
-      "comment" : "Tooltip on the Local Control switch in Settings > General",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Andere Apps auf diesem Mac können die Helligkeit über Dimmerly lesen und einstellen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other apps on this Mac can read and set brightness through Dimmerly"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Otras apps de este Mac pueden leer y ajustar el brillo a través de Dimmerly"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "D’autres apps de ce Mac peuvent lire et régler la luminosité via Dimmerly"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Altre app su questo Mac possono leggere e impostare la luminosità tramite Dimmerly"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "このMacのほかのアプリが、Dimmerlyを通じて明るさを読み取ったり設定したりできます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "이 Mac의 다른 앱이 Dimmerly를 통해 밝기를 읽고 설정할 수 있습니다"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Andere apps op deze Mac kunnen de helderheid via Dimmerly lezen en instellen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Outros apps deste Mac podem ler e ajustar o brilho pelo Dimmerly"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Druge aplikacije na ovom Macu mogu da čitaju i podešavaju osvetljenost preko aplikacije Dimmerly"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "此 Mac 上的其他 App 可以通过 Dimmerly 读取和设置亮度"
           }
         }
       }
@@ -33778,6 +33565,1071 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dimmerly 无法确认某台显示器是否已从待机状态唤醒。按键或点按即可重试。如果屏幕仍然是黑的，请重新连接该显示器的视频线。"
+          }
+        }
+      }
+    },
+    "Allow approved apps to control display brightness" : {
+      "comment" : "Settings > General > Local Control: switch that lets apps the user has approved read and set display brightness",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Genehmigten Apps erlauben, die Bildschirmhelligkeit zu steuern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow approved apps to control display brightness"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Permitir que las apps aprobadas controlen el brillo de la pantalla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Autoriser les apps approuvées à contrôler la luminosité de l’écran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Consenti alle app approvate di controllare la luminosità dello schermo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "承認したアプリにディスプレイの輝度の制御を許可"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "승인한 앱이 디스플레이 밝기를 제어하도록 허용"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Goedgekeurde apps toestaan de schermhelderheid te regelen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Permitir que apps aprovados controlem o brilho da tela"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dozvoli odobrenim aplikacijama da upravljaju osvetljenošću ekrana"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "允许已批准的 App 控制显示器亮度"
+          }
+        }
+      }
+    },
+    "Dimmerly asks you before an app can read and set brightness" : {
+      "comment" : "Tooltip on the Local Control switch in Settings > General",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly fragt dich, bevor eine App die Helligkeit lesen und einstellen kann"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmerly asks you before an app can read and set brightness"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly te pregunta antes de que una app pueda leer y ajustar el brillo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly vous demande votre accord avant qu’une app puisse lire et régler la luminosité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly ti chiede conferma prima che un’app possa leggere e regolare la luminosità"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "アプリが輝度を読み取って設定できるようになる前に、Dimmerlyが確認します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "앱이 밝기를 읽고 설정하기 전에 Dimmerly에서 확인을 요청합니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly vraagt het je voordat een app de helderheid kan lezen en instellen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Dimmerly pergunta antes que um app possa ler e ajustar o brilho"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly te pita pre nego što aplikacija može da čita i podešava osvetljenost"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "App 读取和设置亮度前，Dimmerly 会先询问"
+          }
+        }
+      }
+    },
+    "No approved apps. An app asks when you connect it to Dimmerly." : {
+      "comment" : "Settings > General > Local Control: shown while no app is approved. The request starts in the other app, when the user chooses to connect it to Dimmerly",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Keine genehmigten Apps. Eine App fragt an, wenn du sie mit Dimmerly verbindest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No approved apps. An app asks when you connect it to Dimmerly."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No hay apps aprobadas. Una app lo solicita cuando la conectas a Dimmerly."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucune app approuvée. Une app en fait la demande lorsque vous la connectez à Dimmerly."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nessuna app approvata. Un’app lo chiede quando la colleghi a Dimmerly."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "承認したアプリはありません。アプリをDimmerlyに接続すると、承認を求められます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "승인한 앱이 없습니다. 앱을 Dimmerly에 연결하면 승인을 요청합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Geen goedgekeurde apps. Een app vraagt erom wanneer je die met Dimmerly verbindt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nenhum app aprovado. Um app pede aprovação quando você o conecta ao Dimmerly."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nema odobrenih aplikacija. Aplikacija traži odobrenje kada je povežeš sa Dimmerly."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "没有已批准的 App。将 App 连接到 Dimmerly 时，它会请求批准。"
+          }
+        }
+      }
+    },
+    "Apps in your account connect at 127.0.0.1, port %@, once you approve them. Other accounts, web pages and other computers are refused. Software already running in your account could still steal an approved app’s key. Turning this off pauses approved apps; Remove ends an app’s access." : {
+      "comment" : "Settings > General > Local Control: section footer. 127.0.0.1 is this Mac's own network address; %@ is the port number, such as 47321. Accounts are user accounts on this Mac. The key is the secret an approved app uses to connect. Remove is the button next to each approved app; use the same word",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apps in deinem Benutzerkonto verbinden sich über 127.0.0.1, Port %@, sobald du sie genehmigt hast. Andere Benutzerkonten, Webseiten und andere Computer werden abgewiesen. Software, die bereits in deinem Benutzerkonto läuft, könnte aber den Schlüssel einer genehmigten App stehlen. Wenn du diese Option deaktivierst, pausieren genehmigte Apps; „Entfernen“ beendet den Zugriff einer App."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps in your account connect at 127.0.0.1, port %@, once you approve them. Other accounts, web pages and other computers are refused. Software already running in your account could still steal an approved app’s key. Turning this off pauses approved apps; Remove ends an app’s access."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las apps de tu cuenta se conectan a 127.0.0.1, puerto %@, una vez que las apruebas. Se rechazan otras cuentas, páginas web y otros ordenadores. El software que ya se ejecuta en tu cuenta aún podría robar la clave de una app aprobada. Al desactivar esta opción, las apps aprobadas quedan en pausa; «Eliminar» pone fin al acceso de una app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les apps de votre compte se connectent à 127.0.0.1, port %@, une fois que vous les avez approuvées. Les autres comptes, les pages web et les autres ordinateurs sont refusés. Un logiciel déjà lancé dans votre compte pourrait toutefois voler la clé d’une app approuvée. Désactiver cette option suspend les apps approuvées ; « Supprimer » met fin à l’accès d’une app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le app del tuo account si collegano a 127.0.0.1, porta %@, una volta che le approvi. Gli altri account, le pagine web e gli altri computer vengono rifiutati. Il software già in esecuzione nel tuo account potrebbe comunque rubare la chiave di un’app approvata. Se disattivi questa opzione, le app approvate vengono sospese; «Rimuovi» revoca l’accesso di un’app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "自分のアカウントのアプリは、承認すると127.0.0.1のポート%@に接続できます。別のアカウント、Webページ、ほかのコンピュータからの接続は拒否されます。ただし、自分のアカウントですでに動作しているソフトウェアが、承認済みアプリのキーを盗む可能性はあります。オフにすると承認済みアプリは一時停止し、「削除」するとそのアプリのアクセス権がなくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "사용자 계정의 앱은 승인하면 127.0.0.1, 포트 %@에 연결할 수 있습니다. 다른 계정, 웹 페이지, 다른 컴퓨터의 연결은 거부됩니다. 그러나 사용자의 계정에서 이미 실행 중인 소프트웨어가 승인한 앱의 키를 훔칠 수는 있습니다. 이 옵션을 끄면 승인한 앱이 일시 정지되며, “제거”를 선택하면 앱의 접근 권한이 없어집니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apps in je account maken verbinding via 127.0.0.1, poort %@, zodra je ze hebt goedgekeurd. Andere accounts, webpagina’s en andere computers worden geweigerd. Software die al in je account actief is, kan nog wel de sleutel van een goedgekeurde app stelen. Als je dit uitschakelt, worden goedgekeurde apps gepauzeerd; met ‘Verwijder’ beëindig je de toegang van een app."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Os apps da sua conta se conectam a 127.0.0.1, porta %@, depois que você os aprova. Outras contas, páginas da web e outros computadores são recusados. Um software já em execução na sua conta ainda poderia roubar a chave de um app aprovado. Desativar esta opção pausa os apps aprovados; “Remover” encerra o acesso de um app."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aplikacije u tvom nalogu povezuju se na 127.0.0.1, port %@, kada ih odobriš. Drugi nalozi, veb-stranice i drugi računari se odbijaju. Softver koji već radi u tvom nalogu ipak bi mogao da ukrade ključ odobrene aplikacije. Isključivanje ove opcije pauzira odobrene aplikacije; „Ukloni“ ukida pristup aplikaciji."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "当前账户中的 App 经批准后，可通过 127.0.0.1 的端口 %@ 连接。其他账户、网页和其他电脑的连接会被拒绝。但已在当前账户中运行的软件仍可能窃取已批准 App 的密钥。关闭此选项会暂停已批准的 App；“移除”会终止 App 的访问权限。"
+          }
+        }
+      }
+    },
+    "%@, from %@" : {
+      "comment" : "Settings > General > Local Control: an approved app. First the name the app gave itself, then the program it is, such as “Mullion, from OmniWM”",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, aus %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, from %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, de %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, depuis %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, da %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@（%2$@から）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@(%2$@에서 요청)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, van %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, de %2$@"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, iz programa %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@（来自 %2$@）"
+          }
+        }
+      }
+    },
+    "%@, from an unidentified program" : {
+      "comment" : "Settings > General > Local Control: an approved app whose program couldn't be identified; %@ is the name the app gave itself",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, aus einem nicht identifizierten Programm"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, from an unidentified program"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, de un programa no identificado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, depuis un programme non identifié"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, da un programma non identificato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@（不明なプログラムから）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@(확인할 수 없는 프로그램)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, van een onbekend programma"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, de um programa não identificado"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, iz nepoznatog programa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@（来自无法识别的程序）"
+          }
+        }
+      }
+    },
+    "From %@" : {
+      "comment" : "Local Control prompt: under the name an app gave itself; %@ is the program, like OmniWM",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aus %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "De %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Depuis %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Da %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@から"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@에서 요청"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Van %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "De %@"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Iz programa %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "来自 %@"
+          }
+        }
+      }
+    },
+    "Dimmerly couldn’t identify the program that is asking." : {
+      "comment" : "Local Control prompt: shown instead of the program's name and location",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly konnte das anfragende Programm nicht identifizieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmerly couldn’t identify the program that is asking."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly no ha podido identificar el programa que hace la solicitud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly n’a pas pu identifier le programme à l’origine de la demande."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly non è riuscito a identificare il programma che fa la richiesta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "要求元のプログラムをDimmerlyで特定できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly에서 요청한 프로그램을 확인하지 못했습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly kon het programma dat dit vraagt niet herkennen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Dimmerly não conseguiu identificar o programa que fez o pedido."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly nije uspeo da prepozna program koji šalje zahtev."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly 无法识别发出请求的程序。"
+          }
+        }
+      }
+    },
+    "Approved %@" : {
+      "comment" : "Settings > General > Local Control: under an approved app's name; %@ is the date the user approved it",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Genehmigt am %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approved %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aprobada el %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approuvée le %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approvata il %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@に承認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@에 승인함"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Goedgekeurd op %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aprovado em %@"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Odobreno %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "批准于 %@"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "comment" : "Settings > General > Local Control: button that takes an approved app's access away",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entfernen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rimuovi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "제거"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verwijder"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remover"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ukloni"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "移除"
+          }
+        }
+      }
+    },
+    "Remove %@" : {
+      "comment" : "Settings > General > Local Control: VoiceOver label of the Remove button; %@ is the app's name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ entfernen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rimuovi %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@を削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ 제거"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verwijder %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remover %@"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ukloni %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "移除 %@"
+          }
+        }
+      }
+    },
+    "An app wants to control display brightness" : {
+      "comment" : "Local Control prompt: title. Another app on this Mac asked to read and set brightness",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eine App möchte die Bildschirmhelligkeit steuern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An app wants to control display brightness"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Una app quiere controlar el brillo de la pantalla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Une app souhaite contrôler la luminosité de l’écran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un’app vuole controllare la luminosità dello schermo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "アプリがディスプレイの輝度の制御を求めています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "앱에서 디스플레이 밝기를 제어하려고 합니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Een app wil de schermhelderheid regelen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Um app quer controlar o brilho da tela"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aplikacija želi da upravlja osvetljenošću ekrana"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "有 App 想要控制显示器亮度"
+          }
+        }
+      }
+    },
+    "The app chose the name in bold itself; Dimmerly can’t verify it. Allow it only if you just chose to connect this app to Dimmerly. It can then read and set brightness until you remove it in Settings." : {
+      "comment" : "Local Control prompt: text under the name the app gave itself (in bold) and the program it is",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Den fett gedruckten Namen hat die App selbst gewählt; Dimmerly kann ihn nicht überprüfen. Erlaube den Zugriff nur, wenn du gerade diese App mit Dimmerly verbinden wolltest. Sie kann dann die Helligkeit lesen und einstellen, bis du sie in den Einstellungen entfernst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app chose the name in bold itself; Dimmerly can’t verify it. Allow it only if you just chose to connect this app to Dimmerly. It can then read and set brightness until you remove it in Settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La propia app ha elegido el nombre en negrita; Dimmerly no puede verificarlo. Permítelo solo si acabas de elegir conectar esta app a Dimmerly. Podrá leer y ajustar el brillo hasta que la elimines en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’app a elle-même choisi le nom en gras ; Dimmerly ne peut pas le vérifier. Autorisez-la uniquement si vous venez de choisir de connecter cette app à Dimmerly. Elle pourra alors lire et régler la luminosité jusqu’à ce que vous la supprimiez dans les Réglages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il nome in grassetto è stato scelto dall’app stessa; Dimmerly non può verificarlo. Consenti solo se hai appena scelto di collegare questa app a Dimmerly. Potrà leggere e regolare la luminosità finché non la rimuovi nelle Impostazioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "太字の名前はアプリ自身が名乗ったもので、Dimmerlyでは確認できません。このアプリをDimmerlyに接続する操作をした直後の場合のみ許可してください。許可すると、設定で削除するまで、このアプリは輝度を読み取って設定できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "굵게 표시된 이름은 앱이 직접 정한 것이며 Dimmerly에서 확인할 수 없습니다. 방금 이 앱을 Dimmerly에 연결하려고 한 경우에만 허용하십시오. 허용하면 설정에서 제거할 때까지 앱이 밝기를 읽고 설정할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "De app heeft de vetgedrukte naam zelf gekozen; Dimmerly kan die niet controleren. Sta dit alleen toe als je net deze app met Dimmerly wilde verbinden. De app kan dan de helderheid lezen en instellen totdat je die verwijdert in Instellingen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O próprio app escolheu o nome em negrito; o Dimmerly não pode verificá-lo. Permita somente se você acabou de escolher conectar este app ao Dimmerly. Ele poderá ler e ajustar o brilho até que você o remova em Configurações."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aplikacija je sama izabrala podebljano ime; Dimmerly ne može da ga proveri. Dozvoli samo ako upravo povezuješ ovu aplikaciju sa Dimmerly. Moći će da čita i podešava osvetljenost dok je ne ukloniš u podešavanjima."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "粗体名称由 App 自行选择，Dimmerly 无法核实。请仅在刚刚选择将此 App 连接到 Dimmerly 时允许。允许后，该 App 可以读取和设置亮度，直到在设置中将其移除。"
+          }
+        }
+      }
+    },
+    "Allow" : {
+      "comment" : "Local Control prompt: button that lets the app control brightness",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Erlauben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Permitir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Autoriser"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Consenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "許可"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "허용"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sta toe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Permitir"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dozvoli"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "允许"
+          }
+        }
+      }
+    },
+    "Don’t Allow" : {
+      "comment" : "Local Control prompt: button that refuses the app",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nicht erlauben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Allow"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No permitir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ne pas autoriser"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Non consentire"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "許可しない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "허용 안 함"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sta niet toe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não permitir"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ne dozvoli"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "不允许"
           }
         }
       }
