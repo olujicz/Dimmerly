@@ -185,6 +185,30 @@
         /// Serial queue for DDC I/O operations (prevents interleaved transactions).
         private let ddcQueue = DispatchQueue(label: "com.dimmerly.ddc", qos: .userInitiated)
 
+        private let standbyDDCHold = Mutex(StandbyDDCHold(routes: []))
+
+        func setStandbyDDCHold(_ hold: StandbyDDCHold) {
+            let previous = standbyDDCHold.withLock { value in
+                defer { value = hold }
+                return value
+            }
+            if !previous.routes.isEmpty, previous != hold {
+                probeAllDisplays(force: false)
+            }
+        }
+
+        private nonisolated func isStandbyIOPaused(for displayID: CGDirectDisplayID) -> Bool {
+            standbyDDCHold.withLock { $0.contains(displayID: displayID) }
+        }
+
+        func performStandbyIO<Value: Sendable>(
+            _ work: @escaping @Sendable () -> Value
+        ) async -> Value {
+            await withCheckedContinuation { continuation in
+                ddcQueue.async { continuation.resume(returning: work()) }
+            }
+        }
+
         /// Identifies the currently enabled DDC lifecycle. Queued work must carry a
         /// session and validate it immediately before I/O and again before publication.
         private let sessionGate = DDCSessionGate()
@@ -534,7 +558,7 @@
                     else { break }
                     // A disconnected monitor invalidates only its own work. Keep probing and
                     // publishing the rest of the batch while the global session is still live.
-                    guard let connectionToken = connectionTokens[displayID],
+                    guard let connectionToken = connectionTokens[displayID], !isStandbyIOPaused(for: displayID),
                           displayConnectionGate.isCurrent(connectionToken)
                     else { continue }
                     let capability = ddcIO.probeCapabilities(
@@ -868,6 +892,10 @@
             let skippingBrightness = isExternalNativeBrightnessActive(for: displayID)
             ddcQueue.async { [weak self] in
                 guard let self else { return }
+                if isStandbyIOPaused(for: displayID) {
+                    Task { @MainActor in completion?() }
+                    return
+                }
                 let readStartedAt = Date()
                 let values = Self.readHardwareValues(
                     for: displayID,
@@ -1048,6 +1076,13 @@
                 guard let self, isLive(context, for: vcp) else { return }
                 writeTiming.waitUntilReady(for: displayID, minimumInterval: minInterval)
                 guard isLive(context, for: vcp) else { return }
+                if isStandbyIOPaused(for: displayID) {
+                    Task { @MainActor [weak self] in
+                        guard let self, isLive(context, for: vcp) else { return }
+                        decrementPendingHardwareWrite(writeKey)
+                    }
+                    return
+                }
                 let success = ddcIO.write(vcp: vcp, value: value, for: displayID)
 
                 Task { @MainActor [weak self] in

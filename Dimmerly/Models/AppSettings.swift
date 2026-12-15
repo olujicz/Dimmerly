@@ -143,6 +143,12 @@ class AppSettings {
         didSet { defaults.set(idleTimerEnabled, forKey: "dimmerlyIdleTimerEnabled") }
     }
 
+    /// Desk-gated direct-edition mode: start monitor standby shortly before the macOS display
+    /// sleep deadline instead of after a fixed number of minutes.
+    var idleTimerFollowsDisplaySleep: Bool {
+        didSet { defaults.set(idleTimerFollowsDisplaySleep, forKey: "dimmerlyIdleTimerFollowsDisplaySleep") }
+    }
+
     /// Minutes of inactivity before auto-dim triggers
     var idleTimerMinutes: Int {
         didSet { defaults.set(idleTimerMinutes, forKey: "dimmerlyIdleTimerMinutes") }
@@ -205,6 +211,11 @@ class AppSettings {
     }
 
     #if !APPSTORE
+        /// Lets a qualified setup use monitor standby for Sleep & lock.
+        var monitorStandbyEnabled: Bool {
+            didSet { defaults.set(monitorStandbyEnabled, forKey: "dimmerlyMonitorStandbyEnabled") }
+        }
+
         /// Whether DDC/CI hardware display control is enabled.
         /// When disabled, all displays use software-only gamma control.
         var ddcEnabled: Bool {
@@ -304,6 +315,7 @@ class AppSettings {
         preventScreenLock = d.bool(forKey: "dimmerlyPreventScreenLock")
         ignoreMouseMovement = d.bool(forKey: "dimmerlyIgnoreMouseMovement")
         idleTimerEnabled = d.bool(forKey: "dimmerlyIdleTimerEnabled")
+        idleTimerFollowsDisplaySleep = d.bool(forKey: "dimmerlyIdleTimerFollowsDisplaySleep")
         fadeTransition = d.object(forKey: "dimmerlyFadeTransition") != nil
             ? d.bool(forKey: "dimmerlyFadeTransition") : true
         requireEscapeToDismiss = d.bool(forKey: "dimmerlyRequireEscapeToDismiss")
@@ -323,6 +335,7 @@ class AppSettings {
         )
 
         #if !APPSTORE
+            monitorStandbyEnabled = d.object(forKey: "dimmerlyMonitorStandbyEnabled") as? Bool ?? true
             ddcEnabled = d.object(forKey: "dimmerlyDDCEnabled") != nil
                 ? d.bool(forKey: "dimmerlyDDCEnabled") : true
             experimentalNativeBrightnessEnabled = d.bool(forKey: Self.experimentalNativeBrightnessEnabledKey)

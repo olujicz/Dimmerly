@@ -957,7 +957,7 @@ import XCTest
             let cap = HardwareDisplayCapability(
                 displayID: 1,
                 supportsDDC: true,
-                supportedCodes: [.brightness, .contrast, .volume, .audioMute, .inputSource, .powerMode],
+                supportedCodes: [.brightness, .contrast, .volume, .audioMute, .inputSource],
                 maxBrightness: 100,
                 maxContrast: 100,
                 maxVolume: 100
@@ -968,7 +968,6 @@ import XCTest
             XCTAssertTrue(cap.supportsVolume)
             XCTAssertTrue(cap.supportsAudioMute)
             XCTAssertTrue(cap.supportsInputSource)
-            XCTAssertTrue(cap.supportsPowerMode)
             XCTAssertFalse(cap.supportsRGBGain) // Missing RGB gain codes
         }
 
@@ -1183,8 +1182,8 @@ import XCTest
             XCTAssertEqual(capability.maxBrightness, 100)
             XCTAssertEqual(capability.maxContrast, 75)
             XCTAssertEqual(capability.maxVolume, 40)
-            XCTAssertEqual(Set(reads), Set(VCPCode.allCases))
-            XCTAssertEqual(reads.count, VCPCode.allCases.count, "Each known VCP should be read at most once")
+            XCTAssertEqual(Set(reads), Set(VCPCode.allCases).subtracting([.powerMode]))
+            XCTAssertEqual(reads.count, Set(reads).count, "Each ordinary VCP should be read at most once")
         }
 
         func testSilentCapabilityProbeStopsAfterBoundedPrimaryCodes() {
@@ -1208,7 +1207,7 @@ import XCTest
 
             XCTAssertTrue(capability.supportsAudioMute)
             XCTAssertFalse(capability.supportsBrightness)
-            XCTAssertEqual(Set(reads), Set(VCPCode.allCases).subtracting([.brightness]))
+            XCTAssertEqual(Set(reads), Set(VCPCode.allCases).subtracting([.brightness, .powerMode]))
         }
 
         func testCapabilityProbeIgnoresZeroContinuousMaximumButKeepsDiscreteCode() {

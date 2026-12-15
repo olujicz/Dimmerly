@@ -37,7 +37,7 @@ import Foundation
     }
 
     /// A display identity assembled from registry properties or EDID fields.
-    struct DDCDisplayIdentity {
+    struct DDCDisplayIdentity: Equatable {
         let vendorID: UInt32?
         let modelID: UInt32?
         let serialNumber: UInt32?

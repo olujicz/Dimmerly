@@ -385,7 +385,7 @@
         ]
 
         private static let optionalCapabilityProbeCodes: [VCPCode] = [
-            .audioMute, .powerMode, .redGain, .greenGain, .blueGain,
+            .audioMute, .redGain, .greenGain, .blueGain,
         ]
 
         /// Continuous controls need a positive maximum to normalize their current value.
@@ -499,7 +499,7 @@
             /// An Apple Silicon I2C service together with the chip address used by the
             /// display bridge. Most paths use the standard DDC address; MCDP29xx HDMI
             /// bridges use their alternate address.
-            private struct AppleSiliconDDCTransport {
+            struct AppleSiliconDDCTransport {
                 let service: CFTypeRef
                 let chipAddress: UInt32
             }
@@ -517,7 +517,7 @@
             /// MCDP29xx bridges advertise their provider class on the parent registry
             /// entry and route DDC/CI through `0xB7`. This mirrors m1ddc's detection,
             /// while keeping the normal `0x37` address as the safe default.
-            private static func ddcChipAddress(for service: io_service_t) -> UInt32 {
+            static func ddcChipAddress(for service: io_service_t) -> UInt32 {
                 var parent: io_registry_entry_t = IO_OBJECT_NULL
                 guard IORegistryEntryGetParentEntry(
                     service, kIOServicePlane, &parent
@@ -682,7 +682,7 @@
                 return nil
             }
 
-            private static func matchingServices(className: String) -> [io_service_t] {
+            static func matchingServices(className: String) -> [io_service_t] {
                 var iterator: io_iterator_t = 0
                 guard IOServiceGetMatchingServices(
                     kIOMainPortDefault,
@@ -828,7 +828,7 @@
             ///
             /// CoreGraphics reports vendor as the raw 2-byte manufacturer code and model
             /// as the product code, so these can be compared directly.
-            private static func displayIdentity(fromEDIDOn avService: CFTypeRef) -> DDCDisplayIdentity? {
+            static func displayIdentity(fromEDIDOn avService: CFTypeRef) -> DDCDisplayIdentity? {
                 guard let edid = readEDID(from: avService) else { return nil }
 
                 let edidVendor = UInt32(edid[8]) << 8 | UInt32(edid[9])
@@ -1536,13 +1536,13 @@
     #if arch(arm64)
 
         @_silgen_name("IOAVServiceCreateWithService")
-        private func IOAVServiceCreateWithService(
+        func IOAVServiceCreateWithService(
             _ allocator: CFAllocator?,
             _ service: io_service_t
         ) -> Unmanaged<CFTypeRef>?
 
         @_silgen_name("IOAVServiceWriteI2C")
-        private func IOAVServiceWriteI2C(
+        func IOAVServiceWriteI2C(
             _ service: CFTypeRef,
             _ address: UInt32,
             _ register: UInt32,
@@ -1551,7 +1551,7 @@
         ) -> IOReturn
 
         @_silgen_name("IOAVServiceReadI2C")
-        private func IOAVServiceReadI2C(
+        func IOAVServiceReadI2C(
             _ service: CFTypeRef,
             _ address: UInt32,
             _ register: UInt32,

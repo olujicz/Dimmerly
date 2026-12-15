@@ -1715,10 +1715,16 @@
         }
 
         func testAHeldOriginalIsShownWithItsLocation() async throws {
+            // A display id no real display has: the refresh after the request walks the Mac's actual
+            // displays and clears a held error for any id it finds, so a small id such as 1 collides
+            // with a connected monitor.
+            let unused: CGDirectDisplayID = 0xFFFF_FF01
             let manager = makeManager { _ in throw HiDPIModeError.held(path: "/somewhere/.dimmerly-hold.x") }
-            await manager.enable(row(id: 1, status: .off))
-            XCTAssertEqual(manager.errors[1], .held(path: "/somewhere/.dimmerly-hold.x"))
-            XCTAssertTrue(try XCTUnwrap(manager.errors[1]?.errorDescription).contains("/somewhere/.dimmerly-hold.x"))
+            await manager.enable(row(id: unused, status: .off))
+            XCTAssertEqual(manager.errors[unused], .held(path: "/somewhere/.dimmerly-hold.x"))
+            XCTAssertTrue(
+                try XCTUnwrap(manager.errors[unused]?.errorDescription).contains("/somewhere/.dimmerly-hold.x")
+            )
         }
 
         func testTurnOnAndTurnOffRunEndToEnd() async throws {

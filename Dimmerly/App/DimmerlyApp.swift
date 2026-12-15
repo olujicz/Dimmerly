@@ -124,13 +124,22 @@ struct DimmerlyApp: App {
             .onChange(of: settings.idleTimerEnabled) { _, _ in
                 services.idleTimerManager.apply(
                     enabled: settings.idleTimerEnabled,
-                    thresholdMinutes: settings.idleTimerMinutes
+                    thresholdMinutes: settings.idleTimerMinutes,
+                    followsDisplaySleep: settings.followsDisplaySleepNow
                 )
             }
             .onChange(of: settings.idleTimerMinutes) { _, _ in
                 services.idleTimerManager.apply(
                     enabled: settings.idleTimerEnabled,
-                    thresholdMinutes: settings.idleTimerMinutes
+                    thresholdMinutes: settings.idleTimerMinutes,
+                    followsDisplaySleep: settings.followsDisplaySleepNow
+                )
+            }
+            .onChange(of: settings.idleTimerFollowsDisplaySleep) { _, _ in
+                services.idleTimerManager.apply(
+                    enabled: settings.idleTimerEnabled,
+                    thresholdMinutes: settings.idleTimerMinutes,
+                    followsDisplaySleep: settings.followsDisplaySleepNow
                 )
             }
             .onChange(of: settings.scheduleEnabled) { _, _ in
@@ -141,6 +150,11 @@ struct DimmerlyApp: App {
                 ControlCenterStatePublisher.live.publishAutoWarmthState(settings.autoColorTempEnabled)
             }
             .onChange(of: settings.preventScreenLock) { _, _ in
+                #if !APPSTORE
+                    if settings.preventScreenLock {
+                        DisplayStandbyCoordinator.shared.interrupt()
+                    }
+                #endif
                 ControlCenterStatePublisher.live.publishDisplayOffMode(DisplayAction.offMode(settings: settings))
             }
             .onChange(of: screenBlanker.isBlankingAnyDisplay) { _, isBlanking in
@@ -352,6 +366,20 @@ final class AppServices {
     }
 
     private func performLaunchSetup() {
+        #if !APPSTORE
+            DisplayStandbyCoordinator.shared.startObserving()
+            if DisplayStandbyCoordinator.shared.needsLaunchRecovery {
+                Task {
+                    await DisplayStandbyCoordinator.shared.recoverPending()
+                    finishLaunchSetup()
+                }
+                return
+            }
+        #endif
+        finishLaunchSetup()
+    }
+
+    private func finishLaunchSetup() {
         RatingPrompt.appLaunched()
         // Load saved shortcut before starting monitoring
         shortcutManager.updateShortcut(settings.keyboardShortcut)
@@ -388,6 +416,18 @@ final class AppServices {
     /// on `settings.idleTimerEnabled` / `.idleTimerMinutes` in the app's scene body, plus
     /// a one-time `syncManagerStateFromSettings()` at launch.
     private func configureIdleTimer() {
+        #if !APPSTORE
+            idleTimerManager.mayFireIdleAction = { !DisplayStandbyCoordinator.shared.blocksSleep }
+            idleTimerManager.followEligible = { [settings] in
+                settings.idleTimerEnabled && settings.followsDisplaySleepNow && settings.followStandbyEligible
+            }
+            idleTimerManager.onFollowDeadlineApproaching = { entry in
+                Task { await DisplayStandbyCoordinator.shared.perform(enabled: true, automaticEntry: entry) }
+            }
+            idleTimerManager.onFollowAuthorizationChanged = {
+                DisplayStandbyCoordinator.shared.automaticAuthorizationChanged()
+            }
+        #endif
         idleTimerManager.onIdleThresholdReached = { [settings] in
             DisplayAction.performSleep(settings: settings)
         }
@@ -450,7 +490,8 @@ final class AppServices {
     private func syncManagerStateFromSettings() {
         idleTimerManager.apply(
             enabled: settings.idleTimerEnabled,
-            thresholdMinutes: settings.idleTimerMinutes
+            thresholdMinutes: settings.idleTimerMinutes,
+            followsDisplaySleep: settings.followsDisplaySleepNow
         )
         Self.startScheduledDisplayAdjustments(settings, autoWarmth: colorTempManager, schedules: scheduleManager)
         ControlCenterStatePublisher.live.publishAutoWarmthState(settings.autoColorTempEnabled)
@@ -535,6 +576,19 @@ final class DimmerlyAppDelegate: NSObject, NSApplicationDelegate {
         #endif
         services.configure()
     }
+
+    #if !APPSTORE
+        func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+            guard !isHostingUnitTests, services.isConfigured, DisplayStandbyCoordinator.shared.blocksSleep else {
+                return .terminateNow
+            }
+            Task {
+                await DisplayStandbyCoordinator.shared.prepareToQuit()
+                sender.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
+    #endif
 
     func application(_: NSApplication, open urls: [URL]) {
         guard urls.contains(where: DimmerlyURL.opensPanel) else { return }
