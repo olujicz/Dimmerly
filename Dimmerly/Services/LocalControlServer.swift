@@ -147,11 +147,12 @@
     /// Every request must name this server in `Host` (`127.0.0.1:port` or `localhost:port`) and
     /// carry neither `Origin` nor `Sec-Fetch-Site`. A web page can still make a simple GET that
     /// carries no `Origin`, but it cannot read the reply, and the PUT that changes brightness
-    /// needs a CORS preflight this server never grants and always sends `Origin`. Browsers add
-    /// `Sec-Fetch-Site` to every request they make, which closes the GET too as an extra layer;
-    /// local apps don't send it. The `Host` check defeats DNS rebinding. Nothing here
-    /// distinguishes one local app from another: any process that can reach 127.0.0.1, under
-    /// any user account, can use the API.
+    /// needs a CORS preflight this server never grants and always sends `Origin`. Browsers that
+    /// support Fetch Metadata add `Sec-Fetch-Site` to requests for URLs they treat as
+    /// trustworthy, which 127.0.0.1 and localhost are in Chromium (checked there; not checked in
+    /// Safari or Firefox). That closes the GET as an extra layer; local apps don't send it.
+    /// The `Host` check defeats DNS rebinding. Nothing here distinguishes one local app from
+    /// another: any process that can reach 127.0.0.1, under any user account, can use the API.
     @MainActor
     enum LocalControlRouter {
         static let version = 1
@@ -268,7 +269,7 @@
 
         private static let logger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "LocalControl")
         /// A connection that has not sent a whole request by then is closed.
-        nonisolated static let requestTimeout: TimeInterval = 5
+        nonisolated static let defaultRequestTimeout: TimeInterval = 5
         nonisolated static let maximumConnections = 16
 
         /// An accepted connection, owned by the listener that accepted it.
@@ -277,10 +278,13 @@
             let listener: ObjectIdentifier
             let port: UInt16
             let timeout: DispatchWorkItem
+            /// After this the request is refused even if the connection's cleanup has not run yet.
+            let deadline: ContinuousClock.Instant
         }
 
         @ObservationIgnored private let displays: LocalControlDisplays
         @ObservationIgnored private let port: UInt16
+        @ObservationIgnored private let requestTimeout: TimeInterval
         @ObservationIgnored private let queue = DispatchQueue(label: "rs.in.olujic.dimmerly.local-control")
         @ObservationIgnored private var listener: NWListener?
         /// Every connection that holds a slot. A connection leaves this table exactly once, which
@@ -301,12 +305,22 @@
             listener
         }
 
-        init(displays: LocalControlDisplays? = nil, port: UInt16 = LocalControlServer.defaultPort) {
+        init(
+            displays: LocalControlDisplays? = nil,
+            port: UInt16 = LocalControlServer.defaultPort,
+            requestTimeout: TimeInterval = LocalControlServer.defaultRequestTimeout
+        ) {
             self.displays = displays ?? BrightnessManager.shared
             self.port = port
+            self.requestTimeout = requestTimeout
         }
 
         /// Starts or stops the server with `settings.localControlEnabled`, now and on every change.
+        ///
+        /// A change stops the server at once, inside the change itself (`onChange` runs
+        /// synchronously, before the new value is stored, on the actor that changes the setting),
+        /// so turning the switch off revokes access with no gap and a quick off/on cannot leave
+        /// an old connection alive. The deferred call then starts it again if the setting is on.
         func follow(_ settings: AppSettings) {
             if settings.localControlEnabled {
                 start()
@@ -316,6 +330,8 @@
             withObservationTracking {
                 _ = settings.localControlEnabled
             } onChange: { [weak self] in
+                // `AppSettings` is main-actor isolated, so this runs on the main actor.
+                MainActor.assumeIsolated { self?.stop() }
                 Task { @MainActor in self?.follow(settings) }
             }
         }
@@ -357,12 +373,16 @@
         func stop() {
             listener?.cancel()
             listener = nil
+            closeConnections()
+            state = .stopped
+        }
+
+        private func closeConnections() {
             for entry in connections.values {
                 entry.timeout.cancel()
                 entry.connection.cancel()
             }
             connections.removeAll()
-            state = .stopped
         }
 
         private nonisolated static func failure(for error: NWError) -> Failure {
@@ -383,8 +403,10 @@
                 state = .listening(port: source.port?.rawValue ?? port)
             case let .waiting(error):
                 // Usually the port is taken. The listener stays, so the state moves to
-                // `.listening` by itself if the port frees up.
+                // `.listening` by itself if the port frees up. Settings says Local Control is
+                // off meanwhile, so nothing accepted while it was ready stays open.
                 Self.logger.error("Local Control is waiting: \(error.localizedDescription, privacy: .public)")
+                closeConnections()
                 state = .failed(Self.failure(for: error))
             case let .failed(error):
                 Self.logger.error("Local Control stopped: \(error.localizedDescription, privacy: .public)")
@@ -403,9 +425,10 @@
                 return
             }
             let id = ObjectIdentifier(connection)
-            let timeout = DispatchWorkItem { connection.cancel() }
+            let timeout = Self.makeTimeout(for: connection)
             connections[id] = Entry(
-                connection: connection, listener: ObjectIdentifier(source), port: boundPort, timeout: timeout
+                connection: connection, listener: ObjectIdentifier(source), port: boundPort, timeout: timeout,
+                deadline: .now + .seconds(requestTimeout)
             )
             connection.stateUpdateHandler = { [weak self] newState in
                 switch newState {
@@ -416,18 +439,26 @@
                 }
             }
             connection.start(queue: queue)
-            queue.asyncAfter(deadline: .now() + Self.requestTimeout, execute: timeout)
+            queue.asyncAfter(deadline: .now() + requestTimeout, execute: timeout)
             Self.receive(on: connection, buffer: Data()) { [weak self] request in
                 self?.answer(request, on: connection)
             }
         }
 
+        /// The timeout's work item. It runs on the network queue, so it is built outside the main
+        /// actor: a closure made inside a main-actor method inherits that isolation, and running
+        /// it on another queue traps.
+        private nonisolated static func makeTimeout(for connection: NWConnection) -> DispatchWorkItem {
+            DispatchWorkItem { connection.cancel() }
+        }
+
         /// The response to a whole request, or nil when `connection` no longer holds a slot with
-        /// the listener running now. That drops a request that was queued, or whose connection
-        /// was still open, when `stop()` ran.
+        /// the listener running now, or its deadline has passed. That drops a request that was
+        /// queued, or whose connection was still open, when `stop()` ran or the timeout fired.
         func answer(_ request: LocalControlRequest, on connection: NWConnection) -> LocalControlResponse? {
             guard let entry = connections[ObjectIdentifier(connection)], entry.connection === connection,
-                  let listener, entry.listener == ObjectIdentifier(listener)
+                  let listener, entry.listener == ObjectIdentifier(listener),
+                  ContinuousClock.now < entry.deadline
             else { return nil }
             return LocalControlRouter.respond(to: request, port: entry.port, displays: displays)
         }
