@@ -131,6 +131,7 @@
 		LC00000000000000000013 /* LocalControlAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = LC00000000000000000003 /* LocalControlAccess.swift */; };
 		LC00000000000000000012 /* LocalControlTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LC00000000000000000002 /* LocalControlTests.swift */; };
 		LC00000000000000000015 /* LocalControlAccessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LC00000000000000000005 /* LocalControlAccessTests.swift */; };
+		LC00000000000000000092 /* LocalControlBurstTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LC00000000000000000091 /* LocalControlBurstTests.swift */; };
 		SB00000000000000000011 /* ScreenBlankerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SB00000000000000000001 /* ScreenBlankerTests.swift */; };
 		BW0000000000000000000011 /* BlankingWakePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BW0000000000000000000001 /* BlankingWakePolicyTests.swift */; };
 		SB00000000000000000012 /* ScreenBlankerCaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SB00000000000000000002 /* ScreenBlankerCaptureTests.swift */; };
@@ -367,6 +368,7 @@
 		LC00000000000000000003 /* LocalControlAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalControlAccess.swift; sourceTree = "<group>"; };
 		LC00000000000000000002 /* LocalControlTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalControlTests.swift; sourceTree = "<group>"; };
 		LC00000000000000000005 /* LocalControlAccessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalControlAccessTests.swift; sourceTree = "<group>"; };
+		LC00000000000000000091 /* LocalControlBurstTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalControlBurstTests.swift; sourceTree = "<group>"; };
 		SB00000000000000000001 /* ScreenBlankerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenBlankerTests.swift; sourceTree = "<group>"; };
 		BW0000000000000000000001 /* BlankingWakePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlankingWakePolicyTests.swift; sourceTree = "<group>"; };
 		SB00000000000000000002 /* ScreenBlankerCaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenBlankerCaptureTests.swift; sourceTree = "<group>"; };
@@ -710,6 +712,7 @@
 				PT00000000000000000002 /* PollingTimerTests.swift */,
 				LC00000000000000000002 /* LocalControlTests.swift */,
 				LC00000000000000000005 /* LocalControlAccessTests.swift */,
+				LC00000000000000000091 /* LocalControlBurstTests.swift */,
 				NT00000000000000000030 /* ScheduleManagerTests.swift */,
 				SSS000000000000000000002 /* ScreenSleepStateTests.swift */,
 				UPDCTRLTESTF000000000000 /* UpdaterControllerTests.swift */,
@@ -1130,6 +1133,7 @@
 				PT00000000000000000012 /* PollingTimerTests.swift in Sources */,
 				LC00000000000000000012 /* LocalControlTests.swift in Sources */,
 				LC00000000000000000015 /* LocalControlAccessTests.swift in Sources */,
+				LC00000000000000000092 /* LocalControlBurstTests.swift in Sources */,
 				DDADD6A8F394B61338B57630 /* JSONDefaultsArrayStoreTests.swift in Sources */,
 				DN00000000000000000012 /* DisplayNameResolverTests.swift in Sources */,
 				HT00000000000000000011 /* HiDPIOverrideTests.swift in Sources */,
