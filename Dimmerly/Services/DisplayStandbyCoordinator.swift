@@ -52,8 +52,8 @@
             var holdDDC: (StandbyDDCHold) -> Void
             /// False when macOS did not take the request.
             var native: () async -> Bool
-            /// Darkens the screens without cutting a signal. Used only behind a confirmed lock. False when
-            /// no screen could be darkened.
+            /// Darkens the screens without cutting a signal. Used only behind a confirmed lock, so it must not
+            /// wait for an answer to an alert. False when no screen could be darkened.
             var dim: () -> Bool
             var undim: () -> Void
             var showPendingWakeAlert: () -> Void
@@ -212,7 +212,8 @@
                     return
                 }
             }
-            guard usable, unresolved.isEmpty, !isBusy else {
+            // Asked again: the recovery above can be what stalled the driver.
+            guard usable, !driverStalled, unresolved.isEmpty, !isBusy else {
                 await sleepNormally(request)
                 return
             }
@@ -653,13 +654,21 @@
                 }
             }
             // The lock screen can keep input from the dimmer, so this watches for it instead. The keys
-            // that asked for this must be up first, or letting go of them would count.
+            // that asked for this must be up first, or letting go of them would count. A key that stays
+            // down must not keep whoever asked waiting, so then nothing dims.
+            let releaseLimit = operations.now() + StandbyPolicy.invocationReleaseLimit
             while operations.isLocked(), !operations.keysReleased() {
+                guard operations.now() < releaseLimit else {
+                    Self.logger.notice("Not dimming: a key is still held down")
+                    dimming = nil
+                    return
+                }
                 await operations.sleep(StandbyPolicy.shortPoll)
             }
             await operations.sleep(StandbyPolicy.invocationReleaseGrace)
             guard operations.isLocked(), !terminating, let baseline = operations.input(), operations.dim()
             else {
+                Self.logger.notice("Not dimming: unlocked, quitting, or the dimmer could not start")
                 dimming = nil
                 return
             }
@@ -710,9 +719,10 @@
             guard let permission = writePermission else { return .aborted }
             var entered: [StandbyTarget] = []
             for (target, saved) in zip(session.selected, session.records) {
-                guard await mayGoOn(session, entered: entered, baseline: baseline, permission: permission) else {
-                    return .aborted
-                }
+                // The stall flag comes last: the checks before it ask the driver too.
+                guard await mayGoOn(session, entered: entered, baseline: baseline, permission: permission),
+                      !driverStalled
+                else { return .aborted }
                 var next = unresolved
                 next.merge(.init(records: [saved]))
                 guard record(next) else { return .journalFailed }

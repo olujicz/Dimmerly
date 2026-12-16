@@ -174,14 +174,15 @@ enum DisplayAction {
         }
     }
 
-    /// Configures ScreenBlanker from app settings and triggers blanking.
+    /// Configures ScreenBlanker from app settings and triggers blanking. `showsFailure` is as in
+    /// `ScreenBlanker.blank(showsFailure:)`.
     @MainActor
     @discardableResult
-    static func blankWithSettings(_ settings: AppSettings) -> Bool {
+    static func blankWithSettings(_ settings: AppSettings, showsFailure: Bool = true) -> Bool {
         applyWakePolicy(from: settings, to: .shared)
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         ScreenBlanker.shared.useFadeTransition = settings.fadeTransition && !reduceMotion
-        return ScreenBlanker.shared.blank()
+        return ScreenBlanker.shared.blank(showsFailure: showsFailure)
     }
 
     /// Hands the blanker the user's wake preferences. Every way of blanking goes through this,

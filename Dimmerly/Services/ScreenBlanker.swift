@@ -264,11 +264,14 @@ final class ScreenBlanker {
 
     /// Starts a global blanking session.
     ///
+    /// - Parameter showsFailure: Whether an input monitor that can't start, as without Accessibility
+    ///   permission, is explained in an alert. The alert holds the caller up until it is closed, so it
+    ///   must be off behind the lock screen, where nobody can close it.
     /// - Returns: `true` when the displays are blanked afterwards, including when they already
     ///   were. `false` when nothing was blanked: no display could be covered, the input monitor
     ///   could not start, or an overlay window could not be shown.
     @discardableResult
-    func blank() -> Bool {
+    func blank(showsFailure: Bool = true) -> Bool {
         guard !isBlanking, !isPerDisplayFullBlanked else { return true }
         // A display AppKit has no screen for yet cannot get a window. It is left for the screen
         // parameters change that covers it later. If no display can be covered at all, there is
@@ -280,7 +283,9 @@ final class ScreenBlanker {
         do {
             try startDismissMonitoring(action: { [weak self] in self?.dismiss() })
         } catch {
-            failurePresenter(error as? BlankingInputMonitorError ?? .unavailable)
+            if showsFailure {
+                failurePresenter(error as? BlankingInputMonitorError ?? .unavailable)
+            }
             return false
         }
 

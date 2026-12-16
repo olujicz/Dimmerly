@@ -553,6 +553,17 @@ final class ScreenBlankerTests: XCTestCase {
         XCTAssertEqual(harness.cursor.hideCount, 0)
     }
 
+    /// Behind the lock screen nobody can close an alert, so the caller only gets the answer.
+    func testMonitorStartupFailureIsOnlyReturnedWhenItMustNotBeShown() {
+        let harness = makeHarness()
+        harness.input.startError = .accessibilityPermissionDenied
+
+        XCTAssertFalse(harness.sut.blank(showsFailure: false))
+
+        XCTAssertTrue(harness.failures.errors.isEmpty)
+        XCTAssertTrue(harness.gamma.blankedDisplayIDs.isEmpty)
+    }
+
     func testRuntimeMonitorFailureForcesSafeRecovery() throws {
         let harness = makeHarness()
         harness.sut.blank()

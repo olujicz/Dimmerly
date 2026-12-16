@@ -309,6 +309,28 @@ import Testing
             #expect(fixture.events.suffix(2) == ["release", "disarm"])
         }
 
+        /// A request that waited for a recovery which stalled the driver, although the wake was verified.
+        @Test func aStallDuringTheRecoveryBeforeARequestLeavesStandbyOut() async {
+            let fixture = StandbyFixture(pending: true)
+            fixture.beforeWakeReturns = { fixture.driverStalled = true }
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
+            #expect(coordinator.unresolved.isEmpty)
+            #expect(fixture.events == ["assert", "wake", "clear", "release", "native"])
+        }
+
+        /// The driver stalls after the session started, before it sent anything.
+        @Test func aStallBeforeTheFirstStandbyWriteStopsTheSession() async {
+            let fixture = StandbyFixture()
+            fixture.beforeLockDispatch = { fixture.driverStalled = true }
+            let coordinator = fixture.makeCoordinator()
+            var result: Bool?
+            await coordinator.perform(enabled: true, report: { result = $0 })
+            #expect(fixture.events == ["read", "assert", "lock", "helper", "release", "disarm"])
+            #expect(coordinator.unresolved.isEmpty)
+            #expect(result == false)
+        }
+
         // MARK: Two monitors
 
         private func twoMonitors() -> (StandbyFixture, StandbyTarget) {
@@ -420,6 +442,22 @@ import Testing
             #expect(fixture.events.last == "lock alert")
             #expect(!fixture.events.contains("dim"))
             #expect(!fixture.events.contains("native"))
+            fixture.wakeResult = { _ in .verified }
+            await coordinator.prepareToQuit()
+        }
+
+        @Test func aKeyThatStaysDownEndsTheRequestWithoutDimming() async {
+            let (fixture, coordinator) = await stuck()
+            let start = fixture.elapsed
+            fixture.releaseAfter = start + .seconds(600)
+            var result: Bool?
+            await coordinator.perform(enabled: true, report: { result = $0 })
+            #expect(result == false)
+            #expect(!fixture.events.contains("dim"))
+            #expect(fixture.elapsed - start < .seconds(20))
+            fixture.releaseAfter = .zero
+            await coordinator.perform(enabled: true)
+            #expect(fixture.events.contains("dim"), "the next request starts afresh")
             fixture.wakeResult = { _ in .verified }
             await coordinator.prepareToQuit()
         }

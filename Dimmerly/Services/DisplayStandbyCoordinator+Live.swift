@@ -185,7 +185,7 @@
                         _ = showAlert { AlertPresenter.showError(error) }
                         return false
                     },
-                    dim: { DisplayAction.blankWithSettings(.shared) },
+                    dim: { DisplayAction.blankWithSettings(.shared, showsFailure: false) },
                     undim: {
                         if ScreenBlanker.shared.isBlanking {
                             ScreenBlanker.shared.dismiss(force: true)
