@@ -1034,7 +1034,9 @@ import Testing
             let dir = FileManager.default.temporaryDirectory.appending(path: "standby-off-\(UUID().uuidString)")
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let journal = dir.appending(path: "pending-wake.json")
-            if let contents { try contents.write(to: journal) }
+            if let contents {
+                try contents.write(to: journal)
+            }
             return (dir, journal)
         }
 
