@@ -173,6 +173,12 @@
     /// changes its program before the request is answered, the connection is closed as well. A
     /// proxy the user runs counts as the user.
     ///
+    /// Capacity is shared out so that a burst of connections can't lock approved apps out: at most
+    /// 32 connections wait for their lookup, at most 16 are verified, programs with no approval hold
+    /// at most 8 of those, and one program holds at most 8. A connection over a limit is closed
+    /// unread, so the app retries. A flood from another account still keeps the waiting places busy
+    /// while it lasts, but never holds them for more than a lookup, and can't hold a verified one.
+    ///
     /// ## Getting access
     ///
     /// An app asks once, when the user chooses to connect it, and keeps the key it is given. The
@@ -197,10 +203,14 @@
     /// `GET /v1/pairings/{id}` says how it went. Ask at most every two seconds:
     ///
     /// - `200 {"expiresIn":118,"status":"pending"}`: not answered yet.
-    /// - `200 {"key":"<64 hex digits>","status":"approved"}`: the key, sent this once. The request is
-    ///   then gone. A key not collected within five minutes of the approval is void.
+    /// - `200 {"key":"<64 hex digits>","status":"approved"}`: the key. It is the same key if the
+    ///   same process asks again within a minute of the first time, for an answer that got lost; no
+    ///   other program gets it, and not while another process holds the connection too (`404`), or
+    ///   if that can't be found out (`503 program_not_checked`). After that minute the request is
+    ///   gone. A key not collected within five minutes of the approval is void.
     /// - `200 {"status":"denied"}` or `200 {"status":"expired"}`: ask again only when the user does.
-    /// - `404 {"error":"unknown_pairing"}`: no such request, or it is over: the key was collected, the
+    /// - `404 {"error":"unknown_pairing"}`: no such request, or it is over: the key was collected a
+    ///   minute ago, the
     ///   request is more than five minutes past its end, Local Control was switched off, or the program
     ///   asking isn't the one that made the request.
     ///
@@ -341,8 +351,7 @@
             guard let host = request.headers["host"]?.lowercased(), hosts.contains(host) else {
                 return .answered(.error(403, "host_not_allowed"))
             }
-            let path = request.path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)[0]
-            let parts = path.split(separator: "/")
+            let parts = pathParts(of: request)
             guard parts.count >= 2, parts.count <= 3, parts[0] == "v1" else {
                 return .answered(.error(404, "not_found"))
             }
@@ -358,6 +367,19 @@
             default:
                 return .answered(.error(404, "not_found"))
             }
+        }
+
+        private static func pathParts(of request: LocalControlRequest) -> [Substring] {
+            request.path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)[0].split(separator: "/")
+        }
+
+        /// Whether `request` asks for a key that was handed out before.
+        static func asksForAKeyAgain(_ request: LocalControlRequest, access: LocalControlAccess) -> Bool {
+            let parts = pathParts(of: request)
+            guard request.method == "GET", parts.count == 3, parts[0] == "v1", parts[1] == "pairings" else {
+                return false
+            }
+            return access.hasHandedOutKey(ofRequest: String(parts[2]))
         }
 
         private static var notChecked: LocalControlResponse {
@@ -471,6 +493,137 @@
         }
     }
 
+    // MARK: - Admission
+
+    /// Decides which connections get capacity, before anything is looked up or any task is made
+    /// for them. It runs on the network queue under a lock, so a burst of connections is turned
+    /// away there, cheaply, and never reaches the main actor.
+    ///
+    /// A connection is *unverified* until `LocalControlLookup` has found a process of this user
+    /// behind it, and *verified* after. The two have limits of their own, so connections that are
+    /// still being looked up, or turn out to come from another account, can't take the room that
+    /// verified connections need. Of the verified ones, programs with no approval can hold only
+    /// part, so those that have one keep room, and each program can hold only so many. That also
+    /// bounds how many lookups can be waiting.
+    ///
+    /// What this doesn't stop: connections from another account fill the unverified places for as
+    /// long as that account keeps connecting, because nothing says whose a connection is before its
+    /// lookup, which is one search at a time. Each leaves within a lookup, so an app that retries
+    /// gets in, but one request may be turned away meanwhile. Programs of this user that have no
+    /// approval can't take the room kept for approved ones.
+    ///
+    /// Slots belong to the listener that accepted them: `retire()` ends a listener's, and a late
+    /// callback of an old listener is turned away.
+    final class LocalControlAdmission: Sendable {
+        private enum Slot {
+            case unverified
+            case verified(program: String, approved: Bool)
+
+            var isUnverified: Bool {
+                if case .unverified = self {
+                    return true
+                }
+                return false
+            }
+
+            var program: String? {
+                if case let .verified(program, _) = self {
+                    return program
+                }
+                return nil
+            }
+
+            var isUnapproved: Bool {
+                if case let .verified(_, approved) = self {
+                    return !approved
+                }
+                return false
+            }
+        }
+
+        private struct State {
+            var slots: [ObjectIdentifier: Slot] = [:]
+            var generation = 0
+        }
+
+        let maximumUnverified: Int
+        let maximumVerified: Int
+        let maximumUnapproved: Int
+        let maximumPerProgram: Int
+        private let state = OSAllocatedUnfairLock(initialState: State())
+
+        init(maximumUnverified: Int, maximumVerified: Int, maximumUnapproved: Int, maximumPerProgram: Int) {
+            self.maximumUnverified = maximumUnverified
+            self.maximumVerified = maximumVerified
+            self.maximumUnapproved = maximumUnapproved
+            self.maximumPerProgram = maximumPerProgram
+        }
+
+        /// Names the listener that is running now. Slots are taken for it with `admit`.
+        var generation: Int {
+            state.withLock(\.generation)
+        }
+
+        /// Takes an unverified slot for a connection of listener `generation`, or of the current
+        /// one when nil. True also for a connection that already holds one.
+        func admit(_ connection: ObjectIdentifier, generation: Int? = nil) -> Bool {
+            state.withLock { state in
+                if let generation, generation != state.generation {
+                    return false
+                }
+                if state.slots[connection] != nil {
+                    return true
+                }
+                guard state.slots.values.count(where: \.isUnverified) < maximumUnverified else { return false }
+                state.slots[connection] = .unverified
+                return true
+            }
+        }
+
+        /// Turns an unverified slot into one held by `program`, which has an approval or not.
+        /// False, and the slot is given up, if the verified connections, those of programs with
+        /// no approval, or that program's are at their limit.
+        func verify(_ connection: ObjectIdentifier, program: String, approved: Bool) -> Bool {
+            state.withLock { state in
+                guard case .unverified? = state.slots[connection] else { return false }
+                let verified = state.slots.values.compactMap(\.program)
+                let fits = verified.count < maximumVerified
+                    && verified.count(where: { $0 == program }) < maximumPerProgram
+                    && (approved || state.slots.values.count(where: \.isUnapproved) < maximumUnapproved)
+                guard fits else {
+                    state.slots[connection] = nil
+                    return false
+                }
+                state.slots[connection] = .verified(program: program, approved: approved)
+                return true
+            }
+        }
+
+        /// Gives the connection's slot back. Does nothing for one that has none.
+        func release(_ connection: ObjectIdentifier) {
+            state.withLock { $0.slots[connection] = nil }
+        }
+
+        func releaseAll() {
+            state.withLock { $0.slots.removeAll() }
+        }
+
+        /// Ends the running listener's slots and every later claim to them.
+        func retire() {
+            state.withLock { state in
+                state.slots.removeAll()
+                state.generation += 1
+            }
+        }
+
+        var counts: (unverified: Int, verified: Int) {
+            state.withLock { state in
+                let verified = state.slots.values.compactMap(\.program).count
+                return (state.slots.count - verified, verified)
+            }
+        }
+    }
+
     // MARK: - Server
 
     /// Listens on 127.0.0.1 while `AppSettings.localControlEnabled` is on. Off by default.
@@ -501,7 +654,16 @@
         private static let logger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "LocalControl")
         /// A connection that has not sent a whole request by then is closed.
         nonisolated static let defaultRequestTimeout: TimeInterval = 5
+        /// Connections that hold a verified slot, and the most one program may hold.
         nonisolated static let maximumConnections = 16
+        /// Of the verified ones, the most that programs with no approval hold together, which
+        /// keeps the rest for approved apps.
+        nonisolated static let maximumUnapprovedConnections = 8
+        /// More than the six connections a client such as OmniWM opens at once.
+        nonisolated static let maximumConnectionsPerProgram = 8
+        /// Connections that are still being looked up. Each one costs a search through the user's
+        /// processes, so this also bounds the lookups waiting.
+        nonisolated static let maximumUnverifiedConnections = 32
 
         /// An accepted connection, owned by the listener that accepted it.
         private struct Entry {
@@ -525,7 +687,18 @@
         /// Finding and checking a connection's process takes a few milliseconds; not on the main
         /// actor, and not on the queue that runs the timeouts.
         @ObservationIgnored private let lookupQueue = DispatchQueue(label: "rs.in.olujic.dimmerly.local-control.lookup")
+        /// For the search for other processes that hold a connection, which only a key that is handed
+        /// out a second time needs.
+        @ObservationIgnored private let holderQueue = DispatchQueue(
+            label: "rs.in.olujic.dimmerly.local-control.holders"
+        )
         @ObservationIgnored private let lookup: LocalControlLookup
+        @ObservationIgnored private let admission = LocalControlAdmission(
+            maximumUnverified: LocalControlServer.maximumUnverifiedConnections,
+            maximumVerified: LocalControlServer.maximumConnections,
+            maximumUnapproved: LocalControlServer.maximumUnapprovedConnections,
+            maximumPerProgram: LocalControlServer.maximumConnectionsPerProgram
+        )
         @ObservationIgnored private var listener: NWListener?
         @ObservationIgnored private(set) var isShutDown = false
         /// Every connection that holds a slot. A connection leaves this table exactly once, which
@@ -535,6 +708,11 @@
         /// Connections currently holding a slot.
         var openConnectionCount: Int {
             connections.count
+        }
+
+        /// The slots held, for tests.
+        var slotCountsForTesting: (unverified: Int, verified: Int) {
+            admission.counts
         }
 
         /// The connections whose process was found, and the running listener, for tests.
@@ -610,9 +788,10 @@
             listener.stateUpdateHandler = { [weak self] newState in
                 Task { @MainActor in self?.listenerChanged(newState, listener) }
             }
-            listener.newConnectionHandler = { [weak self] connection in
-                Task { @MainActor in self?.accept(connection, from: listener) }
+            let handler = Self.admittingHandler(admission, generation: admission.generation) { [weak self] in
+                self?.accept($0, from: listener)
             }
+            listener.newConnectionHandler = handler
             listener.start(queue: queue)
         }
 
@@ -621,6 +800,7 @@
         func stop() {
             listener?.cancel()
             listener = nil
+            admission.retire()
             closeConnections()
             state = .stopped
         }
@@ -632,7 +812,25 @@
             stop()
         }
 
+        /// The listener's handler. Runs on the network queue and, unlike a closure written inside a
+        /// main-actor method, isn't isolated to the main actor. It turns a connection away there
+        /// when `admission` has no room, so a burst creates no task per connection.
+        nonisolated static func admittingHandler(
+            _ admission: LocalControlAdmission,
+            generation: Int,
+            deliver: @escaping @MainActor @Sendable (NWConnection) -> Void
+        ) -> @Sendable (NWConnection) -> Void {
+            { connection in
+                guard admission.admit(ObjectIdentifier(connection), generation: generation) else {
+                    connection.cancel()
+                    return
+                }
+                Task { @MainActor in deliver(connection) }
+            }
+        }
+
         private func closeConnections() {
+            admission.releaseAll()
             access.cancelRequests()
             for entry in connections.values {
                 entry.timeout.cancel()
@@ -674,13 +872,16 @@
         }
 
         func accept(_ connection: NWConnection, from source: NWListener) {
+            let id = ObjectIdentifier(connection)
             guard source === listener, case let .listening(boundPort) = state,
-                  connections.count < Self.maximumConnections
+                  connections[id] == nil, admission.admit(id)
             else {
+                if connections[id] == nil {
+                    admission.release(id)
+                }
                 connection.cancel()
                 return
             }
-            let id = ObjectIdentifier(connection)
             let timeout = Self.makeTimeout(for: connection)
             let address = LocalControlConnectionAddress(client: connection.endpoint, serverPort: boundPort)
             connections[id] = Entry(
@@ -730,6 +931,12 @@
                 connectionEnded(connection)
                 return
             }
+            let program = process.programPath ?? "pid \(process.pid)"
+            let approved = access.apps.contains { $0.programPath == process.programPath }
+            guard admission.verify(id, program: program, approved: approved) else {
+                connectionEnded(connection)
+                return
+            }
             connections[id]?.process = process
             Self.receive(on: connection, buffer: Data()) { [weak self] request in
                 self?.received(request, on: connection)
@@ -749,8 +956,12 @@
                 Self.send(refusal, on: connection)
                 return
             }
-            Self.look(unless: entry.timeout, on: lookupQueue) { [lookup] in
-                lookup.check(process, address)
+            // Whether another process holds the socket matters only to a key that is handed out a
+            // second time. That search has a queue of its own, so no other request waits for it. If
+            // the key is handed out between here and the answer, the answer is that it wasn't checked.
+            let again = LocalControlRouter.asksForAKeyAgain(request, access: access)
+            Self.look(unless: entry.timeout, on: again ? holderQueue : lookupQueue) { [lookup] in
+                lookup.check(process, address, checkingHolders: again)
             } then: { [weak self] peer in
                 guard let peer, let response = self?.answer(request, on: connection, from: peer) else {
                     connection.cancel()
@@ -796,6 +1007,7 @@
             let id = ObjectIdentifier(connection)
             guard let entry = connections[id], entry.connection === connection else { return }
             connections[id] = nil
+            admission.release(id)
             entry.timeout.cancel()
             connection.cancel()
         }
