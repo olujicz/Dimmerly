@@ -7,6 +7,7 @@
 //
 
 #if !APPSTORE
+    import Darwin
     @testable import Dimmerly
     import Network
     import os
@@ -337,6 +338,175 @@
             list.setValue("Bearer \(recovered)", forHTTPHeaderField: "Authorization")
             let code = try await httpStatus(of: list)
             XCTAssertEqual(code, 200, "The key works")
+        }
+
+        // MARK: Who holds the connection
+
+        private func fakeLookup(
+            list: @escaping @Sendable () -> [pid_t]? = { [10, 11, 12] },
+            holding: @escaping @Sendable (pid_t) -> LocalControlLookup.Holding
+        ) -> LocalControlLookup {
+            LocalControlLookup(
+                processes: { [10, 11, 12] },
+                socket: { pid, _ in pid == 10 ? .init(closesOnExec: true) : nil },
+                token: { _ in Data([1]) },
+                programPath: { _ in "/usr/bin/curl" },
+                signature: { _ in .unidentified },
+                allProcesses: list,
+                holding: { pid, _ in holding(pid) }
+            )
+        }
+
+        func testASoleHolderNeedsEveryOtherProcessToBeReadable() {
+            let process = LocalControlProcess(pid: 10, token: Data([1]), programPath: "/usr/bin/curl")
+            let address = LocalControlConnectionAddress(
+                clientAddress: 1, clientPort: 2, serverAddress: 1, serverPort: 3
+            )
+            func exclusive(_ lookup: LocalControlLookup, checking: Bool = true) -> Bool? {
+                lookup.check(process, address, checkingHolders: checking)?.exclusiveSocket
+            }
+            XCTAssertEqual(exclusive(fakeLookup { _ in .doesNotHold }), true)
+            XCTAssertNil(exclusive(fakeLookup { $0 == 11 ? .unreadable : .doesNotHold }), "Unknown, not alone")
+            XCTAssertEqual(exclusive(fakeLookup { $0 == 12 ? .holds : .doesNotHold }), false)
+            XCTAssertEqual(exclusive(fakeLookup { $0 == 11 ? .unreadable : .holds }), false, "A holder is found")
+            XCTAssertNil(exclusive(fakeLookup(list: { nil }, holding: { _ in .doesNotHold })), "No list")
+            XCTAssertNil(exclusive(fakeLookup(list: { [11, 12] }, holding: { _ in .doesNotHold })), "Not itself")
+            XCTAssertNil(exclusive(fakeLookup { _ in .holds }, checking: false), "Not asked, not looked")
+        }
+
+        /// Polls and the first collection don't search the user's processes. A second hand-out does,
+        /// and gets the key only when every other process could be read.
+        func testOnlyASecondHandOutSearchesForOtherHolders() async throws {
+            let scans = OSAllocatedUnfairLock(initialState: 0)
+            let other = OSAllocatedUnfairLock(initialState: LocalControlLookup.Holding.unreadable)
+            let isSlow = OSAllocatedUnfairLock(initialState: false)
+            let gate = DispatchSemaphore(value: 0)
+            let lookup = LocalControlLookup(
+                processes: { [10, 11] },
+                socket: { pid, _ in pid == 10 ? .init(closesOnExec: true) : nil },
+                token: { _ in Data([1]) },
+                programPath: { _ in "/usr/bin/curl" },
+                signature: { _ in .unidentified },
+                allProcesses: {
+                    XCTAssertFalse(Thread.isMainThread)
+                    scans.withLock { $0 += 1 }
+                    if isSlow.withLock({ $0 }) {
+                        XCTAssertEqual(gate.wait(timeout: .now() + 5), .success, "Other requests waited for it")
+                    }
+                    return [10, 11]
+                },
+                holding: { _, _ in other.withLock { $0 } }
+            )
+            let server = LocalControlServer(
+                access: fixture.access, displays: FakeDisplays(), port: 0, requestTimeout: 600, lookup: lookup
+            )
+            defer { server.stop() }
+            let port = try await listeningPort(of: server)
+            var post = try URLRequest(url: XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/v1/pairings")))
+            post.httpMethod = "POST"
+            post.httpBody = Data(#"{"name": "Second"}"#.utf8)
+            let (created, _) = try await URLSession.shared.data(for: post)
+            let id = try XCTUnwrap((JSONSerialization.jsonObject(with: created) as? [String: Any])?["id"] as? String)
+            let poll = try URLRequest(url: XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/v1/pairings/\(id)")))
+            let waiting = try await Self.fetch(poll)
+            XCTAssertEqual(waiting, 200)
+            try XCTUnwrap(fixture.prompt.decide)(true)
+            let first = try await Self.fetch(poll)
+            XCTAssertEqual(first, 200, "The first collection doesn't depend on the search")
+            XCTAssertEqual(scans.withLock { $0 }, 0, "No search for a poll or the first collection")
+
+            let unknown = try await Self.fetch(poll)
+            XCTAssertEqual(unknown, 503, "Another process couldn't be read")
+            XCTAssertEqual(scans.withLock { $0 }, 1)
+            other.withLock { $0 = .holds }
+            let shared = try await Self.fetch(poll)
+            XCTAssertEqual(shared, 404, "Another process holds the connection")
+            other.withLock { $0 = .doesNotHold }
+            let recovered = try await Self.fetch(poll)
+            XCTAssertEqual(recovered, 200, "This process alone holds it")
+            XCTAssertEqual(scans.withLock { $0 }, 3)
+
+            isSlow.withLock { $0 = true }
+            async let slow = Self.fetch(poll)
+            try await waitUntil("the slow search") { scans.withLock { $0 } == 4 }
+            let list = try authorized(XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/v1/displays")))
+            let meanwhile = try await httpStatus(of: list)
+            XCTAssertEqual(meanwhile, 200)
+            gate.signal()
+            let late = try await slow
+            XCTAssertEqual(late, 200)
+        }
+
+        /// The real system lookup, on a loopback connection this process holds: alone, also while an
+        /// ended process is still listed, then with a second process that holds the same socket.
+        func testTheSystemLookupSeesASecondHolderOfARealSocket() async throws {
+            let listener = socket(AF_INET, SOCK_STREAM, 0)
+            let client = socket(AF_INET, SOCK_STREAM, 0)
+            defer { close(listener); close(client) }
+            var bound = sockaddr_in()
+            bound.sin_family = sa_family_t(AF_INET)
+            bound.sin_addr.s_addr = in_addr_t(INADDR_LOOPBACK).bigEndian
+            let size = socklen_t(MemoryLayout<sockaddr_in>.size)
+            func call(
+                _ fd: Int32, _ address: inout sockaddr_in, _ body: (Int32, UnsafeMutablePointer<sockaddr>) -> Int32
+            ) -> Int32 {
+                withUnsafeMutablePointer(to: &address) {
+                    $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { body(fd, $0) }
+                }
+            }
+            XCTAssertEqual(call(listener, &bound) { Darwin.bind($0, $1, size) }, 0)
+            XCTAssertEqual(listen(listener, 1), 0)
+            var length = size
+            XCTAssertEqual(call(listener, &bound) { getsockname($0, $1, &length) }, 0)
+            XCTAssertEqual(call(client, &bound) { Darwin.connect($0, $1, size) }, 0)
+            var mine = sockaddr_in()
+            length = size
+            XCTAssertEqual(call(client, &mine) { getsockname($0, $1, &length) }, 0)
+            let address = LocalControlConnectionAddress(
+                clientAddress: mine.sin_addr.s_addr, clientPort: UInt16(bigEndian: mine.sin_port),
+                serverAddress: bound.sin_addr.s_addr, serverPort: UInt16(bigEndian: bound.sin_port)
+            )
+
+            let system = LocalControlLookup.system
+            let process = try XCTUnwrap(system.find(address))
+            XCTAssertEqual(process.pid, getpid())
+            XCTAssertEqual(system.check(process, address, checkingHolders: true)?.exclusiveSocket, true, "Alone")
+
+            func start(_ program: String, _ argument: String? = nil, passingOn file: Int32? = nil) throws -> pid_t {
+                var actions: posix_spawn_file_actions_t?
+                posix_spawn_file_actions_init(&actions)
+                defer { posix_spawn_file_actions_destroy(&actions) }
+                if let file {
+                    posix_spawn_file_actions_adddup2(&actions, file, 9)
+                }
+                var arguments = [strdup(program), argument.flatMap { strdup($0) }, nil]
+                defer { arguments.forEach { free($0) } }
+                var child: pid_t = 0
+                try XCTSkipUnless(posix_spawn(&child, program, &actions, nil, &arguments, environ) == 0)
+                return child
+            }
+            func end(_ child: pid_t) {
+                kill(child, SIGKILL)
+                waitpid(child, nil, 0)
+            }
+
+            // Ended, but listed until this process asks for its status.
+            let ended = try start("/usr/bin/true")
+            defer { end(ended) }
+            var status = siginfo_t()
+            XCTAssertEqual(waitid(P_PID, id_t(ended), &status, WEXITED | WNOWAIT), 0)
+            XCTAssertEqual(system.allProcesses()?.contains(ended), true, "Still listed")
+            XCTAssertEqual(system.check(process, address, checkingHolders: true)?.exclusiveSocket, true, "Ended")
+
+            let child = try start("/bin/sleep", "60", passingOn: client)
+            defer { end(child) }
+            for _ in 0 ..< 300 where system.socket(child, address) == nil {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTAssertNotNil(system.socket(child, address), "The second process holds the socket")
+            XCTAssertEqual(
+                system.check(process, address, checkingHolders: true)?.exclusiveSocket, false, "Two holders"
+            )
         }
     }
 #endif

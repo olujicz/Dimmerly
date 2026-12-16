@@ -69,12 +69,25 @@
             let closesOnExec: Bool
         }
 
+        /// Whether a process holds a connection, for a question where "no" and "unknown" differ.
+        enum Holding {
+            case holds
+            /// It doesn't, or it has ended.
+            case doesNotHold
+            /// Not all of its files could be read.
+            case unreadable
+        }
+
         var processes: @Sendable () -> [pid_t]
         /// The process's end of the connection, or nil if it doesn't hold it.
         var socket: @Sendable (pid_t, LocalControlConnectionAddress) -> Socket?
         var token: @Sendable (pid_t) -> Data?
         var programPath: @Sendable (_ token: Data) -> String?
         var signature: @Sendable (_ token: Data) -> LocalControlSignature
+        /// Like `processes`, but nil if the list couldn't be made or may be cut short.
+        var allProcesses: @Sendable () -> [pid_t]? = { nil }
+        /// Like `socket`, but says when a process couldn't be read.
+        var holding: @Sendable (pid_t, LocalControlConnectionAddress) -> Holding = { _, _ in .unreadable }
 
         /// The process that has `address` open, looked for only among this user's processes. Nil
         /// means the connection belongs to another account, or to no running process.
@@ -115,49 +128,101 @@
             )
         }
 
+        /// True if no other process of this user holds the connection, false if one does, and nil if
+        /// none was found but the processes couldn't all be read.
         private func holdsAlone(_ process: LocalControlProcess, _ address: LocalControlConnectionAddress) -> Bool? {
-            let all = processes()
-            guard all.contains(process.pid) else { return nil }
-            return !all.contains { $0 != process.pid && socket($0, address) != nil }
+            guard let all = allProcesses(), all.contains(process.pid) else { return nil }
+            var readAll = true
+            for pid in all where pid != process.pid {
+                switch holding(pid, address) {
+                case .holds: return false
+                case .doesNotHold: continue
+                case .unreadable: readAll = false
+                }
+            }
+            return readAll ? true : nil
         }
     }
 
     extension LocalControlLookup {
         static let system = LocalControlLookup(
-            processes: processesOfThisUser,
-            socket: socket(of:holding:),
+            processes: { processesOfThisUser().pids },
+            socket: { look(at: $0, for: $1).socket },
             token: auditToken(of:),
             programPath: programPath(token:),
-            signature: LocalControlSignature.check(token:)
+            signature: LocalControlSignature.check(token:),
+            allProcesses: {
+                let list = processesOfThisUser()
+                return list.isComplete ? list.pids : nil
+            },
+            holding: { pid, address in
+                let look = look(at: pid, for: address)
+                if look.socket != nil {
+                    return .holds
+                }
+                return look.isComplete ? .doesNotHold : .unreadable
+            }
         )
 
-        private static func processesOfThisUser() -> [pid_t] {
+        /// `isComplete` is false if the list couldn't be made or may be cut short.
+        private static func processesOfThisUser() -> (pids: [pid_t], isComplete: Bool) {
             let size = Int32(MemoryLayout<pid_t>.stride)
             let needed = proc_listpids(UInt32(PROC_UID_ONLY), geteuid(), nil, 0)
-            guard needed > 0 else { return [] }
+            guard needed > 0 else { return ([], false) }
             // Room for processes that start between the two calls.
             var pids = [pid_t](repeating: 0, count: Int(needed / size) + 64)
-            let used = proc_listpids(UInt32(PROC_UID_ONLY), geteuid(), &pids, Int32(pids.count) * size)
-            return pids.prefix(Int(max(0, used) / size)).filter { $0 > 0 }
+            let room = Int32(pids.count) * size
+            let used = proc_listpids(UInt32(PROC_UID_ONLY), geteuid(), &pids, room)
+            return (pids.prefix(Int(max(0, used) / size)).filter { $0 > 0 }, used > 0 && used < room)
         }
 
-        private static func socket(of pid: pid_t, holding address: LocalControlConnectionAddress) -> Socket? {
+        /// The process's end of the connection, if it was found. `isComplete` is false if a file of
+        /// the process, or the list of them, couldn't be read. A process that has ended and a file
+        /// that closed since it was listed hold nothing, so they leave the answer complete.
+        private static func look(
+            at pid: pid_t, for address: LocalControlConnectionAddress
+        ) -> (socket: Socket?, isComplete: Bool) {
             let size = Int32(MemoryLayout<proc_fdinfo>.stride)
             let needed = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
-            guard needed > 0 else { return nil }
+            guard needed > 0 else { return (nil, hasEnded(pid)) }
             var files = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(needed / size) + 32)
-            let used = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &files, Int32(files.count) * size)
+            let room = Int32(files.count) * size
+            errno = 0
+            let used = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &files, room)
+            // Zero is also the answer for a process with no open files, but then without an error.
+            guard used > 0 || errno == 0 else { return (nil, hasEnded(pid)) }
+            var isComplete = used < room
             // A process can hold the same connection more than once.
             var closesOnExec: [Bool] = []
             for file in files.prefix(Int(max(0, used) / size)) where file.proc_fdtype == UInt32(PROX_FDTYPE_SOCKET) {
                 var info = socket_fdinfo()
                 let size = Int32(MemoryLayout<socket_fdinfo>.size)
-                guard proc_pidfdinfo(pid, file.proc_fd, PROC_PIDFDSOCKETINFO, &info, size) == size,
-                      connection(of: info) == address
-                else { continue }
-                closesOnExec.append(info.pfi.fi_status & UInt32(PROC_FP_CLEXEC) != 0)
+                errno = 0
+                guard proc_pidfdinfo(pid, file.proc_fd, PROC_PIDFDSOCKETINFO, &info, size) == size else {
+                    // Closed since it was listed, or closed and its number used for another kind of file.
+                    let isClosed = errno == EBADF || errno == ENOTSOCK
+                    if !isClosed, !hasEnded(pid) {
+                        isComplete = false
+                    }
+                    continue
+                }
+                if connection(of: info) == address {
+                    closesOnExec.append(info.pfi.fi_status & UInt32(PROC_FP_CLEXEC) != 0)
+                }
             }
-            return closesOnExec.isEmpty ? nil : Socket(closesOnExec: closesOnExec.allSatisfy(\.self))
+            let socket = closesOnExec.isEmpty ? nil : Socket(closesOnExec: closesOnExec.allSatisfy(\.self))
+            return (socket, isComplete)
+        }
+
+        /// Whether the process is gone, is ending, or has ended and waits for its parent to notice,
+        /// which can last as long as the parent runs. None of these runs code any more.
+        private static func hasEnded(_ pid: pid_t) -> Bool {
+            var info = proc_bsdinfo()
+            let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+            errno = 0
+            // The 1 asks for processes that have ended too.
+            guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 1, &info, size) == size else { return errno == ESRCH }
+            return info.pbi_status == UInt32(SZOMB) || info.pbi_flags & UInt32(PROC_FLAG_INEXIT) != 0
         }
 
         /// The connection a socket holds, if it is TCP over IPv4.

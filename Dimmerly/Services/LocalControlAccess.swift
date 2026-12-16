@@ -266,6 +266,16 @@
             return nil
         }
 
+        /// Whether the key of this request was handed out, so that asking again would hand it out a
+        /// second time.
+        func hasHandedOutKey(ofRequest id: String) -> Bool {
+            settle()
+            if case .collected? = requests[Self.hash(id)]?.phase {
+                return true
+            }
+            return false
+        }
+
         func hasRequest(_ id: String) -> Bool {
             settle()
             return requests[Self.hash(id)] != nil

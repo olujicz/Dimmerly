@@ -351,8 +351,7 @@
             guard let host = request.headers["host"]?.lowercased(), hosts.contains(host) else {
                 return .answered(.error(403, "host_not_allowed"))
             }
-            let path = request.path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)[0]
-            let parts = path.split(separator: "/")
+            let parts = pathParts(of: request)
             guard parts.count >= 2, parts.count <= 3, parts[0] == "v1" else {
                 return .answered(.error(404, "not_found"))
             }
@@ -368,6 +367,19 @@
             default:
                 return .answered(.error(404, "not_found"))
             }
+        }
+
+        private static func pathParts(of request: LocalControlRequest) -> [Substring] {
+            request.path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)[0].split(separator: "/")
+        }
+
+        /// Whether `request` asks for a key that was handed out before.
+        static func asksForAKeyAgain(_ request: LocalControlRequest, access: LocalControlAccess) -> Bool {
+            let parts = pathParts(of: request)
+            guard request.method == "GET", parts.count == 3, parts[0] == "v1", parts[1] == "pairings" else {
+                return false
+            }
+            return access.hasHandedOutKey(ofRequest: String(parts[2]))
         }
 
         private static var notChecked: LocalControlResponse {
@@ -675,6 +687,11 @@
         /// Finding and checking a connection's process takes a few milliseconds; not on the main
         /// actor, and not on the queue that runs the timeouts.
         @ObservationIgnored private let lookupQueue = DispatchQueue(label: "rs.in.olujic.dimmerly.local-control.lookup")
+        /// For the search for other processes that hold a connection, which only a key that is handed
+        /// out a second time needs.
+        @ObservationIgnored private let holderQueue = DispatchQueue(
+            label: "rs.in.olujic.dimmerly.local-control.holders"
+        )
         @ObservationIgnored private let lookup: LocalControlLookup
         @ObservationIgnored private let admission = LocalControlAdmission(
             maximumUnverified: LocalControlServer.maximumUnverifiedConnections,
@@ -939,11 +956,12 @@
                 Self.send(refusal, on: connection)
                 return
             }
-            // Whether another process holds the socket matters only to a key that is handed out
-            // again, which is asked for here.
-            let outcome = request.method == "GET" && request.path.hasPrefix("/v1/pairings/")
-            Self.look(unless: entry.timeout, on: lookupQueue) { [lookup] in
-                lookup.check(process, address, checkingHolders: outcome)
+            // Whether another process holds the socket matters only to a key that is handed out a
+            // second time. That search has a queue of its own, so no other request waits for it. If
+            // the key is handed out between here and the answer, the answer is that it wasn't checked.
+            let again = LocalControlRouter.asksForAKeyAgain(request, access: access)
+            Self.look(unless: entry.timeout, on: again ? holderQueue : lookupQueue) { [lookup] in
+                lookup.check(process, address, checkingHolders: again)
             } then: { [weak self] peer in
                 guard let peer, let response = self?.answer(request, on: connection, from: peer) else {
                     connection.cancel()

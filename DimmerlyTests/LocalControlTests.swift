@@ -44,7 +44,8 @@
                 socket: { _, _ in .init(closesOnExec: true) },
                 token: { _ in Data([1]) },
                 programPath: { _ in "/usr/bin/curl" },
-                signature: { _ in .unidentified }
+                signature: { _ in .unidentified },
+                allProcesses: { find().map { [$0] } }
             )
         }
     }
@@ -1310,7 +1311,12 @@
                     _ = LocalControlLookup.system.check(process, address)
                 }
             } / 20
-            print("Local Control lookups: find \(find), check \(check)")
+            let holders = clock.measure {
+                for _ in 0 ..< 20 {
+                    _ = LocalControlLookup.system.check(process, address, checkingHolders: true)
+                }
+            } / 20
+            print("Local Control lookups: find \(find), check \(check), check with holders \(holders)")
         }
 
         // MARK: Quitting
