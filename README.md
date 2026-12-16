@@ -31,14 +31,13 @@ brew install --cask dimmerly
 
 ![Dimmerly menu bar panel on macOS](images/image1.png)
 
-## New in 1.5.0
+## New in 1.6.0
 
-- The direct download updates itself: choose Check for Updates… in Settings > About or the menu bar icon's right-click menu, or let Dimmerly check automatically after it asks. If you're on 1.4.2 or earlier, download 1.5.0 once by hand
-- A brightness, warmth or contrast change made just before quitting, logging out or updating is saved instead of lost
-- Opening Dimmerly while its menu bar icon is hidden opens Settings instead of doing nothing
-- The menu bar panel is easier to read with Increase Contrast or Reduce Transparency, and VoiceOver labels are clearer
+- Local Control in the direct download: apps you approve can read and set display brightness on your Mac. It is off by default; see [Features](#features)
+- Monitor standby for Turn Displays Off in the direct download, for Apple Silicon Macs with the Philips PHL 276E8V or the ANMITE monitor. Choose Test Standby… in Settings > Displays to start; until a monitor passes, nothing changes
+- The Idle Timer can use standby too, and can follow the macOS display sleep timer (off by default)
 
-See [the changelog](CHANGELOG.md#150---2026-11-14) for the full release notes.
+See [the changelog](CHANGELOG.md#160---2026-12-16) for the full release notes.
 
 ## Why Dimmerly?
 
@@ -58,7 +57,7 @@ See [the changelog](CHANGELOG.md#150---2026-11-14) for the full release notes.
 - Desktop widgets and Shortcuts actions
 - Control Center and menu bar controls for dimming, Auto Warmth, and applying a chosen preset on macOS 26 and later
 - Optional automatic color temperature changes
-- Optional auto-dim after inactivity
+- Optional auto-dim after inactivity, or monitor standby on supported monitors in the direct-download build
 - VoiceOver labels and Reduce Motion support
 
 ## Requirements
@@ -120,6 +119,8 @@ test commands, and architecture notes.
 | Display sleep using macOS system tools | Yes | No |
 | DDC/CI hardware monitor control | Yes | No |
 | Monitor input switching | Yes | No |
+| Monitor standby for Turn Displays Off (Philips PHL 276E8V and ANMITE, Apple Silicon) | Yes | No |
+| Local Control for approved apps | Yes, off by default | No |
 | Hardware monitor volume and mute | Yes | No |
 | App Sandbox | No | Yes |
 
@@ -230,6 +231,9 @@ The direct-download build can check GitHub for updates. It asks before checking
 automatically, and you can turn checks off in Settings > About. A check
 downloads a small file from GitHub and sends no system profile. The App Store
 build is updated by the App Store.
+
+Local Control, if you turn it on, listens on 127.0.0.1 only and sends nothing
+over the internet.
 
 Settings are stored locally with UserDefaults. If you use current location for
 sunrise and sunset schedules, macOS Location Services provides the coordinate
