@@ -16,8 +16,14 @@
         let serial: UInt32
         let address: UInt32
 
+        /// Whether the serial number tells one unit from another. Some monitors leave it out or ship
+        /// every unit with the same placeholder.
+        var hasUnitSerial: Bool {
+            ![0, 1, 0x0101_0101, .max].contains(serial)
+        }
+
         func identifiesSameUnit(as other: StandbyRoute) -> Bool {
-            serial != 0 && serial != .max
+            hasUnitSerial
                 && vendor == other.vendor && product == other.product && serial == other.serial
         }
 
@@ -46,8 +52,9 @@
             records.isEmpty && !unidentified
         }
 
-        mutating func add(_ more: [StandbyRecord]) {
-            records += more.filter { !records.contains($0) }
+        mutating func merge(_ other: Self) {
+            records += other.records.filter { !records.contains($0) }
+            unidentified = unidentified || other.unidentified
         }
     }
 
@@ -59,11 +66,6 @@
             /// Absent in journals from earlier builds.
             var unidentified: Bool?
         }
-
-        /// Passed by the helper, followed by its records, when it relaunches the app after a crash.
-        static let recoveryArgument = "--recover-monitor-standby"
-        /// Posted by the helper with its records when the app is already running again.
-        static let recoveryNotification = Notification.Name("rs.in.olujic.dimmerly.recover-monitor-standby")
 
         static var consoleSessionID: UInt32? {
             let session = CGSessionCopyCurrentDictionary() as? [String: Any]
@@ -109,34 +111,34 @@
         /// What launch must treat as unresolved, and whether the journal can be used.
         ///
         /// The journal is written before the first lock, so on a Mac with a tested monitor a missing file
-        /// was lost. A lost or damaged journal is unresolved unless the helper supplied the records, and
-        /// that is written back before anything else so the next launch knows it too.
-        static func loadForApp(
-            from url: URL = url, used: Bool, helper: StandbyUnresolved? = nil
-        ) -> (unresolved: StandbyUnresolved, available: Bool) {
+        /// was lost. A lost or damaged journal is unresolved unless the helper left its copy, and that is
+        /// written back before anything else so the next launch knows it too.
+        static func loadForApp(from url: URL = url, used: Bool) -> (unresolved: StandbyUnresolved, available: Bool) {
             var unresolved = StandbyUnresolved()
+            let copy = helperCopy(besides: url)
             let presence = inspect(at: url)
             switch presence {
             case let .readable(saved):
                 unresolved = saved
             case .missing:
-                unresolved.unidentified = used && helper == nil
+                unresolved.unidentified = used && copy == nil
             case .unreadable:
-                unresolved.unidentified = helper == nil
-                let copy = url.deletingLastPathComponent()
+                unresolved.unidentified = copy == nil
+                let invalid = url.deletingLastPathComponent()
                     .appending(path: "pending-wake-invalid-\(UUID().uuidString).json")
                 logger.error("The monitor wake journal is unreadable; keeping a copy")
-                try? FileManager.default.copyItem(at: url, to: copy)
+                try? FileManager.default.copyItem(at: url, to: invalid)
             }
-            if let helper {
-                unresolved.add(helper.records)
-                unresolved.unidentified = unresolved.unidentified || helper.unidentified
+            if let copy {
+                unresolved.merge(copy)
             }
             guard presence != .readable(unresolved), presence != .missing || !unresolved.isEmpty else {
+                removeHelperCopy(besides: url)
                 return (unresolved, true)
             }
             do {
                 try write(unresolved, to: url)
+                removeHelperCopy(besides: url)
                 return (unresolved, true)
             } catch {
                 logger.error("Could not save the monitor wake journal: \(error)")
@@ -154,9 +156,11 @@
             try JSONEncoder().encode(contents).write(to: url, options: .atomic)
         }
 
-        /// Whether a journal on disk asks for recovery: damaged, or with something unresolved.
+        /// Whether anything on disk asks for recovery: a journal that is damaged or has something
+        /// unresolved, or a copy from the helper.
         static func needsRecovery(at url: URL = url) -> Bool {
-            switch inspect(at: url) {
+            guard helperCopy(besides: url) == nil else { return true }
+            return switch inspect(at: url) {
             case .missing: false
             case .unreadable: true
             case let .readable(unresolved): !unresolved.isEmpty
@@ -164,29 +168,65 @@
         }
     }
 
-    /// What the helper does once the app is gone without having disarmed it.
+    // MARK: - The helper's copy
+
+    /// The helper never writes the journal and the app never writes this file, so neither can overwrite
+    /// what the other knows. The copy stays until an app that can recover has saved it in its journal.
+    extension StandbyJournal {
+        private static func helperCopyURL(besides journal: URL) -> URL {
+            journal.deletingLastPathComponent().appending(path: "pending-wake-helper.json")
+        }
+
+        /// Nil when the helper left nothing. A damaged copy still means that something was in standby.
+        static func helperCopy(besides journal: URL = url) -> StandbyUnresolved? {
+            switch inspect(at: helperCopyURL(besides: journal)) {
+            case .missing: nil
+            case .unreadable: .init(unidentified: true)
+            case let .readable(copy): copy.isEmpty ? nil : copy
+            }
+        }
+
+        static func saveHelperCopy(_ records: [StandbyRecord], besides journal: URL = url) throws {
+            var copy = helperCopy(besides: journal) ?? .init()
+            copy.merge(.init(records: records))
+            try write(copy, to: helperCopyURL(besides: journal))
+        }
+
+        static func removeHelperCopy(besides journal: URL = url) {
+            try? FileManager.default.removeItem(at: helperCopyURL(besides: journal))
+        }
+    }
+
+    /// What the helper does once the app is gone without having disarmed it. The records are on disk by
+    /// then, so this only has to bring back the copy of the app that started the helper.
     @MainActor
     struct StandbyRelaunch {
+        enum Running {
+            case none
+            case thisApp
+            /// Another copy of Dimmerly, which may not know how to recover. It would only get in the way
+            /// of a second one, and the records wait on disk.
+            case otherCopy
+        }
+
         static let attempts = 5
         static let retryInterval = Duration.seconds(2)
 
-        /// Whether the app is already running again.
-        var isRunning: () -> Bool
-        /// Hands the records to the running app.
-        var deliver: () async -> Void
-        /// Opens the app with the records. False when it did not open.
+        var running: () -> Running
+        /// False when it did not open, or something else answered.
         var open: () async -> Bool
         var sleep: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
 
-        /// The records the app still has to recover; empty means it is not reopened. The helper holds a
-        /// copy of every record its session can write, so a lost journal loses nothing.
+        /// The records the app still has to recover; empty means it is not reopened. A journal that only
+        /// knows that something was in standby was lost and replaced, so it settles nothing.
         nonisolated static func unfinished(
             _ records: [StandbyRecord], journal: StandbyJournal.Presence, consoleSessionActive: Bool
         ) -> [StandbyRecord] {
             guard consoleSessionActive else { return [] }
             switch journal {
             case .missing, .unreadable: return records
-            case let .readable(unresolved): return records.filter(unresolved.records.contains)
+            case let .readable(unresolved):
+                return unresolved.unidentified ? records : records.filter(unresolved.records.contains)
             }
         }
 
@@ -195,12 +235,13 @@
                 if attempt > 0 {
                     await sleep(Self.retryInterval)
                 }
-                if isRunning() {
-                    await deliver()
-                    return true
-                }
-                if await open() {
-                    return true
+                switch running() {
+                case .thisApp: return true
+                case .otherCopy: continue
+                case .none:
+                    if await open() {
+                        return true
+                    }
                 }
             }
             return false
@@ -212,14 +253,6 @@
 
         nonisolated static func decode(_ text: String) -> [StandbyRecord]? {
             try? JSONDecoder().decode([StandbyRecord].self, from: Data(text.utf8))
-        }
-
-        /// The helper's records in a launch command line. Nil for an ordinary launch. Records that
-        /// cannot be read still mean that something was in standby.
-        nonisolated static func unresolved(in arguments: [String]) -> StandbyUnresolved? {
-            guard let index = arguments.firstIndex(of: StandbyJournal.recoveryArgument) else { return nil }
-            let records = arguments.dropFirst(index + 1).first.flatMap(decode)
-            return .init(records: records ?? [], unidentified: records == nil)
         }
     }
 #endif

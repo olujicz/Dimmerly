@@ -19,7 +19,7 @@
 
         /// Whether this Mac has used monitor standby: a monitor passed Test Standby with the shipped
         /// read, or a wake journal still asks for recovery (records pending, or damaged). An empty or
-        /// missing journal asks for nothing. A helper relaunch after a crash also counts.
+        /// missing journal asks for nothing. Records left by the crash helper also count.
         ///
         /// Until then the standby coordinator does not exist: no journal is read or moved, no DDC
         /// control is held, no helper starts and nothing is observed, so Turn Displays Off, the Idle
@@ -45,8 +45,7 @@
         /// Every caller outside Settings goes through this. It also starts the workspace observers
         /// the first time, so a monitor that passed its test during this run is covered at once.
         static var ifEnabled: DisplayStandbyCoordinator? {
-            let enabled = DisplayStandbySystem.isAvailable
-                && (inUse || hasUsedStandby() || DisplayStandbySystem.relaunchRecords != nil)
+            let enabled = DisplayStandbySystem.isAvailable && (inUse || hasUsedStandby())
             guard let coordinator = resolve(enabled: enabled, make: { shared }) else { return nil }
             coordinator.startObserving()
             return coordinator
@@ -91,18 +90,45 @@
             return wake
         }
 
-        /// Takes in what the crash helper knows when it finds the app already running.
-        static func observeHelper() {
+        /// Takes in what the crash helper left on disk when this app was already running by then. Checked
+        /// at each activation, because nothing else tells the app about it.
+        static func observeHelperCopy() {
             guard DisplayStandbySystem.isAvailable else { return }
-            DistributedNotificationCenter.default().addObserver(
-                forName: StandbyJournal.recoveryNotification, object: nil, queue: .main
-            ) { notification in
-                guard let records = (notification.object as? String).flatMap(StandbyRelaunch.decode) else { return }
-                MainActor.assumeIsolated {
-                    shared.startObserving()
-                    shared.adopt(records)
-                }
+            NotificationCenter.default.addObserver(
+                forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+            ) { _ in
+                MainActor.assumeIsolated { takeHelperCopy() }
             }
+        }
+
+        private static func takeHelperCopy() {
+            guard let copy = StandbyJournal.helperCopy() else { return }
+            shared.startObserving()
+            if shared.adopt(copy) {
+                StandbyJournal.removeHelperCopy()
+            }
+            Task { await shared.recoverPending() }
+        }
+
+        /// Connects the Idle Timer: what it must wait for, its last check before a lock, and follow mode.
+        static func configure(_ timer: IdleTimerManager, settings: AppSettings) {
+            timer.mayFireIdleAction = { !(ifEnabled?.blocksSleep ?? false) }
+            timer.onIdleThresholdReached = { [weak timer] in
+                DisplayAction.performSleep(settings: settings, stillIdle: { timer?.isStillIdle ?? false })
+            }
+            timer.followEligible = {
+                settings.idleTimerEnabled && settings.followsDisplaySleepNow && settings.followStandbyEligible
+            }
+            timer.canFollow = { canFollow }
+            timer.onFollowDeadlineApproaching = { entry in
+                Task { await ifEnabled?.perform(enabled: true, automaticEntry: entry) }
+            }
+            timer.onFollowAuthorizationChanged = { ifEnabled?.automaticAuthorizationChanged() }
+        }
+
+        /// Whether follow mode can be used with the displays that are connected now.
+        static var canFollow: Bool {
+            ifEnabled?.canFollow ?? false
         }
 
         static func live(journal: URL = StandbyJournal.url) -> DisplayStandbyCoordinator {
@@ -116,14 +142,14 @@
                 operations: .init(
                     targets: {
                         guard DisplayStandbySystem.isAvailable else { return nil }
-                        return await bus.run(.displays) { _ in DDCController.standbyTargets() } ?? nil
+                        return await bus.run { DDCController.standbyTargets($0) } ?? nil
                     },
                     read: { target in
-                        await bus.run(.monitor(target.route)) { DDCController.standbyRead(target, ticket: $0) } ?? nil
+                        await bus.run { DDCController.standbyRead(target, ticket: $0) } ?? nil
                     },
-                    standby: { target, topology, baseline, permission, late in
+                    standby: { target, topology, baseline, permission, returned in
                         let ticket = StandbyIOTicket()
-                        let result = await bus.run(.monitor(target.route), ticket: ticket, lateStandby: late) {
+                        let result = await bus.run(ticket: ticket, onReturn: returned) {
                             DDCController.standbyOff(
                                 target, topology: topology, baseline: baseline, permission: permission, ticket: $0
                             )
@@ -132,13 +158,14 @@
                         return result ?? (ticket.sentStandby ? .readback(nil) : .aborted)
                     },
                     wake: { record in
-                        await bus.run(.monitor(record.route)) { DDCController.standbyWake(record, ticket: $0) }
-                            ?? .unverified()
+                        await bus.run { DDCController.standbyWake(record, ticket: $0) } ?? .unverified()
                     },
                     wakeAll: {
-                        await bus.run(.displays) { DDCController.wakeReferenceMonitors($0) }
+                        await bus.run { DDCController.wakeReferenceMonitors($0) }
                     },
-                    cancelIO: { bus.cancelAll() },
+                    driverStalled: { bus.isStalled },
+                    consoleActive: { StandbyJournal.consoleSessionID != nil },
+                    setupQualifies: { StandbyQualification.cover(DisplayStandbySystem.displayIdentities(), in: $0) },
                     targetIsActive: { CGDisplayIsActive($0.id) != 0 },
                     helperAvailable: StandbyHelper.isInstalled,
                     assertDisplaySleep: DisplayStandbySystem.holdDisplaySleep,
@@ -158,7 +185,20 @@
                         }
                     },
                     dim: { DisplayAction.blankWithSettings(.shared) },
-                    showPendingWakeAlert: showPendingWakeAlert,
+                    undim: {
+                        if ScreenBlanker.shared.isBlanking {
+                            ScreenBlanker.shared.dismiss(force: true)
+                        }
+                    },
+                    showPendingWakeAlert: { _ = showAlert { AlertPresenter.showError(.standbyWakeUnverified) } },
+                    showLockFailedAlert: { _ = showAlert { AlertPresenter.showError(.lockNotConfirmed) } },
+                    askForPicture: {
+                        showAlert {
+                            if AlertPresenter.confirmEveryPicture() {
+                                shared.confirmPictureIsBack()
+                            }
+                        }
+                    },
                     bootSession: StandbyJournal.bootSession,
                     displayLayout: DisplayStandbySystem.displayLayout
                 ),
@@ -173,24 +213,24 @@
             journal: URL, used: Bool
         ) -> (unresolved: StandbyUnresolved, available: Bool) {
             guard DisplayStandbySystem.isAvailable || journal != StandbyJournal.url else { return (.init(), true) }
-            return StandbyJournal.loadForApp(
-                from: journal, used: used, helper: DisplayStandbySystem.relaunchRecords
-            )
+            return StandbyJournal.loadForApp(from: journal, used: used)
         }
 
         private static var isShowingAlert = false
 
         /// Shown from the run loop, not from the caller's task: an alert that runs inside a main-actor
         /// task stops every other one, and with them the wake retries, until it is closed.
-        private static func showPendingWakeAlert() {
-            guard !isShowingAlert else { return }
+        /// False when another alert is already up.
+        private static func showAlert(_ show: @escaping @MainActor () -> Void) -> Bool {
+            guard !isShowingAlert else { return false }
             isShowingAlert = true
             RunLoop.main.perform {
                 MainActor.assumeIsolated {
-                    AlertPresenter.showError(.standbyWakeUnverified)
+                    show()
                     isShowingAlert = false
                 }
             }
+            return true
         }
     }
 #endif

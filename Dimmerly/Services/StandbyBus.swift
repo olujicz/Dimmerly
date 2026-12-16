@@ -2,28 +2,35 @@
 //  StandbyBus.swift
 //  Dimmerly
 //
-//  Runs the standby driver calls one at a time with a time limit, and takes away a call's right to
+//  Runs the standby driver calls on the DDC queue with a time limit, and takes away a call's right to
 //  touch the monitor when the limit passes.
 //
 
 #if !APPSTORE
     import Foundation
+    import Observation
     import Synchronization
 
-    /// The right of one standby call to talk to a monitor. Every D6 request asks it first, so after
-    /// `cancel()` a call that is still queued never starts and one that is running sends nothing more.
+    /// The right of one standby call to talk to a monitor. Every send and every receive asks it first, so
+    /// after `cancel()` a call that is still queued never starts and one that is running does nothing more.
     /// A request already handed to the driver cannot be taken back; `sentStandby` then says so.
     final class StandbyIOTicket: Sendable {
+        enum Phase: Equatable {
+            case queued
+            case running(since: ContinuousClock.Instant)
+            case returned
+        }
+
         private struct State {
+            var phase = Phase.queued
             var cancelled = false
-            var started = false
             var sentStandby = false
         }
 
         private let state = Mutex(State())
 
-        var isStarted: Bool {
-            state.withLock { $0.started }
+        var phase: Phase {
+            state.withLock { $0.phase }
         }
 
         /// Whether a standby write was handed to the driver. Final once `cancel()` has returned.
@@ -33,14 +40,19 @@
 
         func start() -> Bool {
             state.withLock { state in
-                state.started = !state.cancelled
-                return state.started
+                guard !state.cancelled else { return false }
+                state.phase = .running(since: .now)
+                return true
             }
         }
 
-        /// Asked directly before each D6 request. The claim and `cancel()` share one lock, so a write is
-        /// either refused or on record, never unknown.
-        func claimSend(standby: Bool = false) -> Bool {
+        func finish() {
+            state.withLock { $0.phase = .returned }
+        }
+
+        /// Asked directly before each driver request. The claim and `cancel()` share one lock, so a write
+        /// is either refused or on record, never unknown.
+        func claim(standby: Bool = false) -> Bool {
             state.withLock { state in
                 guard !state.cancelled else { return false }
                 state.sentStandby = state.sentStandby || standby
@@ -53,108 +65,72 @@
         }
     }
 
-    /// Standby's share of the serial DDC queue.
+    /// Standby's share of the one serial DDC queue.
     ///
-    /// - A monitor has at most one standby call queued or running. Another request for it is refused, so
-    ///   a stuck monitor cannot collect work.
-    /// - A caller waits at most `limit`.
-    /// - A call that is inside the driver past twice the limit has stalled. The driver offers no way to
-    ///   cancel it, so its queue is abandoned: `stallChanged` moves all other DDC work to a new queue and
-    ///   keeps it away from the stalled monitor until the call returns.
+    /// A call may wait `limit` for its turn and then run for `limit`. The driver offers no way to cancel a
+    /// call, so one that overruns keeps the queue, and with it all other DDC work, until it returns.
+    /// Standby is then off for the rest of this run, and no further standby call is queued behind it.
     @MainActor
+    @Observable
     final class StandbyBus {
-        enum Key: Hashable {
-            /// Work that looks at all displays.
-            case displays
-            case monitor(StandbyRoute)
-        }
-
-        private let limit: Duration
-        private let sleep: (Duration) async -> Void
-        private let submit: (@escaping @Sendable () -> Void) -> Void
-        private let stallChanged: (_ stalled: Set<StandbyRoute>, _ abandonQueue: Bool) -> Void
-        private var outstanding: [Key: StandbyIOTicket] = [:]
-        private var stalled: Set<Key> = []
+        /// A call overran its limit in this run of the app. Stays set even if the call returns.
+        private(set) var isStalled = false
+        /// Calls given up on that the queue has not come back from.
+        @ObservationIgnored private var overdue = 0
+        @ObservationIgnored private let limit: Duration
+        @ObservationIgnored private let sleep: (Duration) async -> Void
+        @ObservationIgnored private let submit: (@escaping @Sendable () -> Void) -> Void
 
         init(
             limit: Duration = StandbyPolicy.ioLimit,
             sleep: @escaping (Duration) async -> Void = { try? await Task.sleep(for: $0) },
-            submit: @escaping (@escaping @Sendable () -> Void) -> Void,
-            stallChanged: @escaping (_ stalled: Set<StandbyRoute>, _ abandonQueue: Bool) -> Void
+            submit: @escaping (@escaping @Sendable () -> Void) -> Void
         ) {
             self.limit = limit
             self.sleep = sleep
             self.submit = submit
-            self.stallChanged = stallChanged
         }
 
         /// Returns nil when the call was refused or ran out of time; the ticket is cancelled by then.
-        /// `lateStandby` runs if such a call returns after all and had sent a standby write.
+        /// `onReturn` runs once the queue is done with the call, in time or not.
         func run<Value: Sendable>(
-            _ key: Key, ticket: StandbyIOTicket = StandbyIOTicket(),
-            lateStandby: @escaping @MainActor @Sendable () -> Void = {},
+            ticket: StandbyIOTicket = StandbyIOTicket(),
+            onReturn: @escaping @MainActor @Sendable () -> Void = {},
             _ work: @escaping @Sendable (StandbyIOTicket) -> Value
         ) async -> Value? {
-            guard outstanding[key] == nil else {
+            guard overdue == 0 else {
                 ticket.cancel()
                 return nil
             }
-            outstanding[key] = ticket
             return await withCheckedContinuation { continuation in
                 let reply = FirstReply(continuation)
                 let clock = Task {
                     await sleep(limit)
+                    if case let .running(started) = ticket.phase {
+                        await sleep(max(.zero, started + limit - .now))
+                    }
                     guard !Task.isCancelled else { return }
                     ticket.cancel()
+                    switch ticket.phase {
+                    case .returned: return // The result is on its way.
+                    case .running: isStalled = true
+                    case .queued: break
+                    }
+                    overdue += 1
                     reply.finish(nil)
-                    guard ticket.isStarted else { return }
-                    await sleep(limit)
-                    guard !Task.isCancelled else { return }
-                    abandonQueue(stalledBy: key, ticket)
                 }
                 submit {
                     let value = ticket.start() ? work(ticket) : nil
+                    ticket.finish()
                     Task { @MainActor in
                         clock.cancel()
-                        self.returned(key, ticket)
-                        if !reply.finish(value), ticket.sentStandby {
-                            lateStandby()
+                        onReturn()
+                        if !reply.finish(value) {
+                            self.overdue -= 1
                         }
                     }
                 }
             }
-        }
-
-        /// Nothing queued or running may send another D6 request.
-        func cancelAll() {
-            outstanding.values.forEach { $0.cancel() }
-        }
-
-        private func returned(_ key: Key, _ ticket: StandbyIOTicket) {
-            guard outstanding[key] === ticket else { return }
-            outstanding[key] = nil
-            if stalled.remove(key) != nil {
-                stallChanged(stalledRoutes, false)
-            }
-        }
-
-        private func abandonQueue(stalledBy key: Key, _ ticket: StandbyIOTicket) {
-            guard outstanding[key] === ticket, stalled.insert(key).inserted else { return }
-            // Calls waiting behind the stalled one will not run. Free their monitors for new requests.
-            for (other, waiting) in outstanding where !waiting.isStarted {
-                waiting.cancel()
-                outstanding[other] = nil
-            }
-            stallChanged(stalledRoutes, true)
-        }
-
-        private var stalledRoutes: Set<StandbyRoute> {
-            Set(stalled.compactMap { key in
-                if case let .monitor(route) = key {
-                    return route
-                }
-                return nil
-            })
         }
     }
 

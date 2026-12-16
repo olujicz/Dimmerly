@@ -150,12 +150,13 @@ import Testing
             #expect(coordinator.unresolved.isEmpty)
         }
 
-        @Test func unresolvedPendingWakeAlertsWithoutSleeping() async {
+        @Test func unresolvedPendingWakeLocksAndDimsWithoutSleeping() async {
             let fixture = StandbyFixture(pending: true)
             fixture.wakeResult = { _ in .unverified(mode: 4) }
+            fixture.locked = false
             let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
-            #expect(fixture.events.last == "alert")
+            #expect(fixture.events.suffix(2) == ["lock", "dim"])
             #expect(!fixture.events.contains("native"))
             #expect(!fixture.events.contains("off"))
             #expect(coordinator.unresolved.records.count == 1)
@@ -645,6 +646,7 @@ import Testing
                 if hasPendingRecord {
                     #expect(try await helperSignal(response) == 2)
                 }
+                #expect(StandbyJournal.helperCopy(besides: journal)?.records == (hasPendingRecord ? [record] : nil))
                 #expect(try await helperSignal(response) == nil)
             }
 
@@ -742,10 +744,14 @@ import Testing
         /// What each monitor answers to a standby write, in the order they are asked.
         var replies: [StandbySetResult] = []
         var offRoutes: [StandbyRoute] = []
-        /// Reports that the last standby call returned after it had been given up on.
-        var lateStandby: () -> Void = {}
+        /// Keeps standby calls inside the driver until `driverReturns` is called.
+        var driverHoldsWrites = false
+        var driverReturns: () -> Void = {}
+        var driverStalled = false
+        var consoleActive = true
+        var setupQualifies = true
+        var pictureQuestions = 0
         var helperRecords: [StandbyRecord] = []
-        var cancels = 0
         var holds: [StandbyDDCHold] = []
         var standbyAt: Duration?
         var wakeTimes: [Duration] = []
@@ -803,6 +809,7 @@ import Testing
                 return false
             }
             events.append("lock")
+            locked = locked || locks
             return locks
         }
 
@@ -830,6 +837,21 @@ import Testing
             saved = next
         }
 
+        private func countQuestion() -> Bool {
+            pictureQuestions += 1
+            return true
+        }
+
+        private func assertDisplaySleep() -> StandbyDisplayPower {
+            events.append("assert")
+            afterAssert()
+            return StandbyDisplayPower(
+                declareUserActivity: { self.events.append("activity") },
+                release: { self.events.append("release") },
+                assertionID: 42
+            )
+        }
+
         func makeCoordinator() -> DisplayStandbyCoordinator {
             let initial = StandbyUnresolved(
                 records: pending
@@ -847,13 +869,16 @@ import Testing
                         return [first, self.otherTarget].compactMap(\.self)
                     },
                     read: { _ in self.recordRead() },
-                    standby: { target, _, _, _, late in
+                    standby: { target, _, _, _, returned in
                         self.events.append("off")
                         self.offRoutes.append(target.route)
-                        self.lateStandby = late
+                        self.driverReturns = returned
                         self.standbyAt = self.elapsed
                         self.afterStandby(self)
                         self.onProgress?()
+                        if !self.driverHoldsWrites {
+                            returned()
+                        }
                         return self.replies.isEmpty ? .readback(self.reply) : self.replies.removeFirst()
                     },
                     wake: { _ in
@@ -863,18 +888,12 @@ import Testing
                         return self.wakeResult(self)
                     },
                     wakeAll: { self.events.append("wake all") },
-                    cancelIO: { self.cancels += 1 },
+                    driverStalled: { self.driverStalled },
+                    consoleActive: { self.consoleActive },
+                    setupQualifies: { _ in self.setupQualifies },
                     targetIsActive: { $0 != self.target || self.targetActive },
                     helperAvailable: { self.helperInstalled },
-                    assertDisplaySleep: {
-                        self.events.append("assert")
-                        self.afterAssert()
-                        return StandbyDisplayPower(
-                            declareUserActivity: { self.events.append("activity") },
-                            release: { self.events.append("release") },
-                            assertionID: 42
-                        )
-                    },
+                    assertDisplaySleep: { self.assertDisplaySleep() },
                     confirmLock: { self.confirmLock(automaticGuard: $0) },
                     isLocked: { self.locked },
                     keysReleased: { self.elapsed >= self.releaseAfter },
@@ -892,7 +911,10 @@ import Testing
                     },
                     native: { self.events.append("native") },
                     dim: { self.events.append("dim") },
+                    undim: { self.events.append("undim") },
                     showPendingWakeAlert: { self.events.append("alert") },
+                    showLockFailedAlert: { self.events.append("lock alert") },
+                    askForPicture: { self.countQuestion() },
                     bootSession: bootSession,
                     now: { self.start + self.elapsed },
                     sleep: {

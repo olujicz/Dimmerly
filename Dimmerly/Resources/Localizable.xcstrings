@@ -285,148 +285,6 @@
         }
       }
     },
-    "Dimmerly couldn’t confirm that a monitor woke from standby and keeps trying. Until it can, Turn Displays Off and the Idle Timer dim the screens instead and don’t lock your Mac. Your Mac stays awake for up to 8 hours. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now or reconnect the monitor’s video cable." : {
-      "comment" : "Settings status once a monitor wake has stayed unconfirmed for a minute.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly konnte nicht bestätigen, dass ein Monitor aus dem Standby aufgewacht ist, und versucht es weiter. Bis dahin dimmen „Displays ausschalten“ und der Inaktivitäts-Timer die Bildschirme nur und sperren den Mac nicht. Der Mac bleibt bis zu 8 Stunden wach. Ist das Bild wieder da, „Nicht mehr warten“ wählen. Andernfalls „Monitore jetzt aufwecken“ wählen oder das Videokabel des Monitors erneut anschließen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly couldn’t confirm that a monitor woke from standby and keeps trying. Until it can, Turn Displays Off and the Idle Timer dim the screens instead and don’t lock your Mac. Your Mac stays awake for up to 8 hours. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now or reconnect the monitor’s video cable."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly no ha podido confirmar que un monitor haya salido del modo de espera y sigue intentándolo. Hasta entonces, «Apagar pantallas» y el temporizador de inactividad solo atenúan las pantallas y no bloquean el Mac. El Mac permanece activo hasta 8 horas. Si la imagen ha vuelto, elige «Dejar de esperar». Si no, elige «Reactivar monitores ahora» o vuelve a conectar el cable de vídeo del monitor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly n’a pas pu confirmer qu’un moniteur était sorti du mode veille et continue d’essayer. D’ici là, « Éteindre les écrans » et la minuterie d’inactivité assombrissent seulement les écrans et ne verrouillent pas le Mac. Le Mac reste actif jusqu’à 8 heures. Si l’image est revenue, choisissez « Ne plus attendre ». Sinon, choisissez « Réactiver les moniteurs » ou rebranchez le câble vidéo du moniteur."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly non ha potuto confermare che un monitor si sia riattivato dallo standby e continua a provare. Fino ad allora, «Spegni i display» e il timer di inattività oscurano solo gli schermi e non bloccano il Mac. Il Mac rimane attivo fino a 8 ore. Se l’immagine è tornata, scegli «Smetti di attendere». Altrimenti scegli «Riattiva i monitor ora» o ricollega il cavo video del monitor."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerlyは、モニターがスタンバイから復帰したことを確認できず、再試行を続けています。確認できるまで、「ディスプレイをオフにする」とアイドルタイマーは画面を暗くするだけで、Macをロックしません。Macは最長8時間スリープしません。映像が戻っている場合は「待つのをやめる」を選択してください。戻っていない場合は「今すぐモニターを復帰」を選択するか、モニターの映像ケーブルを接続し直してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly에서 모니터가 대기 모드에서 깨어났는지 확인할 수 없어 계속 시도하고 있습니다. 확인될 때까지 ‘디스플레이 끄기’와 유휴 타이머는 화면을 어둡게만 하고 Mac을 잠그지 않습니다. Mac은 최대 8시간 동안 잠자기 상태로 전환되지 않습니다. 화면이 다시 표시되었으면 ‘기다리지 않기’를 선택하십시오. 그렇지 않으면 ‘지금 모니터 깨우기’를 선택하거나 모니터의 비디오 케이블을 다시 연결하십시오."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly kon niet bevestigen dat een monitor uit stand-by kwam en blijft het proberen. Tot die tijd dimmen ‘Beeldschermen uitzetten’ en de inactiviteitstimer de schermen alleen en vergrendelen ze je Mac niet. Je Mac blijft maximaal 8 uur actief. Is het beeld terug, kies dan ‘Niet meer wachten’. Zo niet, kies dan ‘Monitoren nu activeren’ of sluit de videokabel van de monitor opnieuw aan."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "O Dimmerly não conseguiu confirmar se um monitor saiu do modo de espera e continua tentando. Até lá, “Desligar monitores” e o temporizador de inatividade apenas escurecem as telas e não bloqueiam o Mac. O Mac fica ativo por até 8 horas. Se a imagem voltou, escolha “Parar de esperar”. Caso contrário, escolha “Reativar monitores agora” ou reconecte o cabo de vídeo do monitor."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly nije mogao da potvrdi da se neki monitor probudio iz režima pripravnosti i nastavlja da pokušava. Do tada „Isključi ekrane“ i tajmer neaktivnosti samo zatamnjuju ekrane i ne zaključavaju Mac. Mac ostaje budan do 8 sati. Ako se slika vratila, izaberi „Prestani da čekaš“. Ako nije, izaberi „Probudi monitore sada“ ili ponovo priključi video-kabl monitora."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly 无法确认某台显示器是否已从待机状态唤醒，正在继续尝试。在确认之前，“关闭显示器”和空闲计时器只会调暗屏幕，不会锁定 Mac。Mac 最多可保持 8 小时不进入睡眠。如果画面已恢复，请选择“不再等待”。否则，请选择“立即唤醒显示器”，或重新连接该显示器的视频线。"
-          }
-        }
-      }
-    },
-    "Dimmerly couldn’t confirm that a monitor woke from standby. Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable. If it still can’t confirm after a minute, Turn Displays Off and the Idle Timer dim the screens instead, without locking your Mac. If the picture is back, choose Stop Waiting in the Displays settings." : {
-      "comment" : "Explanation and recovery instructions when Dimmerly cannot verify wake from standby",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly konnte nicht bestätigen, dass ein Monitor aus dem Standby aufgewacht ist. Zum erneuten Versuch eine Taste drücken oder klicken. Wenn das Bild schwarz bleibt, das Videokabel des Monitors erneut anschließen. Gelingt die Bestätigung nach einer Minute noch nicht, dimmen „Displays ausschalten“ und der Inaktivitäts-Timer die Bildschirme nur und sperren den Mac nicht. Ist das Bild wieder da, in den Einstellungen unter „Bildschirme“ „Nicht mehr warten“ wählen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly couldn’t confirm that a monitor woke from standby. Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable. If it still can’t confirm after a minute, Turn Displays Off and the Idle Timer dim the screens instead, without locking your Mac. If the picture is back, choose Stop Waiting in the Displays settings."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly no ha podido confirmar que un monitor haya salido del modo de espera. Pulsa una tecla o haz clic para volver a intentarlo. Si la pantalla sigue en negro, vuelve a conectar el cable de vídeo del monitor. Si al cabo de un minuto sigue sin poder confirmarlo, «Apagar pantallas» y el temporizador de inactividad solo atenúan las pantallas, sin bloquear el Mac. Si la imagen ha vuelto, elige «Dejar de esperar» en los ajustes de Pantallas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly n’a pas pu confirmer qu’un moniteur soit sorti du mode veille. Appuyez sur une touche ou cliquez pour réessayer. Si l’écran reste noir, rebranchez le câble vidéo du moniteur. Sans confirmation au bout d’une minute, « Éteindre les écrans » et la minuterie d’inactivité assombrissent seulement les écrans, sans verrouiller le Mac. Si l’image est revenue, choisissez « Ne plus attendre » dans les réglages Écrans."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly non ha potuto confermare che un monitor si sia riattivato dallo standby. Premi un tasto o fai clic per riprovare. Se lo schermo resta nero, ricollega il cavo video del monitor. Se dopo un minuto manca ancora la conferma, «Spegni i display» e il timer di inattività oscurano solo gli schermi, senza bloccare il Mac. Se l’immagine è tornata, scegli «Smetti di attendere» nelle impostazioni Schermi."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerlyは、モニターがスタンバイ状態から復帰したかどうかを確認できませんでした。キーを押すかクリックして、もう一度お試しください。画面が黒いままの場合は、モニターの映像ケーブルを接続し直してください。一分たっても確認できない場合、「ディスプレイをオフにする」とアイドルタイマーは画面を暗くするだけで、Macをロックしません。映像が戻っている場合は、「ディスプレイ」設定で「待つのをやめる」を選択してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly에서 모니터가 대기 모드에서 깨어났는지 확인할 수 없었습니다. 키를 누르거나 클릭하여 다시 시도하십시오. 화면이 계속 검은색이면 모니터의 비디오 케이블을 다시 연결하십시오. 일 분이 지나도 확인되지 않으면 ‘디스플레이 끄기’와 유휴 타이머는 화면을 어둡게만 하고 Mac을 잠그지 않습니다. 화면이 다시 표시되었으면 디스플레이 설정에서 ‘기다리지 않기’를 선택하십시오."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly kon niet bevestigen dat een monitor uit stand-by kwam. Druk op een toets of klik om het opnieuw te proberen. Blijft het scherm zwart? Sluit de videokabel van de monitor dan opnieuw aan. Lukt de bevestiging na een minuut nog niet, dan dimmen ‘Beeldschermen uitzetten’ en de inactiviteitstimer de schermen alleen, zonder je Mac te vergrendelen. Is het beeld terug, kies dan ‘Niet meer wachten’ in de instellingen voor Schermen."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "O Dimmerly não conseguiu confirmar se um monitor saiu do modo de espera. Pressione uma tecla ou clique para tentar novamente. Se a tela continuar preta, reconecte o cabo de vídeo do monitor. Se depois de um minuto ainda não for possível confirmar, “Desligar monitores” e o temporizador de inatividade apenas escurecem as telas, sem bloquear o Mac. Se a imagem voltou, escolha “Parar de esperar” nos ajustes de Telas."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly nije mogao da potvrdi da li se neki monitor probudio iz režima pripravnosti. Pritisni taster ili klikni da pokušaš ponovo. Ako ekran ostane crn, ponovo priključi video-kabl monitora. Ako ni posle jednog minuta nema potvrde, „Isključi ekrane“ i tajmer neaktivnosti samo zatamnjuju ekrane i ne zaključavaju Mac. Ako se slika vratila, izaberi „Prestani da čekaš“ u podešavanjima Ekrani."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dimmerly 无法确认某台显示器是否已从待机状态唤醒。按键或点按即可重试。如果屏幕仍然是黑的，请重新连接该显示器的视频线。如果一分钟后仍无法确认，“关闭显示器”和空闲计时器只会调暗屏幕，不会锁定 Mac。如果画面已恢复，请在“显示器”设置中选择“不再等待”。"
-          }
-        }
-      }
-    },
     "Dimmerly couldn’t get your location. Try again, or enter a location manually." : {
       "comment" : "Settings: the system could not determine the location; offers a retry or manual entry",
       "localizations" : {
@@ -1417,6 +1275,716 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "不再等待"
+          }
+        }
+      }
+    },
+    "Dimmerly couldn’t confirm that a monitor woke from standby and keeps trying. Until then, with Sleep & lock selected, Turn Displays Off and the Idle Timer lock your Mac and then dim the screens. Your Mac stays awake for up to 8 hours. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now or reconnect the monitor’s video cable." : {
+      "comment" : "Settings status once a monitor wake has stayed unconfirmed for a minute.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly konnte nicht bestätigen, dass ein Monitor aus dem Standby aufgewacht ist, und versucht es weiter. Bis dahin sperren „Displays ausschalten“ und der Inaktivitäts-Timer bei „Ruhezustand und sperren“ zuerst den Mac und dimmen dann die Bildschirme. Der Mac bleibt bis zu 8 Stunden wach. Ist das Bild wieder da, „Nicht mehr warten“ wählen. Andernfalls „Monitore jetzt aufwecken“ wählen oder das Videokabel des Monitors erneut anschließen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmerly couldn’t confirm that a monitor woke from standby and keeps trying. Until then, with Sleep & lock selected, Turn Displays Off and the Idle Timer lock your Mac and then dim the screens. Your Mac stays awake for up to 8 hours. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now or reconnect the monitor’s video cable."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly no ha podido confirmar que un monitor haya salido del modo de espera y sigue intentándolo. Hasta entonces, con «Suspender y bloquear» seleccionado, «Apagar pantallas» y el temporizador de inactividad bloquean el Mac y después atenúan las pantallas. El Mac permanece activo hasta 8 horas. Si la imagen ha vuelto, elige «Dejar de esperar». Si no, elige «Reactivar monitores ahora» o vuelve a conectar el cable de vídeo del monitor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly n’a pas pu confirmer qu’un moniteur était sorti du mode veille et continue d’essayer. D’ici là, si « Veille et verrouillage » est sélectionné, « Éteindre les écrans » et la minuterie d’inactivité verrouillent le Mac, puis assombrissent les écrans. Le Mac reste actif jusqu’à 8 heures. Si l’image est revenue, choisissez « Ne plus attendre ». Sinon, choisissez « Réactiver les moniteurs » ou rebranchez le câble vidéo du moniteur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly non ha potuto confermare che un monitor si sia riattivato dallo standby e continua a provare. Fino ad allora, con «Standby e blocco» selezionato, «Spegni i display» e il timer di inattività bloccano il Mac e poi oscurano gli schermi. Il Mac rimane attivo fino a 8 ore. Se l’immagine è tornata, scegli «Smetti di attendere». Altrimenti scegli «Riattiva i monitor ora» o ricollega il cavo video del monitor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerlyは、モニターがスタンバイから復帰したことを確認できず、再試行を続けています。確認できるまで、「スリープとロック」を選択している場合、「ディスプレイをオフにする」とアイドルタイマーはMacをロックしてから画面を暗くします。Macは最長8時間スリープしません。映像が戻っている場合は「待つのをやめる」を選択してください。戻っていない場合は「今すぐモニターを復帰」を選択するか、モニターの映像ケーブルを接続し直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly에서 모니터가 대기 모드에서 깨어났는지 확인할 수 없어 계속 시도하고 있습니다. 확인될 때까지 ‘잠자기 및 잠금’이 선택되어 있으면 ‘디스플레이 끄기’와 유휴 타이머는 Mac을 잠근 다음 화면을 어둡게 합니다. Mac은 최대 8시간 동안 잠자기 상태로 전환되지 않습니다. 화면이 다시 표시되었으면 ‘기다리지 않기’를 선택하십시오. 그렇지 않으면 ‘지금 모니터 깨우기’를 선택하거나 모니터의 비디오 케이블을 다시 연결하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly kon niet bevestigen dat een monitor uit stand-by kwam en blijft het proberen. Tot die tijd vergrendelen ‘Beeldschermen uitzetten’ en de inactiviteitstimer bij ‘Sluimer en vergrendel’ eerst je Mac en dimmen ze daarna de schermen. Je Mac blijft maximaal 8 uur actief. Is het beeld terug, kies dan ‘Niet meer wachten’. Zo niet, kies dan ‘Monitoren nu activeren’ of sluit de videokabel van de monitor opnieuw aan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Dimmerly não conseguiu confirmar se um monitor saiu do modo de espera e continua tentando. Até lá, com “Repouso e bloqueio” selecionado, “Desligar monitores” e o temporizador de inatividade bloqueiam o Mac e depois escurecem as telas. O Mac fica ativo por até 8 horas. Se a imagem voltou, escolha “Parar de esperar”. Caso contrário, escolha “Reativar monitores agora” ou reconecte o cabo de vídeo do monitor."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly nije mogao da potvrdi da se neki monitor probudio iz režima pripravnosti i nastavlja da pokušava. Do tada, kada je izabrano „Uspavaj i zaključaj“, „Isključi ekrane“ i tajmer neaktivnosti prvo zaključavaju Mac, a zatim zatamnjuju ekrane. Mac ostaje budan do 8 sati. Ako se slika vratila, izaberi „Prestani da čekaš“. Ako nije, izaberi „Probudi monitore sada“ ili ponovo priključi video-kabl monitora."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly 无法确认某台显示器是否已从待机状态唤醒，正在继续尝试。在确认之前，如果选择了“睡眠并锁定”，“关闭显示器”和空闲计时器会先锁定 Mac，然后调暗屏幕。Mac 最多可保持 8 小时不进入睡眠。如果画面已恢复，请选择“不再等待”。否则，请选择“立即唤醒显示器”，或重新连接该显示器的视频线。"
+          }
+        }
+      }
+    },
+    "Dimmerly couldn’t confirm that a monitor woke from standby. Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable. Until then, with Sleep & lock selected, Turn Displays Off and the Idle Timer lock your Mac and then dim the screens. If the picture is back, choose Stop Waiting in the Displays settings." : {
+      "comment" : "Explanation and recovery instructions when Dimmerly cannot verify wake from standby",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly konnte nicht bestätigen, dass ein Monitor aus dem Standby aufgewacht ist. Zum erneuten Versuch eine Taste drücken oder klicken. Wenn das Bild schwarz bleibt, das Videokabel des Monitors erneut anschließen. Bis dahin sperren „Displays ausschalten“ und der Inaktivitäts-Timer bei „Ruhezustand und sperren“ zuerst den Mac und dimmen dann die Bildschirme. Ist das Bild wieder da, in den Einstellungen unter „Bildschirme“ „Nicht mehr warten“ wählen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmerly couldn’t confirm that a monitor woke from standby. Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable. Until then, with Sleep & lock selected, Turn Displays Off and the Idle Timer lock your Mac and then dim the screens. If the picture is back, choose Stop Waiting in the Displays settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly no ha podido confirmar que un monitor haya salido del modo de espera. Pulsa una tecla o haz clic para volver a intentarlo. Si la pantalla sigue en negro, vuelve a conectar el cable de vídeo del monitor. Hasta entonces, con «Suspender y bloquear» seleccionado, «Apagar pantallas» y el temporizador de inactividad bloquean el Mac y después atenúan las pantallas. Si la imagen ha vuelto, elige «Dejar de esperar» en los ajustes de Pantallas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly n’a pas pu confirmer qu’un moniteur soit sorti du mode veille. Appuyez sur une touche ou cliquez pour réessayer. Si l’écran reste noir, rebranchez le câble vidéo du moniteur. D’ici là, si « Veille et verrouillage » est sélectionné, « Éteindre les écrans » et la minuterie d’inactivité verrouillent le Mac, puis assombrissent les écrans. Si l’image est revenue, choisissez « Ne plus attendre » dans les réglages Écrans."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly non ha potuto confermare che un monitor si sia riattivato dallo standby. Premi un tasto o fai clic per riprovare. Se lo schermo resta nero, ricollega il cavo video del monitor. Fino ad allora, con «Standby e blocco» selezionato, «Spegni i display» e il timer di inattività bloccano il Mac e poi oscurano gli schermi. Se l’immagine è tornata, scegli «Smetti di attendere» nelle impostazioni Schermi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerlyは、モニターがスタンバイ状態から復帰したかどうかを確認できませんでした。キーを押すかクリックして、もう一度お試しください。画面が黒いままの場合は、モニターの映像ケーブルを接続し直してください。確認できるまで、「スリープとロック」を選択している場合、「ディスプレイをオフにする」とアイドルタイマーはMacをロックしてから画面を暗くします。映像が戻っている場合は、「ディスプレイ」設定で「待つのをやめる」を選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly에서 모니터가 대기 모드에서 깨어났는지 확인할 수 없었습니다. 키를 누르거나 클릭하여 다시 시도하십시오. 화면이 계속 검은색이면 모니터의 비디오 케이블을 다시 연결하십시오. 확인될 때까지 ‘잠자기 및 잠금’이 선택되어 있으면 ‘디스플레이 끄기’와 유휴 타이머는 Mac을 잠근 다음 화면을 어둡게 합니다. 화면이 다시 표시되었으면 디스플레이 설정에서 ‘기다리지 않기’를 선택하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly kon niet bevestigen dat een monitor uit stand-by kwam. Druk op een toets of klik om het opnieuw te proberen. Blijft het scherm zwart? Sluit de videokabel van de monitor dan opnieuw aan. Tot die tijd vergrendelen ‘Beeldschermen uitzetten’ en de inactiviteitstimer bij ‘Sluimer en vergrendel’ eerst je Mac en dimmen ze daarna de schermen. Is het beeld terug, kies dan ‘Niet meer wachten’ in de instellingen voor Schermen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Dimmerly não conseguiu confirmar se um monitor saiu do modo de espera. Pressione uma tecla ou clique para tentar novamente. Se a tela continuar preta, reconecte o cabo de vídeo do monitor. Até lá, com “Repouso e bloqueio” selecionado, “Desligar monitores” e o temporizador de inatividade bloqueiam o Mac e depois escurecem as telas. Se a imagem voltou, escolha “Parar de esperar” nos ajustes de Telas."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly nije mogao da potvrdi da li se neki monitor probudio iz režima pripravnosti. Pritisni taster ili klikni da pokušaš ponovo. Ako ekran ostane crn, ponovo priključi video-kabl monitora. Do tada, kada je izabrano „Uspavaj i zaključaj“, „Isključi ekrane“ i tajmer neaktivnosti prvo zaključavaju Mac, a zatim zatamnjuju ekrane. Ako se slika vratila, izaberi „Prestani da čekaš“ u podešavanjima Ekrani."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly 无法确认某台显示器是否已从待机状态唤醒。按键或点按即可重试。如果屏幕仍然是黑的，请重新连接该显示器的视频线。在确认之前，如果选择了“睡眠并锁定”，“关闭显示器”和空闲计时器会先锁定 Mac，然后调暗屏幕。如果画面已恢复，请在“显示器”设置中选择“不再等待”。"
+          }
+        }
+      }
+    },
+    "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record." : {
+      "comment" : "Settings status when the standby recovery journal is unusable and a monitor may still be in standby.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor-Standby ist pausiert, weil Dimmerly seinen Wiederherstellungseintrag nicht lesen oder speichern konnte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El modo de espera de los monitores está en pausa porque Dimmerly no ha podido leer ni guardar su registro de recuperación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le mode veille des moniteurs est suspendu, car Dimmerly n’a pas pu lire ni enregistrer son fichier de récupération."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lo standby dei monitor è in pausa perché Dimmerly non è riuscito a leggere o salvare il proprio registro di ripristino."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerlyが復旧用の記録を読み取れなかった、または保存できなかったため、モニターのスタンバイは一時停止中です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly에서 복구 기록을 읽거나 저장할 수 없어 모니터 대기 모드가 일시 중지되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stand-by voor monitoren is gepauzeerd omdat Dimmerly het herstelbestand niet kon lezen of opslaan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modo de espera dos monitores está pausado porque o Dimmerly não conseguiu ler nem salvar o registro de recuperação."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pripravnost monitora je pauzirana jer Dimmerly nije mogao da pročita ili sačuva svoj zapis za oporavak."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "由于 Dimmerly 无法读取或保存其恢复记录，显示器待机已暂停。"
+          }
+        }
+      }
+    },
+    "Couldn’t Lock Your Mac" : {
+      "comment" : "Title of the alert when the lock failed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac konnte nicht gesperrt werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t Lock Your Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido bloquear el Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de verrouiller le Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossibile bloccare il Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Macをロックできませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac을 잠글 수 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac kon niet worden vergrendeld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não foi possível bloquear o Mac"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac nije mogao da se zaključa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "无法锁定 Mac"
+          }
+        }
+      }
+    },
+    "Dimmerly left the screens on because your Mac isn’t locked. Display sleep isn’t available until a monitor is confirmed awake. To lock your Mac yourself, press ⌃⌘Q." : {
+      "comment" : "Explanation when Dimmerly wanted to lock and dim, and the lock was not confirmed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly hat die Bildschirme eingeschaltet gelassen, weil der Mac nicht gesperrt ist. Der Ruhezustand der Displays ist erst wieder verfügbar, wenn das Aufwachen eines Monitors bestätigt ist. Zum Sperren des Mac ⌃⌘Q drücken."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmerly left the screens on because your Mac isn’t locked. Display sleep isn’t available until a monitor is confirmed awake. To lock your Mac yourself, press ⌃⌘Q."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly ha dejado las pantallas encendidas porque el Mac no está bloqueado. El reposo de las pantallas no estará disponible hasta que se confirme que un monitor está activo. Para bloquear el Mac, pulsa ⌃⌘Q."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly a laissé les écrans allumés, car le Mac n’est pas verrouillé. La mise en veille des écrans n’est pas disponible tant que la réactivation d’un moniteur n’est pas confirmée. Pour verrouiller le Mac, appuyez sur ⌃⌘Q."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly ha lasciato gli schermi accesi perché il Mac non è bloccato. La sospensione dei display non è disponibile finché non è confermata la riattivazione di un monitor. Per bloccare il Mac, premi ⌃⌘Q."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Macがロックされていないため、Dimmerlyは画面をオンのままにしました。モニターの復帰が確認されるまで、ディスプレイスリープは使用できません。Macをロックするには、⌃⌘Qを押してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac이 잠기지 않아 Dimmerly에서 화면을 켜 둔 상태로 유지했습니다. 모니터가 깨어난 것이 확인될 때까지 디스플레이 잠자기를 사용할 수 없습니다. Mac을 직접 잠그려면 ⌃⌘Q를 누르십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly heeft de schermen aan gelaten omdat je Mac niet is vergrendeld. De sluimerstand van beeldschermen is pas beschikbaar als bevestigd is dat een monitor actief is. Druk op ⌃⌘Q om je Mac zelf te vergrendelen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Dimmerly deixou as telas ligadas porque o Mac não está bloqueado. O repouso dos monitores só fica disponível quando a reativação de um monitor for confirmada. Para bloquear o Mac, pressione ⌃⌘Q."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly je ostavio ekrane uključene jer Mac nije zaključan. Uspavljivanje ekrana nije dostupno dok se ne potvrdi da je monitor budan. Da zaključaš Mac, pritisni ⌃⌘Q."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "由于 Mac 未锁定，Dimmerly 保持屏幕开启。在确认显示器已唤醒之前，无法使用显示器休眠。要自行锁定 Mac，请按 ⌃⌘Q。"
+          }
+        }
+      }
+    },
+    "Dimmerly lost its record of which monitor was in standby. Choose Yes only if you can see the picture on every monitor. Otherwise choose Not Yet. Dimmerly then keeps trying to wake them, and your Mac stays awake for up to 8 hours." : {
+      "comment" : "Message of the question asked after the standby recovery record was lost.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly hat den Eintrag verloren, welcher Monitor im Standby war. „Ja“ nur wählen, wenn auf jedem Monitor das Bild zu sehen ist. Andernfalls „Noch nicht“ wählen. Dimmerly versucht dann weiter, sie aufzuwecken, und der Mac bleibt bis zu 8 Stunden wach."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmerly lost its record of which monitor was in standby. Choose Yes only if you can see the picture on every monitor. Otherwise choose Not Yet. Dimmerly then keeps trying to wake them, and your Mac stays awake for up to 8 hours."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly ha perdido el registro de qué monitor estaba en modo de espera. Elige «Sí» solo si ves la imagen en todos los monitores. Si no, elige «Todavía no». Dimmerly seguirá intentando reactivarlos y el Mac permanecerá activo hasta 8 horas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly a perdu l’information indiquant quel moniteur était en mode veille. Choisissez « Oui » uniquement si l’image est visible sur chaque moniteur. Sinon, choisissez « Pas encore ». Dimmerly continuera alors d’essayer de les réactiver et le Mac restera actif jusqu’à 8 heures."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly ha perso il registro che indicava quale monitor era in standby. Scegli «Sì» solo se vedi l’immagine su ogni monitor. Altrimenti scegli «Non ancora». Dimmerly continuerà a provare a riattivarli e il Mac rimarrà attivo fino a 8 ore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "どのモニターがスタンバイだったかの記録が失われました。すべてのモニターで映像が見える場合にのみ「はい」を選択してください。それ以外の場合は「まだ」を選択してください。Dimmerlyは復帰の再試行を続け、Macは最長8時間スリープしません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "어떤 모니터가 대기 모드였는지에 대한 기록이 손실되었습니다. 모든 모니터에서 화면이 보이는 경우에만 ‘예’를 선택하십시오. 그렇지 않으면 ‘아직 아님’을 선택하십시오. 그러면 Dimmerly에서 모니터 깨우기를 계속 시도하고 Mac은 최대 8시간 동안 잠자기 상태로 전환되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly is kwijt welke monitor in stand-by stond. Kies alleen ‘Ja’ als je op elke monitor beeld ziet. Kies anders ‘Nog niet’. Dimmerly blijft dan proberen ze te activeren en je Mac blijft maximaal 8 uur actief."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Dimmerly perdeu o registro de qual monitor estava no modo de espera. Escolha “Sim” apenas se você vê a imagem em todos os monitores. Caso contrário, escolha “Ainda não”. O Dimmerly continua tentando reativá-los, e o Mac fica ativo por até 8 horas."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly je izgubio zapis o tome koji je monitor bio u pripravnosti. Izaberi „Da“ samo ako vidiš sliku na svakom monitoru. U suprotnom izaberi „Još ne“. Dimmerly zatim nastavlja da pokušava da ih probudi, a Mac ostaje budan do 8 sati."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly 丢失了哪台显示器处于待机状态的记录。仅当每台显示器都能看到画面时，才选择“是”。否则请选择“还没有”。Dimmerly 会继续尝试唤醒它们，Mac 最多可保持 8 小时不进入睡眠。"
+          }
+        }
+      }
+    },
+    "Not Yet" : {
+      "comment" : "Button: not every monitor shows a picture",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Noch nicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todavía no"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pas encore"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Non ancora"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "まだ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "아직 아님"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nog niet"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ainda não"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Još ne"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "还没有"
+          }
+        }
+      }
+    },
+    "Monitor standby is off because a monitor stopped responding to Dimmerly. Quit and reopen Dimmerly. If the monitor stays black, reconnect its video cable first. Until then, brightness changes on your monitors may have to wait." : {
+      "comment" : "Settings status after a standby command got stuck in the display driver.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor-Standby ist ausgeschaltet, weil ein Monitor nicht mehr auf Dimmerly reagiert. Dimmerly beenden und erneut öffnen. Bleibt der Monitor schwarz, zuerst sein Videokabel erneut anschließen. Bis dahin können Helligkeitsänderungen an den Monitoren verzögert sein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor standby is off because a monitor stopped responding to Dimmerly. Quit and reopen Dimmerly. If the monitor stays black, reconnect its video cable first. Until then, brightness changes on your monitors may have to wait."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El modo de espera de los monitores está desactivado porque un monitor dejó de responder a Dimmerly. Sal de Dimmerly y vuelve a abrirlo. Si el monitor sigue en negro, vuelve a conectar antes su cable de vídeo. Hasta entonces, los cambios de brillo de los monitores pueden tardar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le mode veille des moniteurs est désactivé, car un moniteur ne répond plus à Dimmerly. Quittez Dimmerly, puis rouvrez-le. Si le moniteur reste noir, rebranchez d’abord son câble vidéo. D’ici là, les changements de luminosité des moniteurs peuvent être retardés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lo standby dei monitor è disattivato perché un monitor non risponde più a Dimmerly. Esci da Dimmerly e riaprilo. Se il monitor resta nero, ricollega prima il suo cavo video. Fino ad allora, le modifiche alla luminosità dei monitor potrebbero subire ritardi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "モニターがDimmerlyに応答しなくなったため、モニターのスタンバイはオフになっています。Dimmerlyを終了してから開き直してください。モニターが黒いままの場合は、先に映像ケーブルを接続し直してください。それまでは、モニターの明るさの変更に時間がかかることがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모니터가 Dimmerly에 응답하지 않아 모니터 대기 모드가 꺼졌습니다. Dimmerly를 종료하고 다시 여십시오. 모니터가 계속 검은색이면 먼저 비디오 케이블을 다시 연결하십시오. 그때까지 모니터의 밝기 변경이 지연될 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stand-by voor monitoren is uitgeschakeld omdat een monitor niet meer op Dimmerly reageert. Stop Dimmerly en open het opnieuw. Blijft de monitor zwart, sluit dan eerst de videokabel opnieuw aan. Tot die tijd kunnen helderheidswijzigingen op je monitoren op zich laten wachten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modo de espera dos monitores está desativado porque um monitor parou de responder ao Dimmerly. Encerre e reabra o Dimmerly. Se o monitor continuar preto, reconecte antes o cabo de vídeo. Até lá, as alterações de brilho nos monitores podem demorar."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pripravnost monitora je isključena jer jedan monitor više ne odgovara na Dimmerly. Zatvori Dimmerly i ponovo ga otvori. Ako monitor ostane crn, prvo ponovo priključi njegov video-kabl. Do tada promene osvetljenosti na monitorima mogu da kasne."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "由于某台显示器不再响应 Dimmerly，显示器待机已关闭。请退出并重新打开 Dimmerly。如果该显示器仍然是黑的，请先重新连接其视频线。在此之前，显示器的亮度更改可能会延迟。"
+          }
+        }
+      }
+    },
+    "Stop Waiting isn’t available yet because a standby command may still reach the monitor." : {
+      "comment" : "Settings caption under the disabled Stop Waiting button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„Nicht mehr warten“ ist noch nicht verfügbar, weil ein Standby-Befehl den Monitor noch erreichen kann."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Waiting isn’t available yet because a standby command may still reach the monitor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«Dejar de esperar» aún no está disponible porque una orden de espera todavía puede llegar al monitor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "« Ne plus attendre » n’est pas encore disponible, car une commande de veille peut encore atteindre le moniteur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«Smetti di attendere» non è ancora disponibile perché un comando di standby può ancora raggiungere il monitor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "スタンバイのコマンドがまだモニターに届く可能性があるため、「待つのをやめる」はまだ使用できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "대기 모드 명령이 아직 모니터에 전달될 수 있으므로 ‘기다리지 않기’를 아직 사용할 수 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‘Niet meer wachten’ is nog niet beschikbaar omdat een stand-by-opdracht de monitor nog kan bereiken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“Parar de esperar” ainda não está disponível porque um comando de espera ainda pode chegar ao monitor."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„Prestani da čekaš“ još nije dostupno jer komanda za pripravnost još može da stigne do monitora."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“不再等待”暂不可用，因为待机命令仍可能到达该显示器。"
+          }
+        }
+      }
+    },
+    "Available when monitor standby is on and every connected monitor has passed Test Standby. Until then, the set time applies." : {
+      "comment" : "Caption under the Idle Timer follow toggle while it cannot be used.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verfügbar, wenn Monitor-Standby eingeschaltet ist und jeder angeschlossene Monitor den Standby-Test bestanden hat. Bis dahin gilt die eingestellte Zeit."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available when monitor standby is on and every connected monitor has passed Test Standby. Until then, the set time applies."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disponible cuando el modo de espera de los monitores está activado y todos los monitores conectados han superado la prueba de espera. Hasta entonces, se aplica el tiempo fijado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disponible lorsque le mode veille des moniteurs est activé et que chaque moniteur connecté a réussi le test de veille. D’ici là, le délai défini s’applique."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disponibile quando lo standby dei monitor è attivo e ogni monitor collegato ha superato il test dello standby. Fino ad allora vale il tempo impostato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "モニターのスタンバイがオンで、接続中のすべてのモニターがスタンバイのテストに合格すると使用できます。それまでは、設定した時間が適用されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모니터 대기 모드가 켜져 있고 연결된 모든 모니터가 대기 모드 테스트를 통과하면 사용할 수 있습니다. 그때까지는 설정한 시간이 적용됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beschikbaar als stand-by voor monitoren aan staat en elke aangesloten monitor de stand-by-test heeft doorstaan. Tot die tijd geldt de ingestelde tijd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disponível quando o modo de espera dos monitores está ativado e todos os monitores conectados foram aprovados no teste de espera. Até lá, vale o tempo definido."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dostupno kada je pripravnost monitora uključena i svaki povezani monitor je prošao test pripravnosti. Do tada važi podešeno vreme."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "当显示器待机已开启且每台已连接的显示器都通过待机测试后可用。在此之前，按设定的时间执行。"
           }
         }
       }

@@ -367,7 +367,7 @@ final class AppServices {
 
     private func performLaunchSetup() {
         #if !APPSTORE
-            DisplayStandbyCoordinator.observeHelper()
+            DisplayStandbyCoordinator.observeHelperCopy()
             if let standby = DisplayStandbyCoordinator.ifEnabled {
                 standby.startObserving()
                 if !standby.unresolved.isEmpty {
@@ -417,21 +417,12 @@ final class AppServices {
     /// on `settings.idleTimerEnabled` / `.idleTimerMinutes` in the app's scene body, plus
     /// a one-time `syncManagerStateFromSettings()` at launch.
     private func configureIdleTimer() {
-        #if !APPSTORE
-            idleTimerManager.mayFireIdleAction = { !(DisplayStandbyCoordinator.ifEnabled?.blocksSleep ?? false) }
-            idleTimerManager.followEligible = { [settings] in
-                settings.idleTimerEnabled && settings.followsDisplaySleepNow && settings.followStandbyEligible
-            }
-            idleTimerManager.onFollowDeadlineApproaching = { entry in
-                Task { await DisplayStandbyCoordinator.ifEnabled?.perform(enabled: true, automaticEntry: entry) }
-            }
-            idleTimerManager.onFollowAuthorizationChanged = {
-                DisplayStandbyCoordinator.ifEnabled?.automaticAuthorizationChanged()
-            }
-        #endif
         idleTimerManager.onIdleThresholdReached = { [settings] in
             DisplayAction.performSleep(settings: settings)
         }
+        #if !APPSTORE
+            DisplayStandbyCoordinator.configure(idleTimerManager, settings: settings)
+        #endif
     }
 
     /// Observes action requests from the widget and Control Center extension.

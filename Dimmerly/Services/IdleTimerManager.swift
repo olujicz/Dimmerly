@@ -51,6 +51,16 @@ class IdleTimerManager {
         var onFollowAuthorizationChanged: (() -> Void)?
         /// Whether follow mode is switched on and the setup may use it, read live from settings.
         var followEligible: () -> Bool = { true }
+        /// Whether the connected setup can use follow mode at all. While it cannot, or while
+        /// `followEligible` says no, the fixed timer stays in charge.
+        var canFollow: () -> Bool = { true }
+        /// The idle time at which the fixed timer last fired.
+        private var firedIdleSeconds: TimeInterval = 0
+        /// Whether nobody has touched the Mac since then.
+        var isStillIdle: Bool {
+            idleSecondsProvider() + FollowStandbyPolicy.activityTolerance >= firedIdleSeconds
+        }
+
         /// Whether the screen is already locked or asleep, or the session state is unreadable.
         var screenUnavailable: () -> Bool = IdleTimerManager.systemScreenUnavailable
         var displaySleepMinutes: () -> Int? = DisplaySleepTimeout.activeMinutes
@@ -220,7 +230,7 @@ class IdleTimerManager {
     /// can fire again after the next idle period.
     func checkIdleTime() {
         #if !APPSTORE
-            if followsDisplaySleep {
+            if followsDisplaySleep, followEligible(), canFollow() {
                 checkFollowDeadline()
                 return
             }
@@ -238,6 +248,9 @@ class IdleTimerManager {
         // if the user is still idle.
         guard !displaySleepPreventedProvider(), mayFireIdleAction() else { return }
         hasFiredForCurrentIdle = true
+        #if !APPSTORE
+            firedIdleSeconds = idleSeconds
+        #endif
         onIdleThresholdReached?()
     }
 

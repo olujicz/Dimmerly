@@ -70,6 +70,16 @@ enum DisplayAction {
     }
 
     #if !APPSTORE
+        /// The Idle Timer's action. `stillIdle` is asked again right before the Mac locks, because checking
+        /// the monitors takes a moment in which the person can come back.
+        @MainActor
+        static func performSleep(settings: AppSettings, stillIdle: @escaping @MainActor @Sendable () -> Bool) {
+            performSleep(
+                settings: settings, sleepDisplays: nil, stillIdle: stillIdle,
+                standby: { DisplayStandbyCoordinator.ifEnabled }
+            )
+        }
+
         /// The direct download's version, with the standby coordinator passed in so tests can use their own.
         ///
         /// The Idle Timer comes through here too, so with monitor standby on and every monitor tested it
@@ -80,6 +90,7 @@ enum DisplayAction {
         static func performSleep(
             settings: AppSettings,
             sleepDisplays: (() async -> Result<Void, DisplayError>)?,
+            stillIdle: (@MainActor @Sendable () -> Bool)? = nil,
             standby: @MainActor () -> DisplayStandbyCoordinator?
         ) -> Bool {
             if settings.preventScreenLock {
@@ -89,7 +100,9 @@ enum DisplayAction {
             let coordinator = standby()
             Task {
                 if let coordinator {
-                    await coordinator.perform(enabled: settings.monitorStandbyEnabled && settings.ddcEnabled)
+                    await coordinator.perform(
+                        enabled: settings.monitorStandbyEnabled && settings.ddcEnabled, stillIdle: stillIdle
+                    )
                 } else {
                     #if DEBUG
                         guard !ScreenshotStage.isActive else { return }

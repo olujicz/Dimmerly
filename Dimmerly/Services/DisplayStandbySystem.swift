@@ -22,10 +22,6 @@
             static let testHooks = false
         #endif
 
-        /// The records the crash helper passed when it relaunched the app.
-        static let relaunchRecords = isAvailable
-            ? StandbyRelaunch.unresolved(in: ProcessInfo.processInfo.arguments) : nil
-
         /// Whether the standby machinery may run in this process at all. A unit-test host never
         /// locks the Mac, writes to a monitor or reads the real wake journal, and Debug screenshot
         /// runs show staged windows only. Tests that need the machinery inject their own coordinator.
@@ -123,6 +119,19 @@
             else { return nil }
             return unsafeBitCast(symbol, to: Lock.self)
         }()
+
+        /// What every online display says it is.
+        static func displayIdentities() -> [StandbyDisplayIdentity] {
+            var ids = [CGDirectDisplayID](repeating: 0, count: 32)
+            var count: UInt32 = 0
+            guard CGGetOnlineDisplayList(UInt32(ids.count), &ids, &count) == .success else { return [] }
+            return ids.prefix(Int(count)).map {
+                .init(
+                    vendor: CGDisplayVendorNumber($0), product: CGDisplayModelNumber($0),
+                    serial: CGDisplaySerialNumber($0)
+                )
+            }
+        }
 
         /// Id and frame of every active display, or nil when the list cannot be read or is empty. A new
         /// screen or a moved origin changes it even when every original display id is still active.

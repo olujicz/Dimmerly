@@ -185,8 +185,9 @@
                         ? Text(
                             """
                             Dimmerly couldn’t confirm that a monitor woke from standby and keeps trying. \
-                            Until it can, Turn Displays Off and the Idle Timer dim the screens instead and don’t \
-                            lock your Mac. Your Mac stays awake for up to 8 hours. If the picture is back, \
+                            Until then, with Sleep & lock selected, Turn Displays Off and the Idle Timer lock your \
+                            Mac and then dim the screens. Your Mac stays awake for up to 8 hours. \
+                            If the picture is back, \
                             choose Stop Waiting. If not, choose Wake Monitors Now or reconnect the monitor’s \
                             video cable.
                             """
@@ -200,7 +201,18 @@
                 )
                 recoveryButtons
             }
-            if coordinator.helperUnavailable {
+            if coordinator.driverStalled {
+                caption(
+                    Text(
+                        """
+                        Monitor standby is off because a monitor stopped responding to Dimmerly. \
+                        Quit and reopen Dimmerly. If the monitor stays black, reconnect its video cable first. \
+                        Until then, brightness changes on your monitors may have to wait.
+                        """
+                    )
+                )
+            }
+            if coordinator.helperUnavailable, !coordinator.needsAttention {
                 caption(
                     Text(
                         """
@@ -213,12 +225,14 @@
             }
             if !coordinator.journalAvailable {
                 caption(
-                    Text(
-                        """
-                        Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. \
-                        Turn Displays Off uses normal display sleep.
-                        """
-                    )
+                    coordinator.needsAttention
+                        ? Text("Monitor standby is paused because Dimmerly couldn’t read or save its recovery record.")
+                        : Text(
+                            """
+                            Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. \
+                            Turn Displays Off uses normal display sleep.
+                            """
+                        )
                 )
                 Button("Try Again") { Task { await coordinator.retryRecovery() } }
                     .disabled(coordinator.isBusy)
@@ -226,10 +240,22 @@
         }
 
         private var recoveryButtons: some View {
-            HStack {
-                Button("Wake Monitors Now") { Task { await coordinator.retryRecovery() } }
-                    .disabled(coordinator.isBusy)
-                Button("Stop Waiting") { showPictureConfirmation = true }
+            Group {
+                HStack {
+                    Button("Wake Monitors Now") { Task { await coordinator.retryRecovery() } }
+                        .disabled(coordinator.isBusy)
+                    Button("Stop Waiting") { showPictureConfirmation = true }
+                        .disabled(!coordinator.canConfirmPicture)
+                }
+                if !coordinator.canConfirmPicture {
+                    caption(
+                        Text(
+                            """
+                            Stop Waiting isn’t available yet because a standby command may still reach the monitor.
+                            """
+                        )
+                    )
+                }
             }
             .alert("Do All Monitors Show a Picture?", isPresented: $showPictureConfirmation) {
                 Button("Yes") { coordinator.confirmPictureIsBack() }

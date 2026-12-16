@@ -36,11 +36,12 @@
                     if cycle > 0 {
                         pause(10)
                     }
-                    guard ticket.claimSend() else { return nil }
+                    guard ticket.claim() else { return nil }
                     sent = send(&request) || sent
                 }
                 if sent {
                     pause(50)
+                    guard ticket.claim() else { return nil }
                     if let bytes = receive(register, Self.readLength),
                        let reply = DDCPacketCodec.parseGetReply(bytes, expectedVCP: .powerMode)
                     {
@@ -58,7 +59,7 @@
         /// `permitted` is asked directly before each of the two writes.
         func enterStandby(_ ticket: StandbyIOTicket, permitted: () -> Bool) -> StandbySetResult {
             let sent = setMode(4) {
-                permitted() && ticket.claimSend(standby: true)
+                permitted() && ticket.claim(standby: true)
             }
             guard ticket.sentStandby else { return .aborted }
             return .readback(sent ? readMode(ticket) : nil)
@@ -70,7 +71,7 @@
             if mode == 1 {
                 return .verified
             }
-            if setMode(1, permitted: { ticket.claimSend() }) {
+            if setMode(1, permitted: { ticket.claim() }) {
                 mode = readMode(ticket)
             }
             return mode == 1 ? .verified : .unverified(mode: mode)
@@ -95,7 +96,7 @@
     /// Which endpoint belongs to a record. Two matches, or a connection shared with another display,
     /// leave it open whose readback would come back.
     enum StandbyEndpointMatch<Link> {
-        case found(Link)
+        case found(StandbyTarget, Link)
         case missing
         case ambiguous
 
@@ -105,7 +106,7 @@
             guard matches.count == 1, endpoints.count(where: { $0.target.proxy == match.target.proxy }) == 1 else {
                 return .ambiguous
             }
-            return .found(match.link)
+            return .found(match.target, match.link)
         }
     }
 #endif

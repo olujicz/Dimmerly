@@ -21,9 +21,11 @@
             return unsafeBitCast(symbol, to: DisplayProperties.self)
         }()
 
-        static func standbyTargets() -> [StandbyTarget]? {
+        static func standbyTargets(_ ticket: StandbyIOTicket) -> [StandbyTarget]? {
             guard let ids = standbyOnlineDisplays(), (1 ... 2).contains(ids.count) else { return nil }
-            let targets = ids.compactMap { standbyEndpoint(for: $0, online: ids, requireActive: true)?.target }
+            let targets = ids.compactMap {
+                standbyEndpoint(for: $0, online: ids, requireActive: true, ticket: ticket)?.target
+            }
             guard targets.count == ids.count, Set(targets.map(\.proxy)).count == ids.count,
                   targets.allSatisfy({ isDeskCandidate($0.route) }) else { return nil }
             return targets
@@ -43,16 +45,16 @@
         /// monitor was in standby, so there is no result that would prove it is back.
         static func wakeReferenceMonitors(_ ticket: StandbyIOTicket) {
             let online = standbyOnlineDisplays() ?? []
-            let endpoints = standbyWakeEndpoints(online: online)
+            let endpoints = standbyWakeEndpoints(online: online, ticket: ticket)
             for endpoint in endpoints where isDeskCandidate(endpoint.target.route) {
-                if case let .found(link) = StandbyEndpointMatch.find(endpoint.target.route, in: endpoints) {
+                if case let .found(_, link) = StandbyEndpointMatch.find(endpoint.target.route, in: endpoints) {
                     _ = link.wake(ticket)
                 }
             }
         }
 
         static func standbyRead(_ target: StandbyTarget, ticket: StandbyIOTicket) -> UInt16? {
-            guard let endpoint = standbyEndpoint(matching: target) else { return nil }
+            guard let endpoint = standbyEndpoint(matching: target, ticket: ticket) else { return nil }
             let clock = ContinuousClock()
             let started = clock.now
             let mode = endpoint.link.readMode(ticket)
@@ -67,7 +69,8 @@
             _ target: StandbyTarget, topology: [StandbyTarget], baseline: [Double],
             permission: StandbyEntryPermission, ticket: StandbyIOTicket
         ) -> StandbySetResult {
-            guard standbyTargets() == topology, let endpoint = standbyEndpoint(matching: target)
+            guard standbyTargets(ticket) == topology,
+                  let endpoint = standbyEndpoint(matching: target, ticket: ticket)
             else { return .aborted }
             return endpoint.link.enterStandby(ticket) {
                 permission.allowsWrite && DisplayStandbySystem.isLocked()
@@ -77,15 +80,21 @@
 
         static func standbyWake(_ record: StandbyRecord, ticket: StandbyIOTicket) -> StandbyWakeResult {
             guard isDeskCandidate(record.route) else { return .unverified() }
-            let endpoints = standbyWakeEndpoints(online: standbyOnlineDisplays() ?? [])
+            let endpoints = standbyWakeEndpoints(online: standbyOnlineDisplays() ?? [], ticket: ticket)
             switch StandbyEndpointMatch.find(record.route, in: endpoints) {
-            case let .found(link):
-                return link.wake(ticket)
+            case let .found(target, link):
+                // A wake never hurts, but a 01 from what may be another monitor says nothing about this one.
+                let result = link.wake(ticket)
+                let certain = record.isSurelySameMonitor(
+                    as: target, among: endpoints.map(\.target), bootSession: StandbyJournal.bootSession
+                )
+                return certain || result != .verified ? result : .unverified(mode: 1)
             case .ambiguous:
                 return .unverified()
             case .missing:
                 // A monitor can keep its connection while macOS no longer lists it as a display.
-                return standbyWakeTransportWithoutDisplayID(record).map { link(for: $0).wake(ticket) } ?? .unverified()
+                return standbyWakeTransportWithoutDisplayID(record, ticket: ticket).map { link(for: $0).wake(ticket) }
+                    ?? .unverified()
             }
         }
 
@@ -106,16 +115,16 @@
             )
         }
 
-        private static func standbyWakeEndpoints(online: [UInt32]) -> [StandbyEndpoint] {
-            online.compactMap { standbyEndpoint(for: $0, online: online, requireActive: false) }
+        private static func standbyWakeEndpoints(online: [UInt32], ticket: StandbyIOTicket) -> [StandbyEndpoint] {
+            online.compactMap { standbyEndpoint(for: $0, online: online, requireActive: false, ticket: ticket) }
         }
 
         private static func standbyWakeTransportWithoutDisplayID(
-            _ record: StandbyRecord
+            _ record: StandbyRecord, ticket: StandbyIOTicket
         ) -> AppleSiliconDDCTransport? {
             let route = record.route
             guard let bootSession = record.bootSession, bootSession == StandbyJournal.bootSession,
-                  let expectedProxy = record.proxy, route.serial != 0, route.serial != .max,
+                  let expectedProxy = record.proxy, route.hasUnitSerial, ticket.claim(),
                   let proxy = standbyProxy(path: route.path)
             else { return nil }
             defer { IOObjectRelease(proxy) }
@@ -131,9 +140,11 @@
 
         private typealias StandbyEndpoint = (target: StandbyTarget, link: StandbyPowerLink)
 
-        private static func standbyEndpoint(matching target: StandbyTarget) -> StandbyEndpoint? {
+        private static func standbyEndpoint(
+            matching target: StandbyTarget, ticket: StandbyIOTicket
+        ) -> StandbyEndpoint? {
             guard let ids = standbyOnlineDisplays(), ids.contains(target.id),
-                  let endpoint = standbyEndpoint(for: target.id, online: ids, requireActive: true),
+                  let endpoint = standbyEndpoint(for: target.id, online: ids, requireActive: true, ticket: ticket),
                   endpoint.target == target
             else { return nil }
             return endpoint
@@ -151,9 +162,9 @@
         }
 
         private static func standbyEndpoint(
-            for id: UInt32, online: [UInt32], requireActive: Bool
+            for id: UInt32, online: [UInt32], requireActive: Bool, ticket: StandbyIOTicket
         ) -> StandbyEndpoint? {
-            guard CGDisplayIsBuiltin(id) == 0, CGDisplayIsInMirrorSet(id) == 0,
+            guard ticket.claim(), CGDisplayIsBuiltin(id) == 0, CGDisplayIsInMirrorSet(id) == 0,
                   CGDisplayVendorNumber(id) != 0xDD0D,
                   !requireActive || CGDisplayIsActive(id) != 0,
                   let properties = standbyDisplayProperties?(id)?.takeRetainedValue() as? [String: Any],
@@ -254,7 +265,7 @@
     }
 #elseif !APPSTORE
     extension DDCController {
-        static func standbyTargets() -> [StandbyTarget]? {
+        static func standbyTargets(_: StandbyIOTicket) -> [StandbyTarget]? {
             nil
         }
 

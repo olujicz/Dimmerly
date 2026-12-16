@@ -16,6 +16,21 @@
         let y: Int
     }
 
+    extension StandbyRecord {
+        /// Whether a monitor found on this record's connection is the one that was put in standby, and not
+        /// another of the same model plugged in since: either the connection has stayed up since then, or
+        /// the serial number is one that only this unit has.
+        func isSurelySameMonitor(
+            as target: StandbyTarget, among connected: [StandbyTarget], bootSession current: String?
+        ) -> Bool {
+            if let bootSession, bootSession == current, proxy == target.proxy {
+                return true
+            }
+            return route.identifiesSameUnit(as: target.route)
+                && connected.count { route.identifiesSameUnit(as: $0.route) } == 1
+        }
+    }
+
     struct StandbyQualification: Codable, Hashable {
         /// The D6 read that Release ships (11 bytes at offset 0), which a Test Standby must have used.
         static let shippedReadShape = 1
@@ -56,8 +71,33 @@
             readShape == Self.shippedReadShape
         }
 
+        /// Whether these displays, and no others, are a setup in which every monitor passed. Enough to
+        /// offer follow mode; a standby start checks the real connections.
+        static func cover(_ displays: [StandbyDisplayIdentity], in saved: Set<Self>) -> Bool {
+            !displays.isEmpty && saved.contains { one in
+                guard one.setup.count == displays.count,
+                      one.setup.allSatisfy({ saved.contains(Self(route: $0, setup: one.setup)) })
+                else { return false }
+                let wanted = one.setup.map(StandbyDisplayIdentity.init)
+                return Dictionary(grouping: wanted, by: \.self).mapValues(\.count)
+                    == Dictionary(grouping: displays, by: \.self).mapValues(\.count)
+            }
+        }
+
         private enum CodingKeys: String, CodingKey {
             case route, setup, readShape, readLegacyShape
+        }
+    }
+
+    struct StandbyDisplayIdentity: Hashable {
+        let vendor: UInt32
+        let product: UInt32
+        let serial: UInt32
+    }
+
+    extension StandbyDisplayIdentity {
+        init(_ route: StandbyRoute) {
+            self.init(vendor: route.vendor, product: route.product, serial: route.serial)
         }
     }
 
@@ -130,16 +170,17 @@
     }
 
     enum StandbyPolicy {
+        /// macOS ends the display-sleep hold after this long even while a monitor is unresolved, so a Mac
+        /// nobody returns to is not kept awake for good. Nothing in Dimmerly ends it sooner.
         static let maximumAwakeSeconds: Double = 8 * 3600
         static let assertionHoldLimit = Duration.seconds(maximumAwakeSeconds) - .seconds(30)
         static let enrollmentHold = Duration.seconds(8)
         static let lockedIdleGrace = Duration.seconds(60)
         static let wakeBudget = Duration.seconds(15)
-        /// How long a caller waits for one driver call, and how long after that a call that is still
-        /// inside the driver keeps the DDC queue. See `StandbyBus`.
+        /// How long one driver call may wait for the DDC queue, and then how long it may run.
         static let ioLimit = Duration.seconds(5)
-        /// After this long without a confirmed wake, brightness is released, and Turn Displays Off and the
-        /// Idle Timer dim instead of waiting. The record stays and retries go on.
+        /// After this long without a confirmed wake, brightness is released and the Idle Timer may fire
+        /// again. The record stays, retries go on, and display sleep stays off limits.
         static let recoveryHoldLimit = Duration.seconds(60)
         static let quitBudget = Duration.seconds(20)
         /// How long launch waits for a pending wake before the rest of the app starts.

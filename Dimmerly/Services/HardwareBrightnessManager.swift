@@ -183,36 +183,27 @@
         // MARK: - Private State
 
         /// Serial queue for DDC I/O operations (prevents interleaved transactions).
-        /// Replaced only when a standby call is stuck in the driver.
-        @ObservationIgnored private var ddcQueue = HardwareBrightnessManager.makeDDCQueue()
+        private let ddcQueue = DispatchQueue(label: "com.dimmerly.ddc", qos: .userInitiated)
 
-        private static func makeDDCQueue() -> DispatchQueue {
-            DispatchQueue(label: "com.dimmerly.ddc", qos: .userInitiated)
-        }
+        /// Displays that brightness and other controls must leave alone while standby needs them.
+        private let standbyDDCHold = Mutex(StandbyDDCHold(routes: []))
 
-        /// Displays that brightness and other controls must leave alone: the coordinator's hold and any
-        /// monitor whose standby call is still stuck.
-        private let pausedDisplays = Mutex(StandbyDDCHold(routes: []))
-        @ObservationIgnored private var standbyHold = StandbyDDCHold(routes: [])
-        @ObservationIgnored private var stalledRoutes: Set<StandbyRoute> = []
-
-        /// Set before the first standby call. Tests shorten it.
-        @ObservationIgnored var standbyIOLimit = StandbyPolicy.ioLimit
         @ObservationIgnored private(set) lazy var standbyBus = StandbyBus(
-            limit: standbyIOLimit,
-            submit: { [weak self] work in self?.ddcQueue.async(execute: work) },
-            stallChanged: { [weak self] routes, abandonQueue in
-                self?.standbyStallChanged(routes, abandonQueue: abandonQueue)
-            }
+            submit: { [ddcQueue] in ddcQueue.async(execute: $0) }
         )
 
         func setStandbyDDCHold(_ hold: StandbyDDCHold) {
-            standbyHold = hold
-            updatePausedDisplays()
+            let previous = standbyDDCHold.withLock { value in
+                defer { value = hold }
+                return value
+            }
+            if !previous.routes.isEmpty, previous != hold {
+                probeAllDisplays(force: false)
+            }
         }
 
         private nonisolated func isStandbyIOPaused(for displayID: CGDirectDisplayID) -> Bool {
-            pausedDisplays.withLock { $0.contains(displayID: displayID) }
+            standbyDDCHold.withLock { $0.contains(displayID: displayID) }
         }
 
         /// Identifies the currently enabled DDC lifecycle. Queued work must carry a
@@ -1241,41 +1232,6 @@
                 connection: connection,
                 nativeWorkSession: vcp == .brightness ? nativeBrightnessWorkGate.capture() : nil
             )
-        }
-    }
-
-    // MARK: - Standby
-
-    private extension HardwareBrightnessManager {
-        func updatePausedDisplays() {
-            let hold = StandbyDDCHold(routes: standbyHold.routes.union(stalledRoutes))
-            let previous = pausedDisplays.withLock { value in
-                defer { value = hold }
-                return value
-            }
-            if !previous.routes.isEmpty, previous != hold {
-                probeAllDisplays(force: false)
-            }
-        }
-
-        /// A stuck driver call cannot be cancelled, so everything else leaves its queue. Work stranded
-        /// there belongs to an ended session and does nothing if the queue ever moves again.
-        func standbyStallChanged(_ routes: Set<StandbyRoute>, abandonQueue: Bool) {
-            stalledRoutes = routes
-            if abandonQueue {
-                let unfinished = Set((Array(pendingWrites.keys) + pendingHardwareWrites.keys).map(\.displayID))
-                ddcQueue = Self.makeDDCQueue()
-                if sessionGate.capture() != nil {
-                    sessionGate.beginEnabledSession()
-                }
-                cancelPendingWrites()
-                cancelAutomaticProbeRetries()
-                probesInFlight.removeAll()
-                pollReadsInFlight.removeAll()
-                unfinished.forEach(writeFallbackHandler)
-            }
-            updatePausedDisplays()
-            probeAllDisplays(force: false)
         }
     }
 

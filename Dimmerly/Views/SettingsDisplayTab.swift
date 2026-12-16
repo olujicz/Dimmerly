@@ -15,6 +15,13 @@ struct DisplaySettingsTab: View {
     @Environment(ColorTemperatureManager.self) var colorTempManager
     #if !APPSTORE
         @Environment(HardwareBrightnessManager.self) var hardwareManager
+        /// Counts display changes: whether follow mode can be used depends on what is connected.
+        @State private var displayChanges = 0
+
+        private var canFollow: Bool {
+            _ = displayChanges
+            return settings.followStandbyEligible && DisplayStandbyCoordinator.canFollow
+        }
     #endif
 
     var body: some View {
@@ -160,9 +167,25 @@ struct DisplaySettingsTab: View {
             )
 
             #if !APPSTORE
-                if settings.idleTimerEnabled {
+                let followsDisplaySleep = settings.followsDisplaySleepNow && canFollow
+                if settings.idleTimerEnabled, turnsOff {
                     Toggle("Follow the macOS display sleep timer", isOn: $settings.idleTimerFollowsDisplaySleep)
-                    if settings.idleTimerFollowsDisplaySleep {
+                        .disabled(!canFollow && !settings.idleTimerFollowsDisplaySleep)
+                        .onReceive(
+                            NotificationCenter.default.publisher(
+                                for: NSApplication.didChangeScreenParametersNotification
+                            )
+                        ) { _ in displayChanges += 1 }
+                    if !canFollow {
+                        Text(
+                            """
+                            Available when monitor standby is on and every connected monitor has passed Test Standby. \
+                            Until then, the set time applies.
+                            """
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    } else if settings.idleTimerFollowsDisplaySleep {
                         Text(
                             """
                             Instead of waiting a set time, starts monitor standby a few seconds before \
@@ -174,7 +197,7 @@ struct DisplaySettingsTab: View {
                         .foregroundStyle(.secondary)
                     }
                 }
-                if settings.idleTimerEnabled, !settings.followsDisplaySleepNow, turnsOff,
+                if settings.idleTimerEnabled, !followsDisplaySleep, turnsOff,
                    settings.monitorStandbyEnabled, settings.ddcEnabled
                 {
                     Text(
@@ -186,7 +209,6 @@ struct DisplaySettingsTab: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
-                let followsDisplaySleep = settings.followsDisplaySleepNow
             #else
                 let followsDisplaySleep = false
             #endif

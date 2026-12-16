@@ -140,7 +140,10 @@ import XCTest
             defer { rig.manager.stop() }
             rig.eligible.value = false
             tick(rig, idle: 590)
+            XCTAssertEqual(rig.starts.value, 0)
+            // The fixed timer had this idle period. The next one is follow mode's again.
             rig.eligible.value = true
+            tick(rig, idle: 1)
             rig.busy.value = true
             tick(rig, idle: 590)
             rig.busy.value = false

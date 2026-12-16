@@ -6,39 +6,27 @@
 #if !APPSTORE
     import AppKit
 
-    /// Opens the app, or tells it when it is already running: opening a running app passes no arguments.
+    /// Reopens exactly the copy of the app this helper belongs to.
     @MainActor
-    private func relaunch(_ app: URL, parent: Int32, records: String) -> StandbyRelaunch {
-        func running() -> NSRunningApplication? {
-            NSRunningApplication.runningApplications(withBundleIdentifier: "rs.in.olujic.dimmerly")
-                .first { $0.processIdentifier != parent && !$0.isTerminated }
-        }
-        func deliver() async {
-            // The app listens from the end of its launch.
-            for _ in 0 ..< 20 where running()?.isFinishedLaunching == false {
-                try? await Task.sleep(for: .milliseconds(500))
-            }
-            try? await Task.sleep(for: .seconds(1))
-            DistributedNotificationCenter.default().postNotificationName(
-                StandbyJournal.recoveryNotification, object: records, userInfo: nil, deliverImmediately: true
-            )
-            try? await Task.sleep(for: .milliseconds(200))
+    private func relaunch(_ app: URL, parent: Int32) -> StandbyRelaunch {
+        func isThisApp(_ candidate: NSRunningApplication) -> Bool {
+            candidate.bundleURL?.resolvingSymlinksInPath().path() == app.resolvingSymlinksInPath().path()
         }
         return StandbyRelaunch(
-            isRunning: { running() != nil },
-            deliver: deliver,
+            running: {
+                let copies = NSRunningApplication.runningApplications(withBundleIdentifier: "rs.in.olujic.dimmerly")
+                    .filter { $0.processIdentifier != parent && !$0.isTerminated }
+                if copies.contains(where: isThisApp) {
+                    return .thisApp
+                }
+                return copies.isEmpty ? .none : .otherCopy
+            },
             open: {
                 let configuration = NSWorkspace.OpenConfiguration()
                 configuration.activates = false
-                configuration.arguments = [StandbyJournal.recoveryArgument, records]
                 configuration.createsNewApplicationInstance = false
-                let started = Date.now
-                guard let opened = try? await NSWorkspace.shared.openApplication(at: app, configuration: configuration)
-                else { return false }
-                if let launched = opened.launchDate, launched < started {
-                    await deliver()
-                }
-                return true
+                let opened = try? await NSWorkspace.shared.openApplication(at: app, configuration: configuration)
+                return opened.map(isThisApp) ?? false
             }
         )
     }
@@ -76,15 +64,23 @@
             guard count == 0 else { exit(EXIT_SUCCESS) }
             DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(150)) {
                 #if DEBUG
-                    let journal = StandbyJournal.inspect(at: testJournal ?? StandbyJournal.url)
+                    let journal = testJournal ?? StandbyJournal.url
                 #else
-                    let journal = StandbyJournal.inspect()
+                    let journal = StandbyJournal.url
                 #endif
                 let unfinished = StandbyRelaunch.unfinished(
-                    records, journal: journal, consoleSessionActive: StandbyJournal.consoleSessionID == session
+                    records, journal: StandbyJournal.inspect(at: journal),
+                    consoleSessionActive: StandbyJournal.consoleSessionID == session
                 )
-                guard getppid() != parent, !unfinished.isEmpty, let copy = StandbyRelaunch.encode(unfinished)
-                else { exit(EXIT_SUCCESS) }
+                guard getppid() != parent, !unfinished.isEmpty else { exit(EXIT_SUCCESS) }
+                // On disk before anything is opened, whatever comes of that.
+                #if DEBUG
+                    if !suppressRelaunch || testJournal != nil {
+                        try? StandbyJournal.saveHelperCopy(unfinished, besides: journal)
+                    }
+                #else
+                    try? StandbyJournal.saveHelperCopy(unfinished, besides: journal)
+                #endif
                 #if DEBUG
                     if suppressRelaunch {
                         if testJournal != nil { try? FileHandle.standardOutput.write(contentsOf: Data([2])) }
@@ -92,7 +88,7 @@
                     }
                 #endif
                 Task {
-                    let reopened = await relaunch(app, parent: parent, records: copy).run()
+                    let reopened = await relaunch(app, parent: parent).run()
                     exit(reopened ? EXIT_SUCCESS : EXIT_FAILURE)
                 }
             }

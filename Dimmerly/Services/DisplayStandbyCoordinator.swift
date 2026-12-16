@@ -13,7 +13,8 @@
     ///
     /// One rule holds it together: once a D6 standby write may have reached a monitor, the monitor is in
     /// `unresolved`, on disk and in Settings, until a 01 readback or the person confirms the picture.
-    /// - Only `recoverOnce` (a readback) and `confirmPictureIsBack` (the person) take one out.
+    /// - Only `recoverOnce` (a readback) and `confirmPictureIsBack` (the person) take one out, and neither
+    ///   can while a standby write is still inside the driver.
     /// - Only `sleepNormally` turns displays off, and it refuses while anything is unresolved.
     /// - The display-sleep hold, the crash helper and the retries all live exactly as long as `unresolved`.
     @MainActor
@@ -22,7 +23,7 @@
         struct Operations {
             var targets: () async -> [StandbyTarget]?
             var read: (StandbyTarget) async -> UInt16?
-            /// The last argument runs if a call given up on returns after all, having sent its write.
+            /// The last argument runs once the driver is done with the call, even if it was given up on.
             var standby: (
                 StandbyTarget, [StandbyTarget], [Double], StandbyEntryPermission,
                 @escaping @MainActor @Sendable () -> Void
@@ -30,8 +31,12 @@
             var wake: (StandbyRecord) async -> StandbyWakeResult
             /// Wakes every monitor standby supports, for when nothing says which one was in standby.
             var wakeAll: () async -> Void
-            /// Keeps every driver call that is queued or running from sending anything more.
-            var cancelIO: () -> Void
+            /// A standby driver call ran past its limit in this run of the app.
+            var driverStalled: () -> Bool = { false }
+            /// Whether this login session has the displays and the keyboard.
+            var consoleActive: () -> Bool = { true }
+            /// Whether the connected displays, and no others, are a setup that passed Test Standby.
+            var setupQualifies: (Set<StandbyQualification>) -> Bool = { _ in true }
             var targetIsActive: (StandbyTarget) -> Bool
             /// Whether the helper can be started at all. Checked before the lock.
             var helperAvailable: () -> Bool = { true }
@@ -44,9 +49,14 @@
             var persist: (StandbyUnresolved) throws -> Void
             var holdDDC: (StandbyDDCHold) -> Void
             var native: () async -> Void
-            /// Darkens the screens without cutting a signal or locking.
+            /// Darkens the screens without cutting a signal. Used only behind a confirmed lock.
             var dim: () -> Void
+            var undim: () -> Void
             var showPendingWakeAlert: () -> Void
+            var showLockFailedAlert: () -> Void
+            /// Asks whether every monitor shows a picture. Yes comes back as `confirmPictureIsBack`.
+            /// False when it could not be asked now.
+            var askForPicture: () -> Bool
             var bootSession: String?
             var now: () -> ContinuousClock.Instant = { ContinuousClock.now }
             var sleep: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
@@ -62,6 +72,17 @@
             case badReadback
             /// The record for a monitor could not be saved, so that monitor was not touched.
             case journalFailed
+        }
+
+        /// What was asked for, and by whom.
+        private struct Request {
+            /// The monitor being tested.
+            var candidate: StandbyTarget?
+            /// Set for follow mode, which leaves everything but standby to macOS.
+            var automatic: AutomaticStandbyEntry?
+            /// Set for the fixed Idle Timer: whether the person is still away. Nothing locks or goes dark
+            /// on someone who came back in the meantime.
+            var stillIdle: (@MainActor @Sendable () -> Bool)?
         }
 
         private struct LockedSession {
@@ -91,6 +112,10 @@
         private var lastRecoveryEnded: ContinuousClock.Instant?
         private var stopRequested = false
         private var writePermission: StandbyEntryPermission?
+        /// The monitor whose standby write was given to the driver in a call that has not returned.
+        private var writeInDriver: StandbyRecord?
+        private var isDimming = false
+        private var askedForPicture = false
         private var power: StandbyDisplayPower?
         private var sessionLocked = false
         private var lockedDisplaySlept = false
@@ -118,7 +143,7 @@
         }
 
         /// Whether the Idle Timer must wait. A wake that is never confirmed stops blocking it after
-        /// `recoveryHoldLimit`; from then on it dims instead.
+        /// `recoveryHoldLimit`.
         var blocksSleep: Bool {
             isBusy || (!unresolved.isEmpty && !waitingExpired)
         }
@@ -126,6 +151,21 @@
         /// Whether something may still be in standby outside a session that put it there on purpose.
         var needsAttention: Bool {
             !unresolved.isEmpty && (!isBusy || isRecovering)
+        }
+
+        var driverStalled: Bool {
+            operations.driverStalled()
+        }
+
+        /// Whether the person may settle it. While a standby write is inside the driver the monitor can
+        /// still go dark after they looked.
+        var canConfirmPicture: Bool {
+            writeInDriver == nil
+        }
+
+        /// Whether follow mode can do anything here. Otherwise the fixed Idle Timer stays in charge.
+        var canFollow: Bool {
+            journalAvailable && !driverStalled && !needsAttention && operations.setupQualifies(qualifications)
         }
 
         var needsQuitRecovery: Bool {
@@ -138,40 +178,44 @@
         /// asked whether the person is still away before the hold and at each lock dispatch, and
         /// whether the mode is still on between cycles. An automatic start never
         /// runs native sleep or recovery prompts: when it cannot do standby, macOS keeps its own
-        /// timeout in charge.
-        func perform(enabled: Bool, automaticEntry: AutomaticStandbyEntry? = nil) async {
+        /// timeout in charge. `stillIdle` is the fixed Idle Timer's last check before anything happens.
+        func perform(
+            enabled: Bool, automaticEntry: AutomaticStandbyEntry? = nil,
+            stillIdle: (@MainActor @Sendable () -> Bool)? = nil
+        ) async {
             guard !terminating, !Task.isCancelled else { return }
-            if waitingExpired {
-                // Display sleep would cut the signal to a monitor that may be in standby. Retries go on.
-                Self.logger.notice("A monitor wake is still unconfirmed; dimming instead of display sleep")
-                operations.dim()
-                return
-            }
+            let request = Request(automatic: automaticEntry, stillIdle: stillIdle)
+            let usable = enabled && journalAvailable && !driverStalled
             if automaticEntry != nil {
-                guard enabled, journalAvailable, !isBusy, unresolved.isEmpty else { return }
-                _ = await run(enrolling: nil, automaticEntry: automaticEntry)
+                guard usable, !isBusy, unresolved.isEmpty else { return }
+                _ = await run(request)
                 return
             }
+            if !waitingExpired {
+                guard await recoverFirst() else { return }
+            }
+            guard usable, unresolved.isEmpty, !isBusy else {
+                await sleepNormally(request)
+                return
+            }
+            _ = await run(request)
+        }
+
+        /// Gives a pending wake one more chance before display sleep or standby. False when the request
+        /// is off: a session is running, or something interrupted the wait.
+        private func recoverFirst() async -> Bool {
             let deadline = operations.now() + StandbyPolicy.wakeBudget
             let waited = isRecovering
             while isRecovering, !terminating, !stopRequested, !Task.isCancelled, operations.now() < deadline {
                 await operations.sleep(StandbyPolicy.shortPoll)
             }
             guard !terminating, !Task.isCancelled, !(waited && stopRequested), !isBusy || isRecovering
-            else { return }
+            else { return false }
             if !isBusy, !unresolved.isEmpty {
                 await runRecovery { await self.recover(until: deadline) }
-                guard !terminating, !stopRequested, !Task.isCancelled else { return }
+                return !terminating && !stopRequested && !Task.isCancelled
             }
-            guard !isRecovering, unresolved.isEmpty else {
-                operations.showPendingWakeAlert()
-                return
-            }
-            guard enabled, journalAvailable else {
-                await sleepNormally()
-                return
-            }
-            _ = await run(enrolling: nil)
+            return true
         }
 
         func enrollmentTargets() async -> [StandbyTarget] {
@@ -181,11 +225,11 @@
 
         func enroll(_ target: StandbyTarget) async -> StandbyEnrollmentResult {
             guard canEnroll, !Task.isCancelled else { return .couldNotStart }
-            return await run(enrolling: target)
+            return await run(Request(candidate: target))
         }
 
         var canEnroll: Bool {
-            !isBusy && unresolved.isEmpty && !terminating && journalAvailable
+            !isBusy && unresolved.isEmpty && !terminating && journalAvailable && !driverStalled
         }
 
         func recordPicture(_ qualification: StandbyQualification, passed: Bool) {
@@ -260,10 +304,9 @@
             interrupt()
         }
 
-        private func run(
-            enrolling candidate: StandbyTarget?, automaticEntry: AutomaticStandbyEntry? = nil
-        ) async -> StandbyEnrollmentResult {
-            let automatic = automaticEntry != nil
+        private func run(_ request: Request) async -> StandbyEnrollmentResult {
+            let candidate = request.candidate
+            let automaticEntry = request.automatic
             begin()
             activeAutomatic = automaticEntry
             defer {
@@ -272,7 +315,7 @@
             }
 
             guard let targets = await operations.targets(), !targets.isEmpty else {
-                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                await useNativeFallback(request)
                 return .couldNotStart
             }
             let setup = Set(targets.map(\.route))
@@ -282,11 +325,11 @@
             guard !selected.isEmpty,
                   candidate != nil || entries.allSatisfy(qualifications.contains)
             else {
-                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                await useNativeFallback(request)
                 return .couldNotStart
             }
-            guard await entryChecksPass(selected, enrolling: candidate, automatic: automatic),
-                  await lockPrerequisitesMet(enrolling: candidate, automatic: automatic)
+            guard await entryChecksPass(selected, request),
+                  await lockPrerequisitesMet(request)
             else { return .couldNotStart }
             // Backing out costs nothing yet. Check before the hold so a start that ran late is not
             // locked in after macOS would already have acted.
@@ -294,7 +337,7 @@
                 return .couldNotStart
             }
             guard let power = operations.assertDisplaySleep() else {
-                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                await useNativeFallback(request)
                 return .couldNotStart
             }
             self.power = power
@@ -303,19 +346,19 @@
             // foreign hold, a changed setup or a different monitor topology must not be locked out.
             // The native timeout stays in charge.
             let own = power.assertionID
-            var automaticGuard: (@MainActor @Sendable () -> Bool)?
+            var lockGuard = request.stillIdle
             if let automaticEntry {
-                automaticGuard = await automaticLockGuard(
+                lockGuard = await automaticLockGuard(
                     automaticEntry, targets: targets, selected: selected, own: own
                 )
-                guard automaticGuard != nil else {
+                guard lockGuard != nil else {
                     releasePower()
                     return .couldNotStart
                 }
             }
-            guard await operations.confirmLock(automaticGuard) else {
+            guard await operations.confirmLock(lockGuard) else {
                 releasePower()
-                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                await useNativeFallback(request)
                 return .couldNotStart
             }
             guard await waitForInvocationRelease(), let baseline = operations.input() else {
@@ -329,7 +372,7 @@
                 // Locked already: say why standby did not start, and sleep the displays as usual.
                 helperUnavailable = true
                 Self.logger.error("Monitor standby could not start its helper after the lock")
-                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                await useNativeFallback(request)
                 return .couldNotStart
             }
             self.helper = helper
@@ -345,22 +388,20 @@
                 enrollment: candidate.map { qualification(for: $0.route, setup: setup) }
             )
             if end == .journalFailed, StandbyPolicy.inputUnchanged(since: baseline, in: operations.input()) {
-                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                await useNativeFallback(request)
             }
             return result
         }
 
-        private func entryChecksPass(
-            _ selected: [StandbyTarget], enrolling candidate: StandbyTarget?, automatic: Bool
-        ) async -> Bool {
-            guard layoutReadable(for: selected, automatic: automatic) else {
-                await useNativeFallback(enrolling: candidate, automatic: automatic)
+        private func entryChecksPass(_ selected: [StandbyTarget], _ request: Request) async -> Bool {
+            guard layoutReadable(for: selected, automatic: request.automatic != nil) else {
+                await useNativeFallback(request)
                 return false
             }
             guard await preflight(selected), !stopRequested, !Task.isCancelled else {
                 if !stopRequested, !Task.isCancelled {
                     revoke(selected)
-                    await useNativeFallback(enrolling: candidate, automatic: automatic)
+                    await useNativeFallback(request)
                 }
                 return false
             }
@@ -370,15 +411,15 @@
         /// Nothing is locked yet, so everything that standby needs later is checked now: the helper
         /// that relaunches Dimmerly after a crash, and a journal that can be written. Otherwise the
         /// Mac would lock and then be unable to enter standby.
-        private func lockPrerequisitesMet(enrolling candidate: StandbyTarget?, automatic: Bool) async -> Bool {
+        private func lockPrerequisitesMet(_ request: Request) async -> Bool {
             guard operations.helperAvailable() else {
                 helperUnavailable = true
                 Self.logger.error("Monitor standby unavailable: the helper cannot be started")
-                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                await useNativeFallback(request)
                 return false
             }
             guard record(unresolved) else {
-                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                await useNativeFallback(request)
                 return false
             }
             helperUnavailable = false
@@ -545,21 +586,59 @@
             return false
         }
 
-        private func useNativeFallback(enrolling candidate: StandbyTarget?, automatic: Bool = false) async {
-            guard candidate == nil, !automatic, !stopRequested, !Task.isCancelled else { return }
+        private func useNativeFallback(_ request: Request) async {
+            guard request.candidate == nil, request.automatic == nil, !stopRequested, !Task.isCancelled
+            else { return }
             Self.logger.notice("Monitor standby preflight fell back to native display sleep")
-            await sleepNormally()
+            await sleepNormally(request)
         }
 
-        /// The only way this class turns displays off. It cuts their signal, so it waits for a verified
-        /// wake, whatever brought us here.
-        private func sleepNormally() async {
+        /// The only way this class turns displays off. It cuts their signal, so while anything is
+        /// unresolved it locks and dims instead, whatever brought us here.
+        private func sleepNormally(_ request: Request) async {
+            guard request.stillIdle?() ?? true else { return }
             guard unresolved.isEmpty else {
                 Self.logger.error("Not using display sleep: a monitor may still be in standby")
-                operations.showPendingWakeAlert()
+                await lockThenDim(request)
                 return
             }
             await operations.native()
+        }
+
+        /// Dark screens must never hide an unlocked session, so nothing dims before the lock is confirmed.
+        private func lockThenDim(_ request: Request) async {
+            guard !isDimming else { return }
+            isDimming = true
+            if !operations.isLocked() {
+                guard await operations.confirmLock(request.stillIdle) else {
+                    isDimming = false
+                    if !terminating, request.stillIdle?() ?? true {
+                        Self.logger.error("Not dimming: the lock was not confirmed")
+                        operations.showLockFailedAlert()
+                    }
+                    return
+                }
+            }
+            // The lock screen can keep input from the dimmer, so this watches for it instead. The keys
+            // that asked for this must be up first, or letting go of them would count.
+            while operations.isLocked(), !operations.keysReleased() {
+                await operations.sleep(StandbyPolicy.shortPoll)
+            }
+            await operations.sleep(StandbyPolicy.invocationReleaseGrace)
+            guard operations.isLocked(), !terminating, let baseline = operations.input() else {
+                isDimming = false
+                return
+            }
+            operations.dim()
+            Task {
+                while operations.isLocked(), !terminating,
+                      StandbyPolicy.inputUnchanged(since: baseline, in: operations.input())
+                {
+                    await operations.sleep(StandbyPolicy.inputPoll)
+                }
+                operations.undim()
+                isDimming = false
+            }
         }
 
         private func qualification(for route: StandbyRoute, setup: Set<StandbyRoute>) -> StandbyQualification {
@@ -601,15 +680,15 @@
                     return .aborted
                 }
                 var next = unresolved
-                next.add([saved])
+                next.merge(.init(records: [saved]))
                 guard record(next) else { return .journalFailed }
+                writeInDriver = saved
                 let result = await operations.standby(target, session.topology, baseline, permission) { [weak self] in
-                    // The write was stuck in the driver and has gone out by now, even if the record
-                    // was resolved in the meantime.
-                    self?.adopt([saved])
+                    self?.driverReturned(saved)
                 }
                 if result == .aborted {
                     // Nothing was sent, so there is nothing to wake.
+                    driverReturned(saved)
                     resolve(saved)
                 } else {
                     entered.append(target)
@@ -721,6 +800,7 @@
             if next.isEmpty {
                 recoveryStarted = nil
                 waitingExpired = false
+                askedForPicture = false
             }
             updateDDCHold()
         }
@@ -731,22 +811,28 @@
             settle(next)
         }
 
-        /// Takes in records that something else knows about: the crash helper, or a late driver call.
-        func adopt(_ records: [StandbyRecord]) {
-            var next = unresolved
-            next.add(records)
-            guard next != unresolved else { return }
-            Self.logger.error("A monitor may be in standby without a record; recovering it")
-            settle(next)
+        private func driverReturned(_ saved: StandbyRecord) {
+            if writeInDriver == saved {
+                writeInDriver = nil
+            }
         }
 
-        /// The person sees a picture on every monitor. Driver calls still under way are stopped; one that
-        /// turns out to have sent standby anyway comes back through `adopt`.
+        /// Takes in what the crash helper left on disk. False when it could not be saved here.
+        func adopt(_ found: StandbyUnresolved) -> Bool {
+            var next = unresolved
+            next.merge(found)
+            if next != unresolved {
+                Self.logger.error("The helper knows of a monitor that may be in standby; recovering it")
+                settle(next)
+            }
+            return journalAvailable
+        }
+
+        /// The person sees a picture on every monitor.
         func confirmPictureIsBack() {
-            guard !terminating, needsAttention else { return }
+            guard !terminating, needsAttention, canConfirmPicture else { return }
             Self.logger.notice("The person confirmed the picture is back")
             interrupt()
-            operations.cancelIO()
             settle(.init())
         }
 
@@ -811,7 +897,9 @@
             Self.logger.error("Monitor wake still unconfirmed after the hold limit; releasing controls")
             waitingExpired = true
             updateDDCHold()
-            operations.showPendingWakeAlert()
+            if !askedForPicture {
+                operations.showPendingWakeAlert()
+            }
         }
 
         /// True when nothing is unresolved any more.
@@ -825,8 +913,9 @@
             repeat {
                 let started = operations.now()
                 modes = await recoverOnce(until: limit)
-                // Without a record another pass cannot settle anything.
-                guard !unresolved.records.isEmpty, started < deadline else { break }
+                // Without a record, the displays or a working driver another pass cannot settle anything.
+                guard !unresolved.records.isEmpty, operations.consoleActive(), !driverStalled, started < deadline
+                else { break }
                 let next = min(started + StandbyPolicy.recoveryInterval, deadline)
                 await operations.sleep(max(.zero, next - operations.now()))
             } while !Task.isCancelled && (limit.map { operations.now() < $0 } ?? true)
@@ -836,7 +925,8 @@
             return false
         }
 
-        /// One wake for everything unresolved. Returns the readbacks that were not 01.
+        /// One wake for everything unresolved. Returns the readbacks that were not 01. Does nothing while
+        /// another person's session has the displays; it runs again when this one is back.
         private func recoverOnce(until limit: ContinuousClock.Instant? = nil) async -> [String] {
             defer { lastRecoveryEnded = operations.now() }
             var modes: [String] = []
@@ -844,6 +934,7 @@
                 if let limit, Task.isCancelled || operations.now() >= limit {
                     return modes
                 }
+                guard operations.consoleActive() else { return modes }
                 // The person can confirm the picture while a pass runs.
                 guard unresolved.records.contains(saved) else { continue }
                 switch await operations.wake(saved) {
@@ -855,10 +946,20 @@
                     modes.append(mode.map { String(format: "%02X", $0) } ?? "unavailable")
                 }
             }
-            if unresolved.unidentified {
+            if unresolved.unidentified, operations.consoleActive() {
                 await operations.wakeAll()
+                askForPicture()
             }
             return modes
+        }
+
+        /// Only the person can settle a lost journal, and until then the Mac stays awake. So they are
+        /// asked as soon as there is a display they can read the question on.
+        private func askForPicture() {
+            guard unresolved.unidentified, !askedForPicture, !terminating, !operations.isLocked(),
+                  operations.displayLayout()?.isEmpty == false
+            else { return }
+            askedForPicture = operations.askForPicture()
         }
 
         private func startBackgroundRecovery() {
@@ -913,7 +1014,6 @@
             let deadline = operations.now() + StandbyPolicy.quitBudget
             let task = Task {
                 await recoverBeforeQuit(until: deadline)
-                operations.cancelIO()
                 if updating || unresolved.isEmpty {
                     disarmHelper()
                 }
