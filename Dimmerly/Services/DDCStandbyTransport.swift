@@ -32,13 +32,7 @@
         }
 
         private static func isDeskCandidate(_ route: StandbyRoute) -> Bool {
-            // The desk build admits only the two reference displays. All other models,
-            // including the known hazardous power-control profiles, are excluded.
-            route.address == 0x37 && isReferenceMonitor(vendor: route.vendor, product: route.product)
-        }
-
-        private static func isReferenceMonitor(vendor: UInt32, product: UInt32) -> Bool {
-            (vendor == 0x410C && product == 0xC18F) || (vendor == 0x4A8B && product == 0x2555)
+            route.address == 0x37 && StandbyDisplayIdentity(route).isReferenceMonitor
         }
 
         /// Wakes every reference monitor that can be told apart. For a lost journal: nothing says which

@@ -51,22 +51,33 @@ enum DisplayAction {
     /// - Parameters:
     ///   - settings: Current app settings
     ///   - sleepDisplays: Replaces real display sleep (direct download only). Injectable for tests.
-    /// - Returns: `false` when blanking was chosen and nothing was blanked. Real display sleep
-    ///   runs asynchronously and shows its own alert on failure, so it reports `true`.
+    ///   - report: Called once with whether anything was turned off or dimmed. Blanking answers before
+    ///     this returns; display sleep and monitor standby answer once the displays are dark, or as soon as
+    ///     it is clear that they stay on.
     @MainActor
-    @discardableResult
     static func performSleep(
         settings: AppSettings,
-        sleepDisplays: (() async -> Result<Void, DisplayError>)? = nil
-    ) -> Bool {
+        sleepDisplays: (() async -> Result<Void, DisplayError>)? = nil,
+        report: @escaping @MainActor (Bool) -> Void = { _ in }
+    ) {
         #if APPSTORE
             // Sandbox prevents spawning pmset — always use gamma-based screen blanking
-            blankWithSettings(settings)
+            report(blankWithSettings(settings))
         #else
             performSleep(
-                settings: settings, sleepDisplays: sleepDisplays, standby: { DisplayStandbyCoordinator.ifEnabled }
+                settings: settings, sleepDisplays: sleepDisplays, report: report,
+                standby: { DisplayStandbyCoordinator.ifEnabled }
             )
         #endif
+    }
+
+    /// `performSleep` for callers that pass the result on. Returns once the displays are dark, not when
+    /// they wake.
+    @MainActor
+    static func sleepReportingResult(settings: AppSettings) async -> Bool {
+        await withCheckedContinuation { result in
+            performSleep(settings: settings, report: { result.resume(returning: $0) })
+        }
     }
 
     #if !APPSTORE
@@ -86,38 +97,48 @@ enum DisplayAction {
         /// also locks and uses standby. Settings says so. With the toggle off, or before a monitor passed
         /// Test Standby, it is plain display sleep, as in 1.5.1.
         @MainActor
-        @discardableResult
         static func performSleep(
             settings: AppSettings,
             sleepDisplays: (() async -> Result<Void, DisplayError>)?,
             stillIdle: (@MainActor @Sendable () -> Bool)? = nil,
+            report: @escaping @MainActor (Bool) -> Void = { _ in },
             standby: @MainActor () -> DisplayStandbyCoordinator?
-        ) -> Bool {
+        ) {
             if settings.preventScreenLock {
                 // User wants blanking to avoid triggering screen lock
-                return blankWithSettings(settings)
+                report(blankWithSettings(settings))
+                return
             }
             let coordinator = standby()
             Task {
                 if let coordinator {
                     await coordinator.perform(
-                        enabled: settings.monitorStandbyEnabled && settings.ddcEnabled, stillIdle: stillIdle
+                        enabled: settings.monitorStandbyEnabled && settings.ddcEnabled, stillIdle: stillIdle,
+                        report: report
                     )
                 } else {
                     #if DEBUG
-                        guard !ScreenshotStage.isActive else { return }
+                        guard !ScreenshotStage.isActive else {
+                            report(true)
+                            return
+                        }
                     #endif
                     let result: Result<Void, DisplayError> = if let sleepDisplays {
                         await sleepDisplays()
                     } else {
                         await DisplayController.sleepDisplays()
                     }
-                    if case let .failure(error) = result {
-                        AlertPresenter.showError(error)
+                    guard case let .failure(error) = result else {
+                        report(true)
+                        return
+                    }
+                    report(false)
+                    // From the run loop: inside this task the alert would hold up whoever waits for the report.
+                    RunLoop.main.perform {
+                        MainActor.assumeIsolated { AlertPresenter.showError(error) }
                     }
                 }
             }
-            return true
         }
     #endif
 

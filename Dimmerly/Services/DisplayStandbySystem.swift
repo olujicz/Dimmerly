@@ -120,16 +120,30 @@
             return unsafeBitCast(symbol, to: Lock.self)
         }()
 
+        /// The connected monitors Test Standby can be offered for. CoreGraphics already has these numbers,
+        /// so this makes no display driver or DDC call.
+        static func testCandidates() -> [StandbyCandidate] {
+            #if arch(arm64)
+                isAvailable ? StandbyCandidate.all(in: onlineDisplays()) : []
+            #else
+                []
+            #endif
+        }
+
         /// What every online display says it is.
         static func displayIdentities() -> [StandbyDisplayIdentity] {
+            onlineDisplays().map(\.identity)
+        }
+
+        private static func onlineDisplays() -> [StandbyCandidate] {
             var ids = [CGDirectDisplayID](repeating: 0, count: 32)
             var count: UInt32 = 0
             guard CGGetOnlineDisplayList(UInt32(ids.count), &ids, &count) == .success else { return [] }
             return ids.prefix(Int(count)).map {
-                .init(
+                .init(id: $0, identity: .init(
                     vendor: CGDisplayVendorNumber($0), product: CGDisplayModelNumber($0),
                     serial: CGDisplaySerialNumber($0)
-                )
+                ))
             }
         }
 

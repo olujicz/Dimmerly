@@ -3,9 +3,11 @@
 //  DimmerlyTests
 //
 
+import AppKit
 import CoreGraphics
 @testable import Dimmerly
 import Foundation
+import SwiftUI
 import Synchronization
 import Testing
 
@@ -133,6 +135,178 @@ import Testing
             DisplayAction.performSleep(settings: settings, sleepDisplays: sleepDisplays, standby: { nil })
             try await settle { slept }
             #expect(slept)
+        }
+
+        // MARK: What the caller is told
+
+        /// Shortcuts, the widget and Control Center repeat this answer.
+        private func requestSleep(_ coordinator: DisplayStandbyCoordinator) throws -> () -> Bool? {
+            var report: Bool?
+            try DisplayAction.performSleep(
+                settings: settings(standby: true), sleepDisplays: nil, report: { report = $0 }, standby: { coordinator }
+            )
+            return { report }
+        }
+
+        @Test func successIsReportedOnceDarkAndNotWhenTheMonitorsWake() async throws {
+            let fixture = StandbyFixture()
+            fixture.samplesBeforeInput = .max
+            let coordinator = fixture.makeCoordinator()
+            let first = try requestSleep(coordinator)
+            let whileEntering = try requestSleep(coordinator)
+            try await settle { first() != nil && whileEntering() != nil }
+            #expect(first() == true)
+            #expect(whileEntering() == true, "the first request took the displays down")
+            #expect(fixture.standbyAt != nil)
+            #expect(fixture.wakeTimes.isEmpty)
+            let whileDark = try requestSleep(coordinator)
+            try await settle { whileDark() != nil }
+            #expect(whileDark() == true)
+            #expect(fixture.offRoutes.count == 1)
+            await coordinator.prepareToQuit()
+        }
+
+        @Test func anOverlappingRequestFailsWhileTheLockScreenIsLit() async {
+            let fixture = StandbyFixture()
+            let coordinator = fixture.makeCoordinator()
+            var late: (() -> Bool?)?
+            fixture.afterSleep = { fixture in
+                if late == nil, fixture.events.last == "clear" {
+                    late = try? requestSleep(coordinator)
+                } else if late?() != nil {
+                    fixture.locked = false
+                }
+            }
+            await coordinator.perform(enabled: true)
+            fixture.afterSleep = { _ in }
+            #expect(late?() == false)
+            #expect(fixture.offRoutes.count == 1)
+        }
+
+        /// An unverified wake rules out display sleep, and without a lock nothing may dim.
+        @Test func failureIsReportedWhenTheLockFailsAndTheDisplaysStayOn() async throws {
+            let fixture = StandbyFixture(locks: false, pending: true)
+            fixture.locked = false
+            fixture.wakeResult = { _ in .unverified(mode: 4) }
+            let coordinator = fixture.makeCoordinator()
+            let report = try requestSleep(coordinator)
+            try await settle { report() != nil }
+            #expect(report() == false)
+            #expect(fixture.events.contains("lock"))
+            #expect(!fixture.events.contains("dim"))
+            #expect(!fixture.events.contains("native"))
+            fixture.wakeResult = { _ in .verified }
+            await coordinator.prepareToQuit()
+        }
+
+        @Test(arguments: [false, true])
+        func theDimmersAndDisplaySleepsOwnAnswersArePassedOn(works: Bool) async throws {
+            let unqualified = StandbyFixture(qualified: false)
+            unqualified.nativeSucceeds = works
+            let native = try requestSleep(unqualified.makeCoordinator())
+            try await settle { native() != nil }
+            #expect(native() == works)
+
+            let (fixture, coordinator) = await stuck()
+            fixture.dims = works
+            let dim = try requestSleep(coordinator)
+            try await settle { dim() != nil }
+            #expect(dim() == works)
+            #expect(fixture.events.contains("dim"))
+            fixture.wakeResult = { _ in .verified }
+            await coordinator.prepareToQuit()
+        }
+
+        @Test func aTestOfOneMonitorDoesNotCountAsTurningTheDisplaysOff() async throws {
+            let fixture = StandbyFixture()
+            fixture.samplesBeforeInput = .max
+            let coordinator = fixture.makeCoordinator()
+            let test = Task { await coordinator.enroll(fixture.candidate) }
+            await fixture.waitUntil(withinSteps: 20) { fixture.standbyAt != nil }
+            let report = try requestSleep(coordinator)
+            try await settle { report() != nil }
+            #expect(report() == false)
+            await coordinator.prepareToQuit()
+            _ = await test.value
+        }
+
+        // MARK: Driver calls
+
+        @Test func openingTheDisplaysSettingsNeverAsksTheStandbyDriver() async throws {
+            let fixture = StandbyFixture()
+            fixture.samplesBeforeInput = .max
+            let coordinator = fixture.makeCoordinator()
+            let settings = try settings(standby: false)
+            let host = NSHostingView(
+                rootView: Form { DisplayStandbySettings(coordinator: coordinator).environment(settings) }
+            )
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 500, height: 600),
+                styleMask: [], backing: .buffered, defer: false
+            )
+            window.isReleasedWhenClosed = false
+            // The window must not follow the form's size while it settles.
+            host.sizingOptions = []
+            host.frame = NSRect(x: 0, y: 0, width: 500, height: 600)
+            window.contentView?.addSubview(host)
+            host.layoutSubtreeIfNeeded()
+            try await settle { fixture.candidateCalls > 0 }
+            let listed = fixture.candidateCalls
+            #expect(listed > 0, "the view must have appeared")
+            NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+            try await settle { fixture.candidateCalls > listed }
+            #expect(fixture.candidateCalls > listed)
+            // Work that ends must not start a driver call either.
+            await coordinator.retryRecovery()
+            try await Task.sleep(for: .milliseconds(100))
+            #expect(fixture.targetCalls == 0)
+            #expect(fixture.events.isEmpty)
+
+            #expect(await coordinator.enroll(fixture.candidate) != .couldNotStart)
+            #expect(fixture.targetCalls > 0, "starting the test is what asks the driver")
+            host.removeFromSuperview()
+        }
+
+        /// The toggle is off and no wake is pending.
+        @Test func nothingAsksTheStandbyDriverWhenItIsNotInUse() async {
+            let fixture = StandbyFixture()
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.recoverPendingAtLaunch()
+            await coordinator.recoverPending()
+            _ = coordinator.canFollow
+            await coordinator.perform(enabled: false, automaticEntry: .stub(true))
+            await coordinator.perform(enabled: false)
+            #expect(fixture.targetCalls == 0)
+            #expect(fixture.events == ["native"])
+        }
+
+        @Test func aTestIsOfferedOnlyWhenEveryDisplayIsSupported() {
+            func display(_ id: UInt32, _ vendor: UInt32, _ product: UInt32) -> StandbyCandidate {
+                StandbyCandidate(id: id, identity: .init(vendor: vendor, product: product, serial: 1))
+            }
+            let (philips, anmite) = (display(1, 0x410C, 0xC18F), display(2, 0x4A8B, 0x2555))
+            #expect(StandbyCandidate.all(in: [philips, anmite]) == [philips, anmite])
+            #expect(StandbyCandidate.all(in: [philips, display(3, 0x610, 0xA050)]).isEmpty)
+            #expect(StandbyCandidate.all(in: [philips, anmite, philips]).isEmpty)
+            #expect(StandbyCandidate.all(in: []).isEmpty)
+        }
+
+        /// The queue comes back in time to verify the wake, so only the stall stops another round.
+        @Test(arguments: [false, true])
+        func aLockedSessionDoesNotEnterStandbyAgainAfterAStall(stalled: Bool) async {
+            let fixture = StandbyFixture()
+            fixture.afterStandby = { $0.driverStalled = stalled }
+            fixture.afterSleep = { fixture in
+                if fixture.offRoutes.count == 2 {
+                    fixture.locked = false
+                }
+            }
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.perform(enabled: true)
+            #expect(fixture.offRoutes.count == (stalled ? 1 : 2))
+            #expect(fixture.wakeTimes.count == fixture.offRoutes.count)
+            #expect(coordinator.unresolved.isEmpty)
+            #expect(fixture.events.suffix(2) == ["release", "disarm"])
         }
 
         // MARK: Two monitors

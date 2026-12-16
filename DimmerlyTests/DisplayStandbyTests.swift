@@ -499,7 +499,7 @@ import Testing
                     }
                 }
             }
-            let result = await coordinator.enroll(fixture.target)
+            let result = await coordinator.enroll(fixture.candidate)
             fixture.afterSleep = { _ in }
             fixture.wakeResult = { _ in .verified }
             #expect(result == .interrupted)
@@ -512,7 +512,7 @@ import Testing
         func enrollmentStartFailureDoesNotReportFailedWake(lockConfirmed: Bool) async {
             let fixture = StandbyFixture(locks: lockConfirmed, qualified: false, helperReady: false)
             let coordinator = fixture.makeCoordinator()
-            let result = await coordinator.enroll(fixture.target)
+            let result = await coordinator.enroll(fixture.candidate)
             #expect(result == .couldNotStart)
             #expect(fixture.events == (lockConfirmed
                     ? ["read", "assert", "lock", "helper", "release"]
@@ -524,7 +524,7 @@ import Testing
             let fixture = StandbyFixture(reply: 0, qualified: false)
             fixture.wakeResult = { _ in wakeVerified ? .verified : .unverified(mode: 4) }
             let coordinator = fixture.makeCoordinator()
-            let result = await coordinator.enroll(fixture.target)
+            let result = await coordinator.enroll(fixture.candidate)
             #expect(result == (wakeVerified ? .couldNotStart : .failed))
             #expect(fixture.standbyAt != nil)
             #expect(!fixture.wakeTimes.isEmpty)
@@ -539,7 +539,7 @@ import Testing
                 fixture.samplesBeforeInput = .max
             }
             let coordinator = fixture.makeCoordinator()
-            let result = await coordinator.enroll(fixture.target)
+            let result = await coordinator.enroll(fixture.candidate)
             let standby = try #require(fixture.standbyAt)
             let wake = try #require(fixture.wakeTimes.first)
             if input {
@@ -720,6 +720,10 @@ import Testing
     final class StandbyFixture {
         let target = StandbyTarget(route: StandbyRoute(path: "path", vendor: 1, product: 2, serial: 3, address: 0x37),
                                    id: 1, proxy: 2, x: 0, y: 0)
+        var candidate: StandbyCandidate {
+            StandbyCandidate(id: target.id, identity: .init(target.route))
+        }
+
         var events: [String] = []
         let reply: UInt16
         let locks: Bool
@@ -727,6 +731,11 @@ import Testing
         let pending: Bool
         let helperReady: Bool
         let inputIndex: Int
+        /// How often the standby driver was asked what is connected, and how often macOS was.
+        var targetCalls = 0
+        var candidateCalls = 0
+        var nativeSucceeds = true
+        var dims = true
         var samples = 0
         var samplesBeforeInput = 4
         /// Which states cannot be written to the journal.
@@ -852,6 +861,22 @@ import Testing
             )
         }
 
+        private func listCandidates() -> [StandbyCandidate] {
+            candidateCalls += 1
+            return [candidate]
+        }
+
+        private func listTargets() -> [StandbyTarget]? {
+            targetCalls += 1
+            guard targetsAvailable else { return nil }
+            return [targetActive ? target : reenumeratedTarget, otherTarget].compactMap(\.self)
+        }
+
+        private func record(_ event: String, succeeds: Bool) -> Bool {
+            events.append(event)
+            return succeeds
+        }
+
         func makeCoordinator() -> DisplayStandbyCoordinator {
             let initial = StandbyUnresolved(
                 records: pending
@@ -863,11 +888,8 @@ import Testing
             let qualifications = Set(setup.map { StandbyQualification(route: $0, setup: setup) })
             return DisplayStandbyCoordinator(
                 operations: .init(
-                    targets: {
-                        guard self.targetsAvailable else { return nil }
-                        let first = self.targetActive ? self.target : self.reenumeratedTarget
-                        return [first, self.otherTarget].compactMap(\.self)
-                    },
+                    candidates: { self.listCandidates() },
+                    targets: { self.listTargets() },
                     read: { _ in self.recordRead() },
                     standby: { target, _, _, _, returned in
                         self.events.append("off")
@@ -909,8 +931,8 @@ import Testing
                         self.holds.append($0)
                         self.onProgress?()
                     },
-                    native: { self.events.append("native") },
-                    dim: { self.events.append("dim") },
+                    native: { self.record("native", succeeds: self.nativeSucceeds) },
+                    dim: { self.record("dim", succeeds: self.dims) },
                     undim: { self.events.append("undim") },
                     showPendingWakeAlert: { self.events.append("alert") },
                     showLockFailedAlert: { self.events.append("lock alert") },

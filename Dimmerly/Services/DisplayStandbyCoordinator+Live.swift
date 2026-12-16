@@ -121,7 +121,7 @@
             }
             timer.canFollow = { canFollow }
             timer.onFollowDeadlineApproaching = { entry in
-                Task { await ifEnabled?.perform(enabled: true, automaticEntry: entry) }
+                Task { await ifEnabled?.perform(enabled: settings.followStandbyEligible, automaticEntry: entry) }
             }
             timer.onFollowAuthorizationChanged = { ifEnabled?.automaticAuthorizationChanged() }
         }
@@ -140,6 +140,7 @@
             let saved = savedState(journal: journal, used: !qualifications.isEmpty)
             return DisplayStandbyCoordinator(
                 operations: .init(
+                    candidates: DisplayStandbySystem.testCandidates,
                     targets: {
                         guard DisplayStandbySystem.isAvailable else { return nil }
                         return await bus.run { DDCController.standbyTargets($0) } ?? nil
@@ -178,11 +179,11 @@
                     holdDDC: { hardware.setStandbyDDCHold($0) },
                     native: {
                         #if DEBUG
-                            guard !ScreenshotStage.isActive else { return }
+                            guard !ScreenshotStage.isActive else { return true }
                         #endif
-                        if case let .failure(error) = await DisplayController.sleepDisplays() {
-                            AlertPresenter.showError(error)
-                        }
+                        guard case let .failure(error) = await DisplayController.sleepDisplays() else { return true }
+                        _ = showAlert { AlertPresenter.showError(error) }
+                        return false
                     },
                     dim: { DisplayAction.blankWithSettings(.shared) },
                     undim: {

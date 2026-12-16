@@ -131,7 +131,7 @@ struct DimDisplaysWidgetIntent: AppIntent {
         #if WIDGET_EXTENSION
             try await WidgetActionExecution.perform(.dimDisplays)
         #else
-            try WidgetActionCommand.dimDisplays.performForIntent()
+            try await WidgetActionCommand.dimDisplays.performForIntent()
         #endif
         return .result()
     }
@@ -169,7 +169,7 @@ struct ApplyPresetWidgetIntent: AppIntent {
         #if WIDGET_EXTENSION
             try await WidgetActionExecution.perform(.applyPreset(presetID))
         #else
-            try WidgetActionCommand.applyPreset(presetID).performForIntent()
+            try await WidgetActionCommand.applyPreset(presetID).performForIntent()
         #endif
         return .result()
     }
@@ -211,7 +211,7 @@ struct SetDimmingWidgetIntent: SetValueIntent {
         #if WIDGET_EXTENSION
             try await WidgetActionExecution.perform(.setDimming(value))
         #else
-            try WidgetActionCommand.setDimming(value).performForIntent()
+            try await WidgetActionCommand.setDimming(value).performForIntent()
         #endif
         return .result()
     }
@@ -250,7 +250,7 @@ struct SetAutoWarmthWidgetIntent: SetValueIntent {
         #if WIDGET_EXTENSION
             try await WidgetActionExecution.perform(.setAutoWarmth(value))
         #else
-            try WidgetActionCommand.setAutoWarmth(value).performForIntent()
+            try await WidgetActionCommand.setAutoWarmth(value).performForIntent()
         #endif
         return .result()
     }

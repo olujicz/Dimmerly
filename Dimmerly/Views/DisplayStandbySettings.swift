@@ -9,15 +9,15 @@
     struct DisplayStandbySettings: View {
         @Environment(AppSettings.self) private var settings
         private let coordinator: DisplayStandbyCoordinator
-        @State private var targets: [StandbyTarget] = []
-        @State private var testing: StandbyTarget?
+        @State private var candidates: [StandbyCandidate] = []
+        @State private var testing: StandbyCandidate?
         @State private var pictureCheck: StandbyQualification?
         @State private var showPreparation = false
         @State private var showPictureCheck = false
         @State private var showFailure = false
         @State private var showInterruption = false
         @State private var showStartFailure = false
-        @State private var targetsLoaded = false
+        @State private var candidatesLoaded = false
 
         init(coordinator: DisplayStandbyCoordinator = .shared) {
             self.coordinator = coordinator
@@ -55,8 +55,8 @@
             )
             .font(.caption)
             .foregroundStyle(.secondary)
-            if settings.ddcEnabled, targetsLoaded, coordinator.canEnroll {
-                if targets.isEmpty {
+            if settings.ddcEnabled, candidatesLoaded, coordinator.canEnroll {
+                if candidates.isEmpty {
                     Text("No connected monitor can use standby yet.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -73,23 +73,16 @@
             }
             StandbyRecoveryStatus(coordinator: coordinator)
             Menu("Test Standby…") {
-                ForEach(targets, id: \.id) { target in
-                    Button(displayName(for: target)) {
-                        testing = target
+                ForEach(candidates, id: \.id) { candidate in
+                    Button(displayName(for: candidate)) {
+                        testing = candidate
                         showPreparation = true
                     }
                 }
             }
-            .disabled(!settings.ddcEnabled || !coordinator.canEnroll || targets.isEmpty || showPictureCheck)
-            .task { await refreshTargets() }
-            .onReceive(screenChanges) { _ in
-                Task { await refreshTargets() }
-            }
-            .onChange(of: coordinator.isBusy) {
-                if !coordinator.isBusy {
-                    Task { await refreshTargets() }
-                }
-            }
+            .disabled(!settings.ddcEnabled || !coordinator.canEnroll || candidates.isEmpty || showPictureCheck)
+            .onAppear { refreshCandidates() }
+            .onReceive(screenChanges) { _ in refreshCandidates() }
             .alert("Test Standby", isPresented: $showPreparation) {
                 Button("Cancel", role: .cancel) {}
                 Button("Start Test") { testSelectedDisplay() }
@@ -135,15 +128,16 @@
             }
         }
 
-        private func refreshTargets() async {
-            targets = await coordinator.enrollmentTargets()
-            targetsLoaded = true
+        /// Looking at this tab must not touch a display driver. Only a test that was started does.
+        private func refreshCandidates() {
+            candidates = coordinator.operations.candidates()
+            candidatesLoaded = true
         }
 
-        private func displayName(for target: StandbyTarget) -> String {
+        private func displayName(for candidate: StandbyCandidate) -> String {
             let key = NSDeviceDescriptionKey("NSScreenNumber")
-            return NSScreen.screens.first { ($0.deviceDescription[key] as? NSNumber)?.uint32Value == target.id }?
-                .localizedName ?? String(localized: "Display \(Int(target.id))")
+            return NSScreen.screens.first { ($0.deviceDescription[key] as? NSNumber)?.uint32Value == candidate.id }?
+                .localizedName ?? String(localized: "Display \(Int(candidate.id))")
         }
 
         private func testSelectedDisplay() {
@@ -251,7 +245,8 @@
                     caption(
                         Text(
                             """
-                            Stop Waiting isn’t available yet because a standby command may still reach the monitor.
+                            Stop Waiting isn’t available yet because a standby command may still reach the monitor. \
+                            If this doesn’t change, quit and reopen Dimmerly once the picture is back.
                             """
                         )
                     )

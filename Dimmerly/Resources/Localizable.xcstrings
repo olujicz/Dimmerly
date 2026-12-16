@@ -1847,73 +1847,73 @@
         }
       }
     },
-    "Stop Waiting isn’t available yet because a standby command may still reach the monitor." : {
+    "Stop Waiting isn’t available yet because a standby command may still reach the monitor. If this doesn’t change, quit and reopen Dimmerly once the picture is back." : {
       "comment" : "Settings caption under the disabled Stop Waiting button.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "„Nicht mehr warten“ ist noch nicht verfügbar, weil ein Standby-Befehl den Monitor noch erreichen kann."
+            "value" : "„Nicht mehr warten“ ist noch nicht verfügbar, weil ein Standby-Befehl den Monitor noch erreichen kann. Wenn das so bleibt, Dimmerly beenden und erneut öffnen, sobald das Bild wieder da ist."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop Waiting isn’t available yet because a standby command may still reach the monitor."
+            "value" : "Stop Waiting isn’t available yet because a standby command may still reach the monitor. If this doesn’t change, quit and reopen Dimmerly once the picture is back."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "«Dejar de esperar» aún no está disponible porque una orden de espera todavía puede llegar al monitor."
+            "value" : "«Dejar de esperar» aún no está disponible porque una orden de espera todavía puede llegar al monitor. Si esto no cambia, sal de Dimmerly y vuelve a abrirlo cuando haya vuelto la imagen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "« Ne plus attendre » n’est pas encore disponible, car une commande de veille peut encore atteindre le moniteur."
+            "value" : "« Ne plus attendre » n’est pas encore disponible, car une commande de veille peut encore atteindre le moniteur. Si cela ne change pas, quittez Dimmerly, puis rouvrez-le une fois l’image revenue."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "«Smetti di attendere» non è ancora disponibile perché un comando di standby può ancora raggiungere il monitor."
+            "value" : "«Smetti di attendere» non è ancora disponibile perché un comando di standby può ancora raggiungere il monitor. Se la situazione non cambia, esci da Dimmerly e riaprilo quando l’immagine è tornata."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "スタンバイのコマンドがまだモニターに届く可能性があるため、「待つのをやめる」はまだ使用できません。"
+            "value" : "スタンバイのコマンドがまだモニターに届く可能性があるため、「待つのをやめる」はまだ使用できません。この状態が続く場合は、画面の表示が戻ってからDimmerlyを終了し、開き直してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "대기 모드 명령이 아직 모니터에 전달될 수 있으므로 ‘기다리지 않기’를 아직 사용할 수 없습니다."
+            "value" : "대기 모드 명령이 아직 모니터에 전달될 수 있으므로 ‘기다리지 않기’를 아직 사용할 수 없습니다. 이 상태가 계속되면 화면이 다시 나타난 후 Dimmerly를 종료하고 다시 여십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "‘Niet meer wachten’ is nog niet beschikbaar omdat een stand-by-opdracht de monitor nog kan bereiken."
+            "value" : "‘Niet meer wachten’ is nog niet beschikbaar omdat een stand-by-opdracht de monitor nog kan bereiken. Als dit zo blijft, stop Dimmerly en open het opnieuw zodra het beeld terug is."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“Parar de esperar” ainda não está disponível porque um comando de espera ainda pode chegar ao monitor."
+            "value" : "“Parar de esperar” ainda não está disponível porque um comando de espera ainda pode chegar ao monitor. Se isso não mudar, encerre e reabra o Dimmerly quando a imagem voltar."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "„Prestani da čekaš“ još nije dostupno jer komanda za pripravnost još može da stigne do monitora."
+            "value" : "„Prestani da čekaš“ još nije dostupno jer komanda za pripravnost još može da stigne do monitora. Ako se to ne promeni, zatvori Dimmerly i ponovo ga otvori kada se slika vrati."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“不再等待”暂不可用，因为待机命令仍可能到达该显示器。"
+            "value" : "“不再等待”暂不可用，因为待机命令仍可能到达该显示器。如果一直如此，请在画面恢复后退出并重新打开 Dimmerly。"
           }
         }
       }

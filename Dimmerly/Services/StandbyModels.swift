@@ -101,6 +101,67 @@
         }
     }
 
+    extension StandbyDisplayIdentity {
+        /// The only two models standby talks to. All others, including the ones whose power control is
+        /// known to be hazardous, are excluded.
+        var isReferenceMonitor: Bool {
+            (vendor == 0x410C && product == 0xC18F) || (vendor == 0x4A8B && product == 0x2555)
+        }
+    }
+
+    /// A connected monitor Test Standby can be offered for, as macOS describes it. Finding it takes no
+    /// display driver call; its connection is looked up once the test starts.
+    struct StandbyCandidate: Equatable {
+        let id: UInt32
+        let identity: StandbyDisplayIdentity
+
+        func matches(_ target: StandbyTarget) -> Bool {
+            target.id == id && StandbyDisplayIdentity(target.route) == identity
+        }
+
+        /// Every connected display, or none when standby cannot work with one of them.
+        static func all(in displays: [Self]) -> [Self] {
+            (1 ... 2).contains(displays.count) && displays.allSatisfy(\.identity.isReferenceMonitor) ? displays : []
+        }
+    }
+
+    /// Whether the displays went dark for one request. The first answer counts.
+    @MainActor
+    final class SleepOutcome {
+        private var result: Bool?
+        private var listeners: [(Bool) -> Void]
+
+        init(_ report: @escaping (Bool) -> Void = { _ in }) {
+            listeners = [report]
+        }
+
+        func settle(_ dark: Bool) {
+            guard result == nil else { return }
+            result = dark
+            listeners.forEach { $0(dark) }
+            listeners = []
+        }
+
+        /// Takes the answer of the request this one overlapped, once there is one. Nil is no such request.
+        func follow(_ other: SleepOutcome?) async {
+            guard let other else { return }
+            await withCheckedContinuation { done in
+                other.whenSettled {
+                    self.settle($0)
+                    done.resume()
+                }
+            }
+        }
+
+        private func whenSettled(_ listener: @escaping (Bool) -> Void) {
+            if let result {
+                listener(result)
+            } else {
+                listeners.append(listener)
+            }
+        }
+    }
+
     struct StandbyHelper {
         let isRunning: @Sendable () -> Bool
         let disarm: () -> Void
