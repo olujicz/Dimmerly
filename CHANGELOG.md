@@ -16,7 +16,7 @@ Semantic Versioning.
 - Other user accounts, web pages and other computers are refused. Local Control can't stop software in your account that changes Dimmerly's saved settings or acts through an approved app, or software with administrator rights.
 - The direct download adds monitor standby for **Turn Displays Off**, so a monitor keeps its signal and wakes on any key or click. It is for Apple Silicon Macs with the Philips PHL 276E8V or the ANMITE monitor, one or two of them. With any other or a built-in display, the whole setup uses normal display sleep. Choose **Test Standby…** in Settings › Displays to turn it on. Until a monitor passes, nothing changes.
 - With standby on and every monitor tested, the Idle Timer also locks the Mac and uses standby. It can optionally follow the macOS display sleep timer instead; this is off by default.
-- If a monitor can't be confirmed awake after standby, Settings says so and offers **Wake Monitors Now** and **Stop Waiting**.
+- If a monitor can't be confirmed awake after standby, Dimmerly keeps trying and says so in Settings, with **Wake Monitors Now** and **Stop Waiting**. After a minute, **Turn Displays Off** and the Idle Timer dim the screens instead, without locking the Mac, until the monitor answers or you confirm that the picture is back.
 
 ## [1.5.1] - 2026-11-26
 

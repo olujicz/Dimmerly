@@ -158,7 +158,10 @@ enum DisplayError: LocalizedError {
                 String(
                     localized: """
                     Dimmerly couldn’t confirm that a monitor woke from standby. \
-                    Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable.
+                    Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable. \
+                    If it still can’t confirm after a minute, Turn Displays Off and the Idle Timer dim the screens \
+                    instead, without locking your Mac. If the picture is back, choose Stop Waiting in the \
+                    Displays settings.
                     """,
                     comment: "Explanation and recovery instructions when Dimmerly cannot verify wake from standby"
                 )

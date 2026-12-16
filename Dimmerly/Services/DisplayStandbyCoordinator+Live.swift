@@ -11,6 +11,10 @@
     extension DisplayStandbyCoordinator {
         static let shared = live()
 
+        /// Set once this run observes the system for standby. From then on the coordinator stays in charge,
+        /// even if its journal could not be saved.
+        static var inUse = false
+
         static let qualificationsKey = "dimmerlyStandbyQualifications"
 
         /// Whether this Mac has used monitor standby: a monitor passed Test Standby with the shipped
@@ -42,7 +46,7 @@
         /// the first time, so a monitor that passed its test during this run is covered at once.
         static var ifEnabled: DisplayStandbyCoordinator? {
             let enabled = DisplayStandbySystem.isAvailable
-                && (hasUsedStandby() || DisplayStandbySystem.recoveryRequestedAtLaunch)
+                && (inUse || hasUsedStandby() || DisplayStandbySystem.relaunchRecords != nil)
             guard let coordinator = resolve(enabled: enabled, make: { shared }) else { return nil }
             coordinator.startObserving()
             return coordinator
@@ -64,7 +68,7 @@
                 NSWorkspace.willPowerOffNotification,
             ] {
                 workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.handleSleepOrSessionLoss() }
+                    MainActor.assumeIsolated { self?.interrupt() }
                 }
             }
             let displaysDidSleep = NSWorkspace.screensDidSleepNotification
@@ -87,38 +91,56 @@
             return wake
         }
 
+        /// Takes in what the crash helper knows when it finds the app already running.
+        static func observeHelper() {
+            guard DisplayStandbySystem.isAvailable else { return }
+            DistributedNotificationCenter.default().addObserver(
+                forName: StandbyJournal.recoveryNotification, object: nil, queue: .main
+            ) { notification in
+                guard let records = (notification.object as? String).flatMap(StandbyRelaunch.decode) else { return }
+                MainActor.assumeIsolated {
+                    shared.startObserving()
+                    shared.adopt(records)
+                }
+            }
+        }
+
         static func live(journal: URL = StandbyJournal.url) -> DisplayStandbyCoordinator {
             let hardware = HardwareBrightnessManager.shared
+            let bus = hardware.standbyBus
             let defaults = UserDefaults.standard
             let key = qualificationsKey
             let qualifications = savedQualifications(in: defaults)
+            let saved = savedState(journal: journal, used: !qualifications.isEmpty)
             return DisplayStandbyCoordinator(
                 operations: .init(
                     targets: {
                         guard DisplayStandbySystem.isAvailable else { return nil }
-                        return await hardware.performStandbyIO { DDCController.standbyTargets() }
+                        return await bus.run(.displays) { _ in DDCController.standbyTargets() } ?? nil
                     },
                     read: { target in
-                        await hardware.performStandbyIO { DDCController.standbyRead(target) }
+                        await bus.run(.monitor(target.route)) { DDCController.standbyRead(target, ticket: $0) } ?? nil
                     },
-                    standby: { target, topology, baseline, permission in
-                        await hardware.performStandbyIO {
+                    standby: { target, topology, baseline, permission, late in
+                        let ticket = StandbyIOTicket()
+                        let result = await bus.run(.monitor(target.route), ticket: ticket, lateStandby: late) {
                             DDCController.standbyOff(
-                                target, topology: topology, baseline: baseline, permission: permission
+                                target, topology: topology, baseline: baseline, permission: permission, ticket: $0
                             )
                         }
+                        // The ticket knows whether a call that ran out of time had sent its write.
+                        return result ?? (ticket.sentStandby ? .readback(nil) : .aborted)
                     },
                     wake: { record in
-                        await hardware.performStandbyIO { DDCController.standbyWake(record) }
+                        await bus.run(.monitor(record.route)) { DDCController.standbyWake(record, ticket: $0) }
+                            ?? .unverified()
                     },
+                    wakeAll: {
+                        await bus.run(.displays) { DDCController.wakeReferenceMonitors($0) }
+                    },
+                    cancelIO: { bus.cancelAll() },
                     targetIsActive: { CGDisplayIsActive($0.id) != 0 },
-                    canAgeRecovery: DisplayStandbySystem.canAgeRecovery,
-                    recoverQuarantinedJournal: {
-                        await hardware.performStandbyIO { DDCController.recoverQuarantinedStandby() }
-                    },
                     helperAvailable: StandbyHelper.isInstalled,
-                    checkJournal: { try StandbyJournal.write($0, to: journal) },
-                    discardJournal: { try StandbyJournal.remove(at: journal) },
                     assertDisplaySleep: DisplayStandbySystem.holdDisplaySleep,
                     confirmLock: DisplayStandbySystem.confirmLock,
                     isLocked: DisplayStandbySystem.isLocked,
@@ -135,20 +157,40 @@
                             AlertPresenter.showError(error)
                         }
                     },
-                    showPendingWakeAlert: { AlertPresenter.showError(.standbyWakeUnverified) },
+                    dim: { DisplayAction.blankWithSettings(.shared) },
+                    showPendingWakeAlert: showPendingWakeAlert,
                     bootSession: StandbyJournal.bootSession,
                     displayLayout: DisplayStandbySystem.displayLayout
                 ),
-                pending: pendingOnLaunch(journal: journal),
+                unresolved: saved.unresolved,
+                journalAvailable: saved.available,
                 qualifications: qualifications,
-                saveQualifications: { defaults.set(try? JSONEncoder().encode($0), forKey: key) },
-                probeAtLaunch: DisplayStandbySystem.recoveryRequestedAtLaunch
+                saveQualifications: { defaults.set(try? JSONEncoder().encode($0), forKey: key) }
             )
         }
 
-        private static func pendingOnLaunch(journal: URL) -> [StandbyRecord]? {
-            guard DisplayStandbySystem.isAvailable || journal != StandbyJournal.url else { return [] }
-            return StandbyJournal.loadForApp(from: journal)
+        private static func savedState(
+            journal: URL, used: Bool
+        ) -> (unresolved: StandbyUnresolved, available: Bool) {
+            guard DisplayStandbySystem.isAvailable || journal != StandbyJournal.url else { return (.init(), true) }
+            return StandbyJournal.loadForApp(
+                from: journal, used: used, helper: DisplayStandbySystem.relaunchRecords
+            )
+        }
+
+        private static var isShowingAlert = false
+
+        /// Shown from the run loop, not from the caller's task: an alert that runs inside a main-actor
+        /// task stops every other one, and with them the wake retries, until it is closed.
+        private static func showPendingWakeAlert() {
+            guard !isShowingAlert else { return }
+            isShowingAlert = true
+            RunLoop.main.perform {
+                MainActor.assumeIsolated {
+                    AlertPresenter.showError(.standbyWakeUnverified)
+                    isShowingAlert = false
+                }
+            }
         }
     }
 #endif

@@ -22,9 +22,9 @@
             static let testHooks = false
         #endif
 
-        /// Set when the crash helper relaunched the app: monitors may be in standby with no journal to say so.
-        static let recoveryRequestedAtLaunch = isAvailable
-            && ProcessInfo.processInfo.arguments.contains(StandbyJournal.recoveryArgument)
+        /// The records the crash helper passed when it relaunched the app.
+        static let relaunchRecords = isAvailable
+            ? StandbyRelaunch.unresolved(in: ProcessInfo.processInfo.arguments) : nil
 
         /// Whether the standby machinery may run in this process at all. A unit-test host never
         /// locks the Mac, writes to a monitor or reads the real wake journal, and Debug screenshot
@@ -44,13 +44,6 @@
             let session = CGSessionCopyCurrentDictionary() as? [String: Any]
             return session?["CGSSessionScreenIsLocked"] as? Bool == true
                 && session?["kCGSSessionOnConsoleKey"] as? Bool == true
-        }
-
-        @MainActor
-        static func canAgeRecovery() -> Bool {
-            guard !ScreenSleepState.shared.isAsleep, StandbyJournal.consoleSessionID != nil else { return false }
-            var count: UInt32 = 0
-            return CGGetActiveDisplayList(0, nil, &count) == .success && count > 0
         }
 
         static func input(
@@ -79,6 +72,15 @@
                 && (0 ..< 128).allSatisfy { !CGEventSource.keyState(.hidSystemState, key: CGKeyCode($0)) }
         }
 
+        @MainActor private static var holdID: IOPMAssertionID?
+
+        /// Standby's own display-sleep hold while macOS still honors it. The Idle Timer must not mistake
+        /// it for a video or presentation.
+        @MainActor static var activeHoldID: UInt32? {
+            holdID.flatMap { IOPMAssertionCopyProperties($0)?.takeRetainedValue() == nil ? nil : $0 }
+        }
+
+        @MainActor
         static func holdDisplaySleep() -> StandbyDisplayPower? {
             var assertion = IOPMAssertionID(0)
             let result = IOPMAssertionCreateWithDescription(
@@ -87,6 +89,7 @@
                 kIOPMAssertionTimeoutActionRelease as CFString, &assertion
             )
             guard result == kIOReturnSuccess else { return nil }
+            holdID = assertion
             var activity = IOPMAssertionID(0)
             return StandbyDisplayPower(
                 declareUserActivity: {
@@ -104,6 +107,7 @@
                         IOPMAssertionRelease(activity)
                     }
                     IOPMAssertionRelease(assertion)
+                    holdID = nil
                     logger.notice("Released monitor standby display-sleep assertion")
                 },
                 assertionID: assertion

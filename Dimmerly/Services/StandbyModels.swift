@@ -87,15 +87,16 @@
         }
     }
 
-    enum StandbySetResult {
+    enum StandbySetResult: Equatable, Sendable {
+        /// No standby write was handed to the driver.
         case aborted
+        /// A write may have reached the monitor.
         case readback(UInt16?)
     }
 
     enum StandbyWakeResult: Equatable, Sendable {
         case verified
         case unverified(mode: UInt16? = nil)
-        case absent
     }
 
     final class StandbyEntryPermission: Sendable {
@@ -134,11 +135,11 @@
         static let enrollmentHold = Duration.seconds(8)
         static let lockedIdleGrace = Duration.seconds(60)
         static let wakeBudget = Duration.seconds(15)
-        /// One driver call (read, write or enumeration) that has not returned by now is given up on, so a
-        /// stalled call cannot keep the coordinator busy. The call itself may still be running.
+        /// How long a caller waits for one driver call, and how long after that a call that is still
+        /// inside the driver keeps the DDC queue. See `StandbyBus`.
         static let ioLimit = Duration.seconds(5)
-        /// After this long without a confirmed wake the DDC hold and the Idle Timer veto end. The record
-        /// stays, and Settings keeps offering Wake Monitors Now and Stop Waiting.
+        /// After this long without a confirmed wake, brightness is released, and Turn Displays Off and the
+        /// Idle Timer dim instead of waiting. The record stays and retries go on.
         static let recoveryHoldLimit = Duration.seconds(60)
         static let quitBudget = Duration.seconds(20)
         /// How long launch waits for a pending wake before the rest of the app starts.

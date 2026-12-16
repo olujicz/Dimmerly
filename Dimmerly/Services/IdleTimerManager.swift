@@ -57,6 +57,8 @@ class IdleTimerManager {
         var sessionIdleSecondsProvider: IdleSecondsProvider = IdleTimerManager.systemSessionIdleSeconds
         /// Another process's display-sleep hold: `nil` when it cannot be determined.
         var externalHold: (UInt32?) -> Bool? = FollowAssertions.externalDisplaySleepHold
+        /// Standby's own hold for an unresolved monitor, which is not someone watching a video.
+        var ownHold: () -> UInt32? = { DisplayStandbySystem.activeHoldID }
         var followLead: () -> TimeInterval = { FollowStandbyPolicy.lead }
         private var followsDisplaySleep = false
         private var lastFollows = false
@@ -131,7 +133,12 @@ class IdleTimerManager {
         guard IOPMCopyAssertionsStatus(&status) == kIOReturnSuccess,
               let counts = status?.takeRetainedValue() as? [String: Int]
         else { return false }
-        return (counts[kIOPMAssertPreventUserIdleDisplaySleep as String] ?? 0) > 0
+        #if APPSTORE
+            let own = 0
+        #else
+            let own = DisplayStandbySystem.activeHoldID == nil ? 0 : 1
+        #endif
+        return (counts[kIOPMAssertPreventUserIdleDisplaySleep as String] ?? 0) > own
     }
 
     /// Seconds since the last HID input event (keyboard, mouse, trackpad).
@@ -325,7 +332,7 @@ class IdleTimerManager {
                 hasFiredForCurrentIdle = true
             case .start:
                 guard !hasFiredForCurrentIdle else { return }
-                guard followEligible(), !screenUnavailable(), externalHold(nil) == false, mayFireIdleAction()
+                guard followEligible(), !screenUnavailable(), externalHold(ownHold()) == false, mayFireIdleAction()
                 else { return } // the next tick may still start inside the lateness window
                 hasFiredForCurrentIdle = true
                 let idleText = String(format: "%.1f", active)

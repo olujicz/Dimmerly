@@ -35,6 +35,14 @@ import Testing
             #expect(foreignFixture.events == ["read", "assert", "release"])
         }
 
+        @Test func aHoldForAnUnresolvedMonitorDoesNotKeepFollowModeFromStarting() {
+            let rig = FollowRig()
+            defer { rig.manager.stop() }
+            rig.held = [42]
+            rig.manager.ownHold = { 42 }
+            #expect(rig.startEntry().authorized())
+        }
+
         @Test func unreadableHoldStateBlocksTheLock() async {
             let rig = FollowRig()
             defer { rig.manager.stop() }

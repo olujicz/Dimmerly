@@ -145,8 +145,19 @@ struct DisplaySettingsTab: View {
     private var idleTimerSection: some View {
         @Bindable var settings = settings
         return Section {
-            Toggle("Auto-dim after inactivity", isOn: $settings.idleTimerEnabled)
-                .help("Automatically dim displays after a period of inactivity")
+            #if APPSTORE
+                let turnsOff = false
+            #else
+                let turnsOff = !settings.preventScreenLock
+            #endif
+            Toggle(isOn: $settings.idleTimerEnabled) {
+                turnsOff ? Text("Turn off displays after inactivity") : Text("Auto-dim after inactivity")
+            }
+            .help(
+                turnsOff
+                    ? Text("Automatically turn off displays after a period of inactivity")
+                    : Text("Automatically dim displays after a period of inactivity")
+            )
 
             #if !APPSTORE
                 if settings.idleTimerEnabled {
@@ -154,7 +165,7 @@ struct DisplaySettingsTab: View {
                     if settings.idleTimerFollowsDisplaySleep {
                         Text(
                             """
-                            Instead of dimming after a set time, starts monitor standby a few seconds before \
+                            Instead of waiting a set time, starts monitor standby a few seconds before \
                             macOS would turn the displays off. Only monitors that passed Test Standby are used. \
                             Otherwise macOS keeps its own timeout.
                             """
@@ -163,13 +174,13 @@ struct DisplaySettingsTab: View {
                         .foregroundStyle(.secondary)
                     }
                 }
-                if settings.idleTimerEnabled, !settings.followsDisplaySleepNow, !settings.preventScreenLock,
+                if settings.idleTimerEnabled, !settings.followsDisplaySleepNow, turnsOff,
                    settings.monitorStandbyEnabled, settings.ddcEnabled
                 {
                     Text(
                         """
-                        With Sleep & lock and monitor standby on, auto-dim also locks your Mac and uses standby \
-                        on monitors that passed Test Standby, like Turn Displays Off.
+                        When every connected monitor has passed Test Standby, this also locks your Mac and uses \
+                        standby, like Turn Displays Off. Otherwise it uses normal display sleep.
                         """
                     )
                     .font(.caption)
@@ -196,10 +207,15 @@ struct DisplaySettingsTab: View {
 
                 Text(
                     String.localizedStringWithFormat(
-                        NSLocalizedString(
-                            "Displays will dim automatically after %d minutes of inactivity.",
-                            comment: "Idle timer description"
-                        ),
+                        turnsOff
+                            ? NSLocalizedString(
+                                "Displays will turn off automatically after %d minutes of inactivity.",
+                                comment: "Idle timer description when the action is Sleep & lock"
+                            )
+                            : NSLocalizedString(
+                                "Displays will dim automatically after %d minutes of inactivity.",
+                                comment: "Idle timer description"
+                            ),
                         settings.idleTimerMinutes
                     )
                 )

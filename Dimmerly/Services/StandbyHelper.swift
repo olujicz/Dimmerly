@@ -17,8 +17,8 @@
             return FileManager.default.isExecutableFile(atPath: executable.path)
         }
 
-        static func start(session: UUID) async -> StandbyHelper? {
-            guard let identity = StandbyJournal.consoleSessionID,
+        static func start(records: [StandbyRecord]) async -> StandbyHelper? {
+            guard let identity = StandbyJournal.consoleSessionID, let copy = StandbyRelaunch.encode(records),
                   let executable = Bundle.main.executableURL?.deletingLastPathComponent()
                       .appending(path: "DimmerlyStandbyHelper")
             else { return nil }
@@ -26,7 +26,7 @@
             let reply = Pipe()
             let process = Process()
             process.executableURL = executable
-            process.arguments = [String(getpid()), String(identity), session.uuidString]
+            process.arguments = [String(getpid()), String(identity), copy]
             process.standardInput = input
             process.standardOutput = reply
 

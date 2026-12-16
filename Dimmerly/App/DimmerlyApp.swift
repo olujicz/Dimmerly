@@ -367,9 +367,10 @@ final class AppServices {
 
     private func performLaunchSetup() {
         #if !APPSTORE
+            DisplayStandbyCoordinator.observeHelper()
             if let standby = DisplayStandbyCoordinator.ifEnabled {
                 standby.startObserving()
-                if standby.needsLaunchRecovery {
+                if !standby.unresolved.isEmpty {
                     Task { await standby.recoverPendingAtLaunch(); finishLaunchSetup() }
                     return
                 }
@@ -582,10 +583,10 @@ final class DimmerlyAppDelegate: NSObject, NSApplicationDelegate {
         func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
             localControlServer.shutDown() // First, because quitting can still wait for the displays below.
             guard !isHostingUnitTests, services.isConfigured, let standby = DisplayStandbyCoordinator.ifEnabled,
-                  standby.blocksSleep
+                  standby.needsQuitRecovery
             else { return .terminateNow }
             Task {
-                await standby.prepareToQuit()
+                await standby.prepareToQuit(updating: UpdaterController.shared.isInstalling)
                 sender.reply(toApplicationShouldTerminate: true)
             }
             return .terminateLater

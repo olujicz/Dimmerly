@@ -55,9 +55,7 @@
             )
             .font(.caption)
             .foregroundStyle(.secondary)
-            if settings.ddcEnabled, targetsLoaded, coordinator.pending.isEmpty, coordinator.journalAvailable,
-               !coordinator.isBusy
-            {
+            if settings.ddcEnabled, targetsLoaded, coordinator.canEnroll {
                 if targets.isEmpty {
                     Text("No connected monitor can use standby yet.")
                         .font(.caption)
@@ -82,7 +80,7 @@
                     }
                 }
             }
-            .disabled(!settings.ddcEnabled || coordinator.blocksSleep || targets.isEmpty || showPictureCheck)
+            .disabled(!settings.ddcEnabled || !coordinator.canEnroll || targets.isEmpty || showPictureCheck)
             .task { await refreshTargets() }
             .onReceive(screenChanges) { _ in
                 Task { await refreshTargets() }
@@ -178,16 +176,19 @@
     /// display modes, so choosing Dim only does not hide a monitor that may still be in standby.
     struct StandbyRecoveryStatus: View {
         let coordinator: DisplayStandbyCoordinator
+        @State private var showPictureConfirmation = false
 
         var body: some View {
-            if !coordinator.pending.isEmpty {
+            if coordinator.needsAttention {
                 caption(
-                    coordinator.recoveryGaveUp
+                    coordinator.waitingExpired
                         ? Text(
                             """
-                            Dimmerly couldn’t confirm that a monitor woke from standby and has stopped holding back \
-                            brightness and the Idle Timer. If the picture is back, choose Stop Waiting. \
-                            If not, choose Wake Monitors Now.
+                            Dimmerly couldn’t confirm that a monitor woke from standby and keeps trying. \
+                            Until it can, Turn Displays Off and the Idle Timer dim the screens instead and don’t \
+                            lock your Mac. Your Mac stays awake for up to 8 hours. If the picture is back, \
+                            choose Stop Waiting. If not, choose Wake Monitors Now or reconnect the monitor’s \
+                            video cable.
                             """
                         )
                         : Text(
@@ -198,24 +199,8 @@
                         )
                 )
                 recoveryButtons
-            } else if coordinator.problem == .wakeUnconfirmed {
-                caption(
-                    Text(
-                        """
-                        A monitor may still be in standby after Dimmerly was interrupted, and its wake couldn’t be \
-                        confirmed. Choose Wake Monitors Now, or reconnect the monitor’s video cable.
-                        """
-                    )
-                )
-                recoveryButtons
             }
-            if coordinator.problem == .clearFailed {
-                caption(
-                    // swiftlint:disable:next line_length
-                    Text("Dimmerly couldn’t clear its saved record of the monitor wake. Choose Stop Waiting to try again.")
-                )
-            }
-            if coordinator.problem == .helper {
+            if coordinator.helperUnavailable {
                 caption(
                     Text(
                         """
@@ -244,7 +229,18 @@
             HStack {
                 Button("Wake Monitors Now") { Task { await coordinator.retryRecovery() } }
                     .disabled(coordinator.isBusy)
-                Button("Stop Waiting") { Task { await coordinator.stopWaitingForWake() } }
+                Button("Stop Waiting") { showPictureConfirmation = true }
+            }
+            .alert("Do All Monitors Show a Picture?", isPresented: $showPictureConfirmation) {
+                Button("Yes") { coordinator.confirmPictureIsBack() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(
+                    """
+                    Choose Yes only if you can see the picture on every monitor. \
+                    Dimmerly then stops trying to wake them.
+                    """
+                )
             }
         }
 

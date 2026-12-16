@@ -72,7 +72,7 @@ import Testing
                 "journal", "off", "activity", "wake", "clear", "release", "disarm",
             ])
             #expect(fixture.events.count(where: { $0 == "read" }) == 1)
-            #expect(coordinator.pending.isEmpty)
+            #expect(coordinator.unresolved.isEmpty)
             #expect(!coordinator.blocksSleep)
         }
 
@@ -120,7 +120,7 @@ import Testing
             #expect(fixture.elapsed >= deadline && fixture.elapsed < .seconds(StandbyPolicy.maximumAwakeSeconds))
             #expect(fixture.events.count(where: { $0 == "off" }) == 1)
             #expect(fixture.events.suffix(2) == ["release", "disarm"])
-            #expect(coordinator.pending.isEmpty)
+            #expect(coordinator.unresolved.isEmpty)
         }
 
         @Test func unqualifiedSetupUsesNativeSleep() async {
@@ -145,9 +145,9 @@ import Testing
             let fixture = StandbyFixture(pending: true)
             let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: enabled)
-            #expect(fixture.events.prefix(3) == ["wake", "clear", enabled ? "read" : "native"])
+            #expect(fixture.events.prefix(5) == ["assert", "wake", "clear", "release", enabled ? "read" : "native"])
             #expect(fixture.events.contains("off") == enabled)
-            #expect(coordinator.pending.isEmpty)
+            #expect(coordinator.unresolved.isEmpty)
         }
 
         @Test func unresolvedPendingWakeAlertsWithoutSleeping() async {
@@ -158,7 +158,7 @@ import Testing
             #expect(fixture.events.last == "alert")
             #expect(!fixture.events.contains("native"))
             #expect(!fixture.events.contains("off"))
-            #expect(coordinator.pending.count == 1)
+            #expect(coordinator.unresolved.records.count == 1)
             fixture.wakeResult = { _ in .verified }
             await coordinator.prepareToQuit()
         }
@@ -185,16 +185,16 @@ import Testing
             await coordinator.perform(enabled: false)
             fixture.afterSleep = { _ in }
             fixture.beforeWakeReturns = {}
-            #expect(fixture.events.suffix(4) == ["wake", "clear", "disarm", "native"])
-            #expect(coordinator.pending.isEmpty)
+            #expect(fixture.events.suffix(5) == ["wake", "clear", "release", "disarm", "native"])
+            #expect(coordinator.unresolved.isEmpty)
         }
 
         @Test func launchRecoversPendingWake() async {
             let fixture = StandbyFixture(pending: true)
             let coordinator = fixture.makeCoordinator()
             await coordinator.recoverPending()
-            #expect(fixture.events == ["wake", "clear"])
-            #expect(coordinator.pending.isEmpty)
+            #expect(fixture.events == ["assert", "wake", "clear", "release"])
+            #expect(coordinator.unresolved.isEmpty)
         }
 
         @Test func failedHelperPreventsWrites() async {
@@ -202,12 +202,13 @@ import Testing
             let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
             #expect(fixture.events == ["read", "assert", "lock", "helper", "native", "release"])
-            #expect(coordinator.problem == .helper)
+            #expect(coordinator.helperUnavailable)
         }
 
         @Test func failedJournalPreventsWrites() async {
             let fixture = StandbyFixture()
-            fixture.failJournal = true
+            fixture.failsToSave = { !$0.isEmpty }
+            fixture.samplesBeforeInput = .max
             let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
             #expect(fixture.events == ["read", "assert", "lock", "helper", "journal", "native", "release", "disarm"])
@@ -327,10 +328,10 @@ import Testing
             fixture.wakeResult = { $0.elapsed >= .seconds(17) ? .verified : .unverified() }
             let coordinator = fixture.makeCoordinator()
             await coordinator.perform(enabled: true)
-            #expect(!coordinator.pending.isEmpty)
-            #expect(fixture.events.last == "release")
-            await fixture.waitUntil(withinSteps: 120) { coordinator.pending.isEmpty }
-            #expect(coordinator.pending.isEmpty)
+            #expect(!coordinator.unresolved.isEmpty)
+            #expect(!fixture.events.contains("release"), "the signal is held until the wake is verified")
+            await fixture.waitUntil(withinSteps: 120) { coordinator.unresolved.isEmpty }
+            #expect(coordinator.unresolved.isEmpty)
             #expect(try #require(fixture.wakeTimes.last) >= .seconds(17))
             #expect(fixture.events.last == "disarm")
             await coordinator.prepareToQuit()
@@ -351,8 +352,8 @@ import Testing
                     fixture.retryInputs += 1
                 }
             }
-            await fixture.waitUntil(withinSteps: 120) { coordinator.pending.isEmpty }
-            #expect(coordinator.pending.isEmpty)
+            await fixture.waitUntil(withinSteps: 120) { coordinator.unresolved.isEmpty }
+            #expect(coordinator.unresolved.isEmpty)
             #expect(fixture.wakeTimes.count == foregroundAttempts + 2)
             let wakeTimes = fixture.wakeTimes.suffix(3)
             for (previous, next) in zip(wakeTimes, wakeTimes.dropFirst()) {
@@ -362,62 +363,29 @@ import Testing
             await coordinator.prepareToQuit()
         }
 
-        @Test func absentPendingMonitorIsForgottenAndActionUsesNativeSleep() async {
+        @Test(arguments: ["earlier", "current"])
+        func onlyAVerifiedWakeEndsARecordHoweverOldItIs(boot: String) async {
             let fixture = StandbyFixture(pending: true)
-            fixture.wakeResult = { _ in .absent }
-            let coordinator = fixture.makeCoordinator()
-            await coordinator.perform(enabled: false)
-            #expect(fixture.wakeTimes.last == .seconds(15))
-            #expect(fixture.events.suffix(2) == ["clear", "native"])
-            #expect(coordinator.pending.isEmpty)
-            #expect(!coordinator.blocksSleep)
-            #expect(fixture.holds.last?.routes.isEmpty == true)
-        }
-
-        @Test(arguments: [false, true])
-        func recoveryRetainsRecordsWhileDisplaysSleep(earlierBoot: Bool) async {
-            let fixture = StandbyFixture(pending: true)
-            fixture.recordBoot = earlierBoot ? "earlier" : "current"
+            fixture.recordBoot = boot
             fixture.bootSession = "current"
-            fixture.afterSleep = { fixture in
-                fixture.canAgeRecovery = fixture.elapsed < .seconds(3) || fixture.elapsed >= .seconds(18)
-            }
-            fixture.wakeResult = { fixture in
-                if fixture.elapsed >= .seconds(24) {
-                    return .verified
-                }
-                return earlierBoot ? .unverified() : .absent
-            }
+            fixture.wakeResult = { $0.elapsed >= .seconds(200) ? .verified : .unverified() }
             let coordinator = fixture.makeCoordinator()
             await coordinator.recoverPending()
-            #expect(coordinator.pending.count == 1)
-            await fixture.waitUntil(withinSteps: 120) { coordinator.pending.isEmpty }
-            #expect(fixture.wakeTimes.last.map { $0 >= .seconds(24) } == true)
-            #expect(coordinator.pending.isEmpty)
-            await coordinator.prepareToQuit()
-        }
-
-        @Test(arguments: [false, true])
-        func earlierBootRecordRetriesUntilWakeOrBudgetExpiry(recovers: Bool) async {
-            let fixture = StandbyFixture(pending: true)
-            fixture.recordBoot = "earlier"
-            fixture.bootSession = "current"
-            fixture.wakeResult = { recovers && $0.elapsed >= .seconds(3) ? .verified : .unverified() }
-            let coordinator = fixture.makeCoordinator()
-            await coordinator.recoverPending()
-            #expect(fixture.wakeTimes.last == .seconds(recovers ? 3 : 15))
-            #expect(fixture.events.last == "clear")
-            #expect(!coordinator.blocksSleep)
+            #expect(coordinator.unresolved.records.count == 1)
+            await fixture.waitUntil(withinSteps: 2000) { coordinator.unresolved.isEmpty }
+            #expect(fixture.wakeTimes.last.map { $0 >= .seconds(200) } == true)
+            #expect(!fixture.events.contains("native"))
+            #expect(fixture.events.suffix(3) == ["wake", "clear", "release"])
         }
 
         @Test func resolvedWakeDoesNotBlockSleepWhenJournalClearFails() async {
             let fixture = StandbyFixture(pending: true)
-            fixture.failJournal = true
+            fixture.failsToSave = { _ in true }
             let coordinator = fixture.makeCoordinator()
             await coordinator.recoverPending()
             #expect(!coordinator.blocksSleep)
             await coordinator.perform(enabled: true)
-            #expect(fixture.events == ["wake", "clear", "native"])
+            #expect(fixture.events == ["assert", "wake", "clear", "release", "native"])
             #expect(fixture.holds.last?.routes.isEmpty == true)
         }
 
@@ -480,9 +448,9 @@ import Testing
             fixture.afterSleep = { _ in }
             #expect(fixture.wakeTimes.count >= foregroundAttempts + 2)
             #expect(fixture.elapsed - started <= StandbyPolicy.quitBudget)
-            #expect(coordinator.pending.isEmpty == verifyOnQuit)
+            #expect(coordinator.unresolved.isEmpty == verifyOnQuit)
             if verifyOnQuit {
-                #expect(fixture.events.suffix(3) == ["wake", "clear", "disarm"])
+                #expect(fixture.events.suffix(4) == ["wake", "clear", "release", "disarm"])
             } else {
                 #expect(!fixture.events.contains("disarm"))
             }
@@ -502,15 +470,15 @@ import Testing
             await coordinator.prepareToQuit()
             #expect(fixture.elapsed - started == StandbyPolicy.quitBudget)
             #expect(fixture.wakeTimes.count == foregroundAttempts + 1)
-            #expect(coordinator.pending.count == 1)
+            #expect(coordinator.unresolved.records.count == 1)
             #expect(!fixture.events.contains("disarm"))
             #expect(stalledWake != nil)
             // Once the in-flight wake verifies, it can safely clear the journal and disarm.
             fixture.wakeResult = { _ in .verified }
             stalledWake?.resume()
-            await fixture.waitUntil(withinSteps: 10) { coordinator.pending.isEmpty }
+            await fixture.waitUntil(withinSteps: 10) { coordinator.unresolved.isEmpty }
             fixture.beforeWakeReturns = {}
-            #expect(fixture.events.suffix(2) == ["clear", "disarm"])
+            #expect(fixture.events.suffix(3) == ["clear", "release", "disarm"])
         }
 
         @Test(arguments: [false, true])
@@ -603,58 +571,6 @@ import Testing
             #expect(callbacks == 1)
         }
 
-        @Test(arguments: ["broken JSON", #"{"revision":2,"records":[]}"#])
-        func unreadableLaunchJournalIsQuarantinedAndUsesNativeSleep(contents: String) async throws {
-            let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            defer { try? FileManager.default.removeItem(at: directory) }
-            let url = directory.appending(path: "pending-wake.json")
-            let bytes = Data(contents.utf8)
-            try bytes.write(to: url)
-            let fixture = StandbyFixture()
-            fixture.journalReadable = StandbyJournal.loadForApp(from: url) != nil
-            let coordinator = fixture.makeCoordinator()
-            #expect(!coordinator.blocksSleep)
-            #expect(coordinator.needsLaunchRecovery)
-            await coordinator.recoverPending()
-            #expect(!coordinator.needsLaunchRecovery)
-            await coordinator.recoverPending()
-            await coordinator.perform(enabled: true)
-            #expect(fixture.events == ["quarantine probe", "native"])
-            #expect(fixture.holds.last?.routes.isEmpty == true)
-            #expect(!FileManager.default.fileExists(atPath: url.path()))
-            let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-            let quarantined = try #require(files.first)
-            #expect(quarantined.lastPathComponent.hasPrefix("pending-wake-invalid-"))
-            #expect(try Data(contentsOf: quarantined) == bytes)
-            #expect(StandbyJournal.loadForApp(from: url) == [])
-        }
-
-        #if arch(arm64)
-            @Test(arguments: [UInt16(0), 1, 2, 3, 4, 5] as [UInt16?])
-            func quarantineProbeWakesOnlyStandbyAndChecksTheResult(mode: UInt16?) {
-                var events: [String] = []
-                let result = DDCController.wakeQuarantinedMonitor(
-                    read: { events.append("read"); return events.count > 2 ? 1 : mode },
-                    wake: { events.append("wake") }
-                )
-                let standby = [2, 3, 4].contains(mode)
-                #expect(events == (standby ? ["read", "wake", "read"] : ["read"]))
-                #expect(result == (standby ? .verified : .awake))
-            }
-
-            @Test func quarantineProbeIsAFailureWhenTheWakeIsNotConfirmedOrTheMonitorIsSilent() {
-                #expect(DDCController.wakeQuarantinedMonitor(read: { nil }, wake: {}) == .failed)
-                #expect(DDCController.wakeQuarantinedMonitor(read: { 4 }, wake: {}) == .failed)
-            }
-
-            /// The only read shape, the one every desk pass used on both monitors: 11 bytes at offset 0.
-            @Test func readShapeIsTheDeskTestedOne() {
-                #expect(DDCController.standbyReadRegisters == [0, 0, 0])
-                #expect(DDCController.standbyReadLength == 11)
-            }
-        #endif
-
         @Test func existingInvocationInputDoesNotWake() {
             #expect(!StandbyPolicy.newInput(since: [10, 0, 8, 0, 0], in: [10.001, 0, 8.002, 0, 0]))
         }
@@ -679,52 +595,6 @@ import Testing
             #expect(!StandbyPolicy.newInput(since: baseline, in: current))
         }
 
-        @Test func helperRequiresItsOwnPendingRecordAndAnActiveSession() {
-            let session = UUID()
-            let pending = [StandbyRecord(session: session, route: StandbyFixture().target.route)]
-            func relaunch(
-                _ id: UUID, _ journal: StandbyJournal.Presence, disarmed: Bool = false, active: Bool = true
-            ) -> Bool {
-                StandbyJournal.shouldRelaunch(
-                    session: id, journal: journal, disarmed: disarmed, consoleSessionActive: active
-                )
-            }
-            #expect(relaunch(session, .readable(pending)))
-            #expect(!relaunch(UUID(), .readable(pending)))
-            #expect(!relaunch(session, .readable([])))
-            #expect(!relaunch(session, .readable(pending), disarmed: true))
-            #expect(!relaunch(session, .readable(pending), active: false))
-        }
-
-        @Test func helperStillRelaunchesWhenTheJournalIsGoneOrUnreadable() {
-            let session = UUID()
-            for journal in [StandbyJournal.Presence.missing, .unreadable] {
-                #expect(StandbyJournal.shouldRelaunch(
-                    session: session, journal: journal, disarmed: false, consoleSessionActive: true
-                ))
-                #expect(!StandbyJournal.shouldRelaunch(
-                    session: session, journal: journal, disarmed: true, consoleSessionActive: true
-                ))
-                #expect(!StandbyJournal.shouldRelaunch(
-                    session: session, journal: journal, disarmed: false, consoleSessionActive: false
-                ))
-            }
-        }
-
-        @Test func journalInspectionTellsMissingFromEmptyFromDamaged() throws {
-            let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-            defer { try? FileManager.default.removeItem(at: directory) }
-            let url = directory.appending(path: "wake.json")
-            #expect(StandbyJournal.inspect(at: url) == .missing)
-            try StandbyJournal.write([], to: url)
-            #expect(StandbyJournal.inspect(at: url) == .readable([]))
-            try Data("damaged".utf8).write(to: url)
-            #expect(StandbyJournal.inspect(at: url) == .unreadable)
-            try StandbyJournal.remove(at: url)
-            try StandbyJournal.remove(at: url)
-            #expect(StandbyJournal.inspect(at: url) == .missing)
-        }
-
         #if DEBUG
             @Test(.enabled(if: StandbyJournal.consoleSessionID != nil), arguments: [false, true])
             func realHelperEvaluatesParentEOFWithoutRelaunch(hasPendingRecord: Bool) async throws {
@@ -738,7 +608,8 @@ import Testing
                 defer { try? FileManager.default.removeItem(at: directory) }
                 let journal = directory.appending(path: "pending-wake.json")
                 let record = StandbyRecord(session: session, route: StandbyFixture().target.route)
-                try StandbyJournal.write(hasPendingRecord ? [record] : [], to: journal)
+                try StandbyJournal.write(.init(records: hasPendingRecord ? [record] : []), to: journal)
+                let copy = try #require(StandbyRelaunch.encode([record]))
                 let parent = Process()
                 let control = Pipe()
                 let reply = Pipe()
@@ -747,7 +618,7 @@ import Testing
                 parent.executableURL = URL(fileURLWithPath: "/bin/sh")
                 parent.arguments = [
                     "-c", #"trap 'exit 0' USR1; exec 3<&0; "$1" "$$" "$2" "$3" <&3 3<&- & wait"#, "parent",
-                    executable.path(), String(consoleSession), session.uuidString,
+                    executable.path(), String(consoleSession), copy,
                 ]
                 parent.environment = ProcessInfo.processInfo.environment.merging([
                     "DIMMERLY_STANDBY_NO_RELAUNCH": "1",
@@ -833,28 +704,13 @@ import Testing
             let coordinator = pending.makeCoordinator()
             await coordinator.perform(enabled: true, automaticEntry: .stub(true))
             #expect(pending.events.isEmpty)
-            #expect(!coordinator.pending.isEmpty)
+            #expect(!coordinator.unresolved.isEmpty)
         }
 
         @Test func manualActionStillFallsBackToNativeSleepWhenLockIsNotConfirmed() async {
             let fixture = StandbyFixture(locks: false)
             await fixture.makeCoordinator().perform(enabled: true)
             #expect(fixture.events == ["read", "assert", "lock", "release", "native"])
-        }
-
-        @Test func pendingJournalSurvivesReadingFromANewInstance() throws {
-            let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-            defer { try? FileManager.default.removeItem(at: directory) }
-            let url = directory.appending(path: "wake.json")
-            let record = StandbyRecord(
-                session: UUID(), route: StandbyFixture().target.route,
-                proxy: 55, bootSession: UUID().uuidString
-            )
-            #expect(StandbyJournal.read(from: url) == [])
-            try StandbyJournal.write([record], to: url)
-            #expect(StandbyJournal.read(from: url) == [record])
-            try StandbyJournal.write([], to: url)
-            #expect(StandbyJournal.read(from: url) == [])
         }
     }
 
@@ -871,23 +727,25 @@ import Testing
         let inputIndex: Int
         var samples = 0
         var samplesBeforeInput = 4
-        var failJournal = false
+        /// Which states cannot be written to the journal.
+        var failsToSave: (StandbyUnresolved) -> Bool = { _ in false }
+        private(set) var saved = StandbyUnresolved()
         var locked = true
         var inputReadable = true
         var targetsAvailable = true
         var targetActive = true
         var otherTarget: StandbyTarget?
         var reenumeratedTarget: StandbyTarget?
-        var canAgeRecovery = true
-        var journalReadable = true
-        var probeClean = true
+        /// The journal was lost: something may be in standby and nothing says which.
+        var journalLost = false
         var helperInstalled = true
-        var failJournalCheck = false
-        var failDiscard = false
-        var ioLimit: Duration = .seconds(5)
-        var holdLimit: Duration = .seconds(60)
-        /// When set, the next wake call never returns, like a stuck driver call.
-        var stallWake = false
+        /// What each monitor answers to a standby write, in the order they are asked.
+        var replies: [StandbySetResult] = []
+        var offRoutes: [StandbyRoute] = []
+        /// Reports that the last standby call returned after it had been given up on.
+        var lateStandby: () -> Void = {}
+        var helperRecords: [StandbyRecord] = []
+        var cancels = 0
         var holds: [StandbyDDCHold] = []
         var standbyAt: Duration?
         var wakeTimes: [Duration] = []
@@ -962,15 +820,23 @@ import Testing
             return timestamps
         }
 
-        private func persist(_ records: [StandbyRecord]) throws {
-            events.append(records.isEmpty ? "clear" : "journal")
-            if failJournal {
+        private func persist(_ next: StandbyUnresolved) throws {
+            if next != saved {
+                events.append(next.isEmpty ? "clear" : "journal")
+            }
+            if failsToSave(next) {
                 throw CocoaError(.fileWriteUnknown)
             }
+            saved = next
         }
 
-        // swiftlint:disable:next function_body_length
         func makeCoordinator() -> DisplayStandbyCoordinator {
+            let initial = StandbyUnresolved(
+                records: pending
+                    ? [StandbyRecord(session: UUID(), route: target.route, bootSession: recordBoot)] : [],
+                unidentified: journalLost
+            )
+            saved = initial
             let setup = Set(([target] + [otherTarget].compactMap(\.self)).map(\.route))
             let qualifications = Set(setup.map { StandbyQualification(route: $0, setup: setup) })
             return DisplayStandbyCoordinator(
@@ -981,42 +847,25 @@ import Testing
                         return [first, self.otherTarget].compactMap(\.self)
                     },
                     read: { _ in self.recordRead() },
-                    standby: { _, _, _, _ in
+                    standby: { target, _, _, _, late in
                         self.events.append("off")
+                        self.offRoutes.append(target.route)
+                        self.lateStandby = late
                         self.standbyAt = self.elapsed
                         self.afterStandby(self)
                         self.onProgress?()
-                        return .readback(self.reply)
+                        return self.replies.isEmpty ? .readback(self.reply) : self.replies.removeFirst()
                     },
                     wake: { _ in
                         self.events.append("wake")
                         self.wakeTimes.append(self.elapsed)
-                        if self.stallWake {
-                            await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in }
-                        }
                         await self.beforeWakeReturns()
                         return self.wakeResult(self)
                     },
+                    wakeAll: { self.events.append("wake all") },
+                    cancelIO: { self.cancels += 1 },
                     targetIsActive: { $0 != self.target || self.targetActive },
-                    canAgeRecovery: { self.canAgeRecovery },
-                    recoverQuarantinedJournal: {
-                        self.events.append("quarantine probe")
-                        return self.probeClean
-                    },
                     helperAvailable: { self.helperInstalled },
-                    checkJournal: { _ in
-                        if self.failJournalCheck {
-                            throw CocoaError(.fileWriteUnknown)
-                        }
-                    },
-                    discardJournal: {
-                        self.events.append("discard")
-                        if self.failDiscard {
-                            throw CocoaError(.fileWriteUnknown)
-                        }
-                    },
-                    ioLimit: ioLimit,
-                    holdLimit: holdLimit,
                     assertDisplaySleep: {
                         self.events.append("assert")
                         self.afterAssert()
@@ -1030,8 +879,9 @@ import Testing
                     isLocked: { self.locked },
                     keysReleased: { self.elapsed >= self.releaseAfter },
                     input: { self.readInput() },
-                    startHelper: { _ in
+                    startHelper: {
                         self.events.append("helper")
+                        self.helperRecords = $0
                         guard self.helperReady else { return nil }
                         return StandbyHelper(isRunning: { true }, disarm: { self.events.append("disarm") })
                     },
@@ -1041,6 +891,7 @@ import Testing
                         self.onProgress?()
                     },
                     native: { self.events.append("native") },
+                    dim: { self.events.append("dim") },
                     showPendingWakeAlert: { self.events.append("alert") },
                     bootSession: bootSession,
                     now: { self.start + self.elapsed },
@@ -1053,9 +904,7 @@ import Testing
                     },
                     displayLayout: { self.layout }
                 ),
-                pending: journalReadable
-                    ? (pending ? [StandbyRecord(session: UUID(), route: target.route, bootSession: recordBoot)] : [])
-                    : nil,
+                unresolved: initial,
                 qualifications: qualified ? qualifications : [],
                 saveQualifications: { _ in }
             )
@@ -1145,7 +994,7 @@ import Testing
         @Test func anEmptyJournalEnablesNothing() throws {
             let (dir, journal) = try scratchJournal(nil)
             defer { try? FileManager.default.removeItem(at: dir) }
-            try StandbyJournal.write([], to: journal)
+            try StandbyJournal.write(.init(), to: journal)
             #expect(try !DisplayStandbyCoordinator.hasUsedStandby(defaults: scratchDefaults(), journal: journal))
         }
 
@@ -1155,7 +1004,7 @@ import Testing
             defer { try? FileManager.default.removeItem(at: dir) }
             let defaults = try scratchDefaults()
             #expect(DisplayStandbyCoordinator.hasUsedStandby(defaults: defaults, journal: journal))
-            try StandbyJournal.write([record], to: journal)
+            try StandbyJournal.write(.init(records: [record]), to: journal)
             #expect(DisplayStandbyCoordinator.hasUsedStandby(defaults: defaults, journal: journal))
         }
 
@@ -1215,7 +1064,7 @@ import Testing
             let record = StandbyRecord(session: UUID(), route: StandbyFixture().target.route)
             let (dir, journal) = try scratchJournal(nil)
             defer { try? FileManager.default.removeItem(at: dir) }
-            try StandbyJournal.write([record], to: journal)
+            try StandbyJournal.write(.init(records: [record]), to: journal)
             let before = try Data(contentsOf: journal)
 
             let coordinator = DisplayStandbyCoordinator.resolve(enabled: false) { .live(journal: journal) }
@@ -1237,15 +1086,18 @@ import Testing
             #expect(try names(in: dir) == ["pending-wake.json"])
         }
 
-        @Test func enabledStateQuarantinesAnUnreadableJournal() throws {
+        @Test func enabledStateKeepsACopyOfAnUnreadableJournalAndStaysUnresolved() throws {
             // The same setup as above, so the two tests above would fail if the gate let it through.
-            let (dir, journal) = try scratchJournal(Data("not a journal".utf8))
+            let garbage = Data("not a journal".utf8)
+            let (dir, journal) = try scratchJournal(garbage)
             defer { try? FileManager.default.removeItem(at: dir) }
 
             let coordinator = DisplayStandbyCoordinator.resolve(enabled: true) { .live(journal: journal) }
 
-            #expect(coordinator != nil)
-            #expect(!FileManager.default.fileExists(atPath: journal.path))
+            #expect(coordinator?.unresolved == .init(unidentified: true))
+            #expect(StandbyJournal.inspect(at: journal) == .readable(.init(unidentified: true)))
+            let copy = try #require(names(in: dir).first { $0.hasPrefix("pending-wake-invalid-") })
+            #expect(try Data(contentsOf: dir.appending(path: copy)) == garbage)
         }
 
         @Test func turnDisplaysOffUsesPlainDisplaySleepBeforeStandbyIsUsed() async throws {
@@ -1290,7 +1142,7 @@ import Testing
         }
 
         @Test(arguments: ["en", "de", "fr"])
-        func rendersTheStandbySettings(locale: String) throws {
+        func rendersTheStandbySettings(locale: String) async throws {
             guard let path = ProcessInfo.processInfo.environment["STANDBY_RENDER_DIR"],
                   FileManager.default.fileExists(atPath: path) else { return }
             let dir = URL(fileURLWithPath: path)
@@ -1312,12 +1164,16 @@ import Testing
                 Form { DisplayStandbySettings(coordinator: waiting.makeCoordinator()).environment(settings) },
                 locale: locale, name: "waiting", into: dir
             )
-            let paused = StandbyFixture()
-            paused.journalReadable = false
+            let expired = StandbyFixture(pending: true)
+            expired.wakeResult = { _ in .unverified(mode: 4) }
+            let stuck = expired.makeCoordinator()
+            await stuck.recoverPending()
+            await expired.waitUntil(withinSteps: 600) { stuck.waitingExpired }
             try render(
-                Form { DisplayStandbySettings(coordinator: paused.makeCoordinator()).environment(settings) },
-                locale: locale, name: "paused", into: dir
+                Form { DisplayStandbySettings(coordinator: stuck).environment(settings) },
+                locale: locale, name: "expired", into: dir
             )
+            stuck.confirmPictureIsBack()
             try render(
                 DisplaySettingsTab()
                     .environment(settings)
