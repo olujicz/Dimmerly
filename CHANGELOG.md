@@ -10,10 +10,10 @@ Semantic Versioning.
 ## [1.6.0] - 2026-12-16
 
 ### Added
-- The direct download adds Local Control, an optional way for apps on your Mac to read and set display brightness. It is off by default. Turn it on in Settings › General › Local Control. The App Store edition doesn't include it.
-- An app has to ask first. Dimmerly shows the app's name and the program it comes from, and nothing is allowed until you choose **Allow**. **Remove** ends an app's access, and turning Local Control off pauses every approved app.
-- Dimmerly checks the code signature of an approved app on every request, so a copied key doesn't work in another program. Programs without a signature it can check, and general tools such as `curl`, are protected by their key only, and the prompt and the list say so.
-- Only apps in your own account can connect. Other accounts, web pages and other computers are refused. Software that already runs as you or with administrator rights is not stopped.
+- The direct download adds Local Control, an optional way for other apps on your Mac to read and set display brightness. It is off by default. Turn it on in Settings › General › Local Control. The App Store edition doesn't include it.
+- Each app has to ask first. Dimmerly shows the name the app gives itself and, when it can identify it, the program behind the request. Nothing is allowed until you choose **Allow**. **Remove** ends an app's access, and turning Local Control off pauses every approved app.
+- When an approved app has a developer signature Dimmerly can check, the signature is checked on every request, so a copied key alone doesn't work from another program. Other programs, including general tools such as `curl`, are protected by their key only. The prompt and the list tell you which applies.
+- Other user accounts, web pages and other computers are refused. Local Control can't stop software in your account that changes Dimmerly's saved settings or acts through an approved app, or software with administrator rights.
 
 ## [1.5.1] - 2026-11-26
 
