@@ -71,7 +71,7 @@
                     "name": "What is the difference between the App Store and direct-download builds?",
                     "acceptedAnswer": {
                         "@type": "Answer",
-                        "text": "The App Store build runs in Apple's sandbox, so it dims and blanks displays in software. The direct-download build can put displays to sleep using macOS system commands and includes DDC/CI hardware monitor control features when supported by your display and connection. The direct download is free; the App Store build is paid."
+                        "text": "The App Store build runs in Apple's sandbox, so it dims and blanks displays in software. The direct-download build can put displays to sleep using macOS system commands and includes DDC/CI hardware monitor control features when supported by your display and connection. Only the direct-download build has Local Control, for apps you approve, and monitor standby for two supported monitors. The direct download is free; the App Store build is paid."
                     }
                 }
             ]
@@ -99,11 +99,11 @@
             <dl class="build-list">
                 <div>
                     <dt>Direct-download build</dt>
-                    <dd>From GitHub Releases or Homebrew. Settings &rsaquo; Displays has a Hardware Control section, and Settings &rsaquo; General has a Local Control section, where apps must be approved before they can control brightness.</dd>
+                    <dd>From GitHub Releases or Homebrew. Settings &rsaquo; Displays has a Hardware Control section with monitor standby, and Settings &rsaquo; General has a Local Control section, where apps must be approved before they can control brightness.</dd>
                 </div>
                 <div>
                     <dt>App Store build</dt>
-                    <dd>From the Mac App Store. Settings &rsaquo; Displays has no Hardware Control section, and Settings &rsaquo; General has no Local Control section.</dd>
+                    <dd>From the Mac App Store. Settings &rsaquo; Displays has no Hardware Control section or monitor standby, and Settings &rsaquo; General has no Local Control section.</dd>
                 </div>
             </dl>
         </div>
@@ -116,6 +116,7 @@
                     <ul>
                         <li><a href="#brightness">Brightness doesn&rsquo;t change</a></li>
                         <li><a href="#display-dimming-toggle">Control Center&rsquo;s Display Dimming toggle turns off again</a></li>
+                        <li><a href="#monitor-standby">Turn Displays Off with monitor standby</a></li>
                     </ul>
                 </div>
                 <div>
@@ -124,6 +125,7 @@
                         <li><a href="#menu-bar-icon">Menu bar icon not visible</a></li>
                         <li><a href="#keyboard-shortcut">Keyboard shortcut doesn&rsquo;t work</a></li>
                         <li><a href="#widget-action">Widget or Control Center action doesn&rsquo;t complete</a></li>
+                        <li><a href="#local-control">Local Control: let another app set brightness</a></li>
                     </ul>
                 </div>
                 <div>
@@ -149,6 +151,20 @@
         <h3 id="display-dimming-toggle">Control Center&rsquo;s Display Dimming toggle turns off again</h3>
         <p>The toggle shows whether Dimmerly is blanking a display. In the direct-download build&rsquo;s Sleep &amp; Lock mode, macOS puts displays to sleep and wakes them on input; the toggle returns to off because Dimmerly has no blanking session to clear. Choose Dim Only in Settings &rsaquo; Displays if you want the toggle to stay on while displays are blanked.</p>
 
+        <h3 id="monitor-standby">Turn Displays Off with monitor standby</h3>
+        <p><strong>Direct-download build, Apple Silicon Macs only.</strong> Monitor standby changes what <strong>Turn Displays Off</strong> does. Dimmerly locks your Mac and puts the monitor into standby, so the monitor keeps its video signal. Some monitors then skip the &ldquo;No signal&rdquo; message and wake faster. Monitor standby needs &ldquo;Use hardware controls when available&rdquo; to be on.</p>
+        <ul>
+            <li><strong>Supported monitors:</strong> the Philips PHL 276E8V and the monitor that reports itself as &ldquo;ANMITE&rdquo;, one or two of them. Other monitors aren&rsquo;t supported. If any other display is connected, including a built-in one, Turn Displays Off uses normal macOS display sleep for all displays.</li>
+            <li><strong>Test Standby:</strong> in Settings &rsaquo; Displays, choose <strong>Test Standby&hellip;</strong> and pick the monitor. The test locks your Mac, puts the monitor in standby for 8 seconds, then wakes it. Answer Yes only if the monitor went dark without a &ldquo;No signal&rdquo; message and then showed the lock screen. Until every connected monitor has passed, nothing changes.</li>
+            <li><strong>To wake the monitors,</strong> press any key or click. Moving the pointer alone leaves them in standby. Then sign in as usual.</li>
+            <li><strong>Your Mac stays awake while locked</strong> to keep the signal on, for up to 8 hours. If every monitor confirmed that it woke, the monitors go back into standby after a minute with no input at the lock screen.</li>
+            <li><strong>Idle Timer:</strong> with <strong>Turn off displays after inactivity</strong> on in Settings &rsaquo; Displays and every monitor tested, the Idle Timer also locks your Mac and uses standby. Turn on <strong>Follow the macOS display sleep timer</strong> to start standby a few seconds before macOS would turn the displays off. That option is off by default, and other ways of sleeping the display, such as a hot corner or the lid, can still win.</li>
+            <li><strong>If your Mac can&rsquo;t be locked,</strong> Dimmerly leaves the screens on. To lock your Mac yourself, press &#8963;&#8984;Q.</li>
+            <li><strong>If a monitor stays black,</strong> press a key or click again to retry. If the picture doesn&rsquo;t return, reconnect the monitor&rsquo;s video cable or unplug the monitor from power and plug it back in. Some monitors ignore their power button while in standby.</li>
+            <li><strong>If Dimmerly can&rsquo;t confirm that a monitor woke,</strong> it keeps trying and says so in Settings &rsaquo; Displays. Choose <strong>Wake Monitors Now</strong> to try again. If the picture is back, choose <strong>Stop Waiting</strong>. It isn&rsquo;t available while a standby command may still reach the monitor; if that doesn&rsquo;t change, quit and reopen Dimmerly once the picture is back. Until then, Turn Displays Off and the Idle Timer (set to Sleep &amp; lock) lock your Mac and then dim the screens.</li>
+            <li><strong>If a monitor stops responding to Dimmerly,</strong> standby stays off until you quit and reopen Dimmerly. Reconnect the video cable first if the monitor is black.</li>
+        </ul>
+
         <h3 id="menu-bar-icon">Menu bar icon not visible</h3>
         <ul>
             <li>The icon is a small sun, <svg class="menu-icon" viewBox="0 0 36 36" role="img" aria-label="the sun icon"><circle cx="18" cy="18" r="6.4" /><path d="M18 3.4v4.2M28.3 7.7l-3 3M32.6 18h-4.2M28.3 28.3l-3-3M18 32.6v-4.2M7.7 28.3l3-3M3.4 18h4.2M7.7 7.7l3 3" /></svg>, near the clock. If you can&rsquo;t find it, open Dimmerly again from the Applications folder or Spotlight. If it&rsquo;s running but its icon is hidden, Dimmerly opens its Settings window instead, so you know it&rsquo;s there.</li>
@@ -170,6 +186,18 @@
         <h3 id="widget-action">Widget or Control Center action doesn&rsquo;t complete</h3>
         <p>Dimmerly opens when needed and waits for the app to acknowledge the action. If an error appears, open Dimmerly, check the selected preset still exists, and try again. On macOS 26 and later, add Dimmerly&rsquo;s Dim Displays, Display Dimming, Auto Warmth, and Apply Preset controls in Control Center; Apply Preset asks you to choose a saved preset.</p>
 
+        <h3 id="local-control">Local Control: let another app set brightness</h3>
+        <p><strong>Direct-download build only.</strong> Local Control lets other apps on your Mac read and set display brightness. It is off by default.</p>
+        <ol>
+            <li>In Settings &rsaquo; General, turn on <strong>Allow approved apps to control display brightness</strong>.</li>
+            <li>Connect the app to Dimmerly in that app. Dimmerly asks first and shows the name the app gave itself and, when it can tell, the program behind the request. Nothing is allowed until you choose <strong>Allow</strong>.</li>
+            <li>To end an app&rsquo;s access, choose <strong>Remove</strong> next to it in the same section. Turning Local Control off pauses every approved app.</li>
+        </ol>
+        <ul>
+            <li><strong>Limits:</strong> apps connect at 127.0.0.1, port 47321, on your Mac only. Other user accounts, web pages and other computers are refused. If an approved app has a developer signature Dimmerly can check, it is checked on every request. Other programs, including tools such as <code>curl</code>, are protected by their key only; the list says which applies. Local Control can&rsquo;t stop software in your account that changes Dimmerly&rsquo;s saved settings or acts through an approved app, or software with administrator rights. Allow an app only if you just chose to connect it.</li>
+            <li><strong>&ldquo;Port 47321 is in use by another app&rdquo;:</strong> Local Control is off until the other app lets go of the port.</li>
+        </ul>
+
         <div class="doc-actions">
             <a class="text-link" href="guides.html">All guides <span aria-hidden="true">→</span></a>
         </div>
@@ -189,7 +217,7 @@
         <p>The App Store build updates through the App Store. The direct-download build updates itself: choose Check for Updates&hellip; in Settings &gt; About or in the menu bar icon&rsquo;s right-click menu, or let it check automatically. It asks before checking automatically. If you installed it with Homebrew, the in-app updater works too, and so does a plain <code>brew upgrade</code>. Avoid <code>brew upgrade --greedy</code> for Dimmerly: it can put back an older version than the one the app already updated itself to.</p>
 
         <h3 id="builds">What&rsquo;s the difference between the App Store and direct-download builds?</h3>
-        <p>The App Store build runs in Apple&rsquo;s sandbox, so it dims and blanks displays in software. The direct-download build can put displays to sleep using macOS system commands and includes DDC/CI hardware monitor control features when supported by your display and connection. The direct download is free. The App Store build is paid, and buying it supports development. The <a href="external-monitor-brightness.html#versions-title">external monitors guide</a> compares the two builds side by side. Help for the App Store build is on the <a href="app-store-support.html">App Store support page</a>.</p>
+        <p>The App Store build runs in Apple&rsquo;s sandbox, so it dims and blanks displays in software. The direct-download build can put displays to sleep using macOS system commands and includes DDC/CI hardware monitor control features when supported by your display and connection. Only the direct-download build has Local Control, for apps you approve, and monitor standby for two supported monitors. The direct download is free. The App Store build is paid, and buying it supports development. The <a href="external-monitor-brightness.html#versions-title">external monitors guide</a> compares the two builds side by side. Help for the App Store build is on the <a href="app-store-support.html">App Store support page</a>.</p>
 
         <h2 id="remove">Remove Dimmerly</h2>
         <ol>
