@@ -910,7 +910,8 @@
             let budget = operations.now() + StandbyPolicy.wakeBudget
             let deadline = min(budget, limit ?? budget)
             var modes: [String] = []
-            repeat {
+            var goOn = true
+            while goOn {
                 let started = operations.now()
                 modes = await recoverOnce(until: limit)
                 // Without a record, the displays or a working driver another pass cannot settle anything.
@@ -918,7 +919,8 @@
                 else { break }
                 let next = min(started + StandbyPolicy.recoveryInterval, deadline)
                 await operations.sleep(max(.zero, next - operations.now()))
-            } while !Task.isCancelled && (limit.map { operations.now() < $0 } ?? true)
+                goOn = !Task.isCancelled && (limit.map { operations.now() < $0 } ?? true)
+            }
             guard !unresolved.isEmpty else { return true }
             let readbacks = modes.joined(separator: ", ")
             Self.logger.error("Monitor standby wake remains pending; D6 readback: \(readbacks, privacy: .public)")
