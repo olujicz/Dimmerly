@@ -152,7 +152,7 @@ struct DimmerlyApp: App {
             .onChange(of: settings.preventScreenLock) { _, _ in
                 #if !APPSTORE
                     if settings.preventScreenLock {
-                        DisplayStandbyCoordinator.shared.interrupt()
+                        DisplayStandbyCoordinator.ifEnabled?.interrupt()
                     }
                 #endif
                 ControlCenterStatePublisher.live.publishDisplayOffMode(DisplayAction.offMode(settings: settings))
@@ -367,13 +367,12 @@ final class AppServices {
 
     private func performLaunchSetup() {
         #if !APPSTORE
-            DisplayStandbyCoordinator.shared.startObserving()
-            if DisplayStandbyCoordinator.shared.needsLaunchRecovery {
-                Task {
-                    await DisplayStandbyCoordinator.shared.recoverPending()
-                    finishLaunchSetup()
+            if let standby = DisplayStandbyCoordinator.ifEnabled {
+                standby.startObserving()
+                if standby.needsLaunchRecovery {
+                    Task { await standby.recoverPending(); finishLaunchSetup() }
+                    return
                 }
-                return
             }
         #endif
         finishLaunchSetup()
@@ -418,15 +417,15 @@ final class AppServices {
     /// a one-time `syncManagerStateFromSettings()` at launch.
     private func configureIdleTimer() {
         #if !APPSTORE
-            idleTimerManager.mayFireIdleAction = { !DisplayStandbyCoordinator.shared.blocksSleep }
+            idleTimerManager.mayFireIdleAction = { !(DisplayStandbyCoordinator.ifEnabled?.blocksSleep ?? false) }
             idleTimerManager.followEligible = { [settings] in
                 settings.idleTimerEnabled && settings.followsDisplaySleepNow && settings.followStandbyEligible
             }
             idleTimerManager.onFollowDeadlineApproaching = { entry in
-                Task { await DisplayStandbyCoordinator.shared.perform(enabled: true, automaticEntry: entry) }
+                Task { await DisplayStandbyCoordinator.ifEnabled?.perform(enabled: true, automaticEntry: entry) }
             }
             idleTimerManager.onFollowAuthorizationChanged = {
-                DisplayStandbyCoordinator.shared.automaticAuthorizationChanged()
+                DisplayStandbyCoordinator.ifEnabled?.automaticAuthorizationChanged()
             }
         #endif
         idleTimerManager.onIdleThresholdReached = { [settings] in
@@ -582,11 +581,11 @@ final class DimmerlyAppDelegate: NSObject, NSApplicationDelegate {
         lazy var localControlServer = LocalControlServer.shared
         func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
             localControlServer.shutDown() // First, because quitting can still wait for the displays below.
-            guard !isHostingUnitTests, services.isConfigured, DisplayStandbyCoordinator.shared.blocksSleep else {
-                return .terminateNow
-            }
+            guard !isHostingUnitTests, services.isConfigured, let standby = DisplayStandbyCoordinator.ifEnabled,
+                  standby.blocksSleep
+            else { return .terminateNow }
             Task {
-                await DisplayStandbyCoordinator.shared.prepareToQuit()
+                await standby.prepareToQuit()
                 sender.reply(toApplicationShouldTerminate: true)
             }
             return .terminateLater

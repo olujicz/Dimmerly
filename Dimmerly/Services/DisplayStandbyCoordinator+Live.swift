@@ -11,6 +11,22 @@
     extension DisplayStandbyCoordinator {
         static let shared = live()
 
+        /// The shared coordinator while monitor standby is being desk-tested, otherwise `nil`.
+        ///
+        /// Every caller outside the coordinator goes through this, so that a build without the
+        /// desk-test flag (every Release build) never creates the coordinator: it reads or moves
+        /// no wake journal, holds no DDC controls, starts no helper and observes nothing.
+        static var ifEnabled: DisplayStandbyCoordinator? {
+            resolve(enabled: DisplayStandbySystem.deskTesting) { shared }
+        }
+
+        /// Calls `make` only when `enabled`. Separate from `ifEnabled` so tests can check the off state.
+        static func resolve(
+            enabled: Bool, make: () -> DisplayStandbyCoordinator
+        ) -> DisplayStandbyCoordinator? {
+            enabled ? make() : nil
+        }
+
         func observeWorkspace() -> WorkspaceWakeMonitor {
             _ = ScreenSleepState.shared
             let workspace = NSWorkspace.shared.notificationCenter
@@ -43,7 +59,7 @@
             return wake
         }
 
-        private static func live() -> DisplayStandbyCoordinator {
+        static func live(journal: URL = StandbyJournal.url) -> DisplayStandbyCoordinator {
             let hardware = HardwareBrightnessManager.shared
             let defaults = UserDefaults.standard
             let key = "dimmerlyStandbyQualifications"
@@ -95,19 +111,19 @@
                     bootSession: StandbyJournal.bootSession,
                     displayLayout: DisplayStandbySystem.displayLayout
                 ),
-                pending: pendingOnLaunch(),
+                pending: pendingOnLaunch(journal: journal),
                 qualifications: qualifications,
                 saveQualifications: { defaults.set(try? JSONEncoder().encode($0), forKey: key) }
             )
         }
 
-        private static func pendingOnLaunch() -> [StandbyRecord]? {
+        private static func pendingOnLaunch(journal: URL) -> [StandbyRecord]? {
             #if DEBUG
                 if ScreenshotStage.isActive {
                     return []
                 }
             #endif
-            return StandbyJournal.loadForApp()
+            return StandbyJournal.loadForApp(from: journal)
         }
     }
 #endif

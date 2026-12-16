@@ -39,7 +39,7 @@ enum DisplayAction {
     /// Decision tree:
     /// 1. If App Store build → always use ScreenBlanker (sandbox restriction)
     /// 2. If "Prevent Screen Lock" enabled → use ScreenBlanker (user preference)
-    /// 3. Otherwise → try qualified monitor standby, with native display sleep as the fallback
+    /// 3. Otherwise → native display sleep (with the desk-test flag in a Debug build, qualified monitor standby first)
     ///
     /// User preferences applied to ScreenBlanker:
     /// - `ignoreMouseMovement`: Whether to ignore mouse movement (only wake on click/key)
@@ -47,12 +47,17 @@ enum DisplayAction {
     /// - `requireEscapeToDismiss`: Whether Escape key is required (vs any input). The App Store
     ///   edition always wakes on any input.
     ///
-    /// - Parameter settings: Current app settings
+    /// - Parameters:
+    ///   - settings: Current app settings
+    ///   - sleepDisplays: Replaces real display sleep (direct download only). Injectable for tests.
     /// - Returns: `false` when blanking was chosen and nothing was blanked. Real display sleep
     ///   runs asynchronously and shows its own alert on failure, so it reports `true`.
     @MainActor
     @discardableResult
-    static func performSleep(settings: AppSettings) -> Bool {
+    static func performSleep(
+        settings: AppSettings,
+        sleepDisplays: (() async -> Result<Void, DisplayError>)? = nil
+    ) -> Bool {
         #if APPSTORE
             // Sandbox prevents spawning pmset — always use gamma-based screen blanking
             return blankWithSettings(settings)
@@ -62,9 +67,22 @@ enum DisplayAction {
                 return blankWithSettings(settings)
             } else {
                 Task {
-                    await DisplayStandbyCoordinator.shared.perform(
-                        enabled: settings.monitorStandbyEnabled && settings.ddcEnabled
-                    )
+                    // Without the desk-test flag, standby does not exist: plain display sleep, as in 1.5.1.
+                    if let standby = DisplayStandbyCoordinator.ifEnabled {
+                        await standby.perform(enabled: settings.monitorStandbyEnabled && settings.ddcEnabled)
+                    } else {
+                        #if DEBUG
+                            guard !ScreenshotStage.isActive else { return }
+                        #endif
+                        let result: Result<Void, DisplayError> = if let sleepDisplays {
+                            await sleepDisplays()
+                        } else {
+                            await DisplayController.sleepDisplays()
+                        }
+                        if case let .failure(error) = result {
+                            AlertPresenter.showError(error)
+                        }
+                    }
                 }
                 return true
             }
