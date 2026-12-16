@@ -105,33 +105,41 @@ struct ControlCenterStatePublisher {
 extension WidgetActionCommand {
     /// Runs a widget or Control Center command inside the app process.
     ///
-    /// Returns false when the command could not be done: a preset that was deleted after the
-    /// widget or control was set up, an ID that is not a preset ID at all, or a dim request that
-    /// blanked nothing (no display to cover, or the wake input could not start). A dim request
+    /// `report` gets false when the command could not be done: a preset that was deleted after the
+    /// widget or control was set up, an ID that is not a preset ID at all, or a request to dim or turn
+    /// off the displays that left them on. Only turning them off answers after this returns. A dim request
     /// that finds the displays already dimmed succeeded. The state is published either way, so
     /// the toggle shows what really happened.
-    @discardableResult
-    func performInApp(settings: AppSettings = .shared, presetManager: PresetManager = .shared) -> Bool {
+    func performInApp(
+        settings: AppSettings = .shared,
+        presetManager: PresetManager = .shared,
+        report: @escaping @MainActor (Bool) -> Void
+    ) {
         switch self {
         case .dimDisplays:
-            return DisplayAction.performSleep(settings: settings)
+            DisplayAction.performSleep(settings: settings, report: report)
         case let .applyPreset(presetID):
             guard let uuid = UUID(uuidString: presetID), let preset = presetManager.preset(withID: uuid) else {
-                return false
+                report(false)
+                return
             }
             presetManager.applyPreset(preset, to: BrightnessManager.shared, animated: true)
+            report(true)
         case let .setDimming(value):
-            return handleWidgetDimStateCommand(value, settings: settings)
+            report(handleWidgetDimStateCommand(value, settings: settings))
         case let .setAutoWarmth(value):
             handleWidgetAutoWarmthCommand(value, settings: settings)
+            report(true)
         }
-        return true
     }
 
     /// Runs the command for an intent the app performs itself, throwing the error the extension
     /// would show for the same failure.
-    func performForIntent(settings: AppSettings = .shared) throws {
-        guard performInApp(settings: settings) else { throw WidgetActionExecution.failure(for: self) }
+    func performForIntent(settings: AppSettings = .shared) async throws {
+        let succeeded = await withCheckedContinuation { result in
+            performInApp(settings: settings, report: { result.resume(returning: $0) })
+        }
+        guard succeeded else { throw WidgetActionExecution.failure(for: self) }
     }
 }
 

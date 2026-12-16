@@ -36,6 +36,9 @@ enum DisplayError: LocalizedError {
         case ddcTimeout
 
         case standbyWakeUnverified
+
+        /// The Mac could not be locked, so the screens were not darkened either.
+        case lockNotConfirmed
     #endif
 
     /// The app does not have permission to execute system commands
@@ -91,6 +94,8 @@ enum DisplayError: LocalizedError {
                 )
             case .standbyWakeUnverified:
                 String(localized: "Couldn’t Confirm Monitor Wake", comment: "Title of the pending standby wake alert")
+            case .lockNotConfirmed:
+                String(localized: "Couldn’t Lock Your Mac", comment: "Title of the alert when the lock failed")
         #endif
         case .permissionDenied:
             NSLocalizedString("Permission Denied", comment: "Error title: missing permissions")
@@ -158,9 +163,19 @@ enum DisplayError: LocalizedError {
                 String(
                     localized: """
                     Dimmerly couldn’t confirm that a monitor woke from standby. \
-                    Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable.
+                    Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable. \
+                    Until then, with Sleep & lock selected, Turn Displays Off and the Idle Timer lock your Mac and \
+                    then dim the screens. If the picture is back, choose Stop Waiting in the Displays settings.
                     """,
                     comment: "Explanation and recovery instructions when Dimmerly cannot verify wake from standby"
+                )
+            case .lockNotConfirmed:
+                String(
+                    localized: """
+                    Dimmerly left the screens on because your Mac isn’t locked. Display sleep isn’t available until \
+                    a monitor is confirmed awake. To lock your Mac yourself, press ⌃⌘Q.
+                    """,
+                    comment: "Explanation when Dimmerly wanted to lock and dim, and the lock was not confirmed"
                 )
         #endif
         case .permissionDenied:

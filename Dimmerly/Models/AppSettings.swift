@@ -143,10 +143,12 @@ class AppSettings {
         didSet { defaults.set(idleTimerEnabled, forKey: "dimmerlyIdleTimerEnabled") }
     }
 
-    /// Desk-gated direct-edition mode: start monitor standby shortly before the macOS display
-    /// sleep deadline instead of after a fixed number of minutes.
+    /// Direct-edition mode, off until the person turns it on: start monitor standby shortly before the
+    /// macOS display sleep deadline instead of after a fixed number of minutes. It has its own key,
+    /// so a value saved by a development build of this mode does not switch it on.
+    nonisolated static let idleTimerFollowsKey = "dimmerlyIdleTimerFollowsDisplaySleepRelease"
     var idleTimerFollowsDisplaySleep: Bool {
-        didSet { defaults.set(idleTimerFollowsDisplaySleep, forKey: "dimmerlyIdleTimerFollowsDisplaySleep") }
+        didSet { defaults.set(idleTimerFollowsDisplaySleep, forKey: Self.idleTimerFollowsKey) }
     }
 
     /// Minutes of inactivity before auto-dim triggers
@@ -323,7 +325,7 @@ class AppSettings {
         preventScreenLock = d.bool(forKey: "dimmerlyPreventScreenLock")
         ignoreMouseMovement = d.bool(forKey: "dimmerlyIgnoreMouseMovement")
         idleTimerEnabled = d.bool(forKey: "dimmerlyIdleTimerEnabled")
-        idleTimerFollowsDisplaySleep = d.bool(forKey: "dimmerlyIdleTimerFollowsDisplaySleep")
+        idleTimerFollowsDisplaySleep = d.bool(forKey: Self.idleTimerFollowsKey)
         fadeTransition = d.object(forKey: "dimmerlyFadeTransition") != nil
             ? d.bool(forKey: "dimmerlyFadeTransition") : true
         requireEscapeToDismiss = d.bool(forKey: "dimmerlyRequireEscapeToDismiss")

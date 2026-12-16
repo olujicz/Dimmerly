@@ -240,9 +240,9 @@ final class DimmerlyAppTests: XCTestCase {
                 requestID = id
                 signals += 1
                 guard signals == 3 else { return }
-                handleWidgetActionRequest(id, defaults: defaults) { command in
+                handleWidgetActionRequest(id, defaults: defaults) { command, report in
                     appliedCommands.append(command)
-                    return true
+                    report(true)
                 }
             },
             wait: {}
@@ -365,12 +365,12 @@ final class DimmerlyAppTests: XCTestCase {
         let request = WidgetActionRequest(command: .setDimming(true), expiresAt: Date().addingTimeInterval(5))
         try SharedConstants.storeWidgetActionRequest(request, in: defaults)
         var actions = 0
-        let apply: (WidgetActionCommand) -> Bool = { command in
+        let apply: (WidgetActionCommand, @escaping @MainActor (Bool) -> Void) -> Void = { command, report in
             XCTAssertEqual(command, .setDimming(true))
             XCTAssertNil(SharedConstants.widgetActionOutcome(request.id, in: defaults))
             actions += 1
             SharedConstants.publishControlState(true, forKey: SharedConstants.controlDimStateKey, in: defaults)
-            return true
+            report(true)
         }
 
         handleWidgetActionRequest(request.id, defaults: defaults, performCommand: apply)
@@ -391,9 +391,40 @@ final class DimmerlyAppTests: XCTestCase {
         )
         try SharedConstants.storeWidgetActionRequest(request, in: defaults)
 
-        handleWidgetActionRequest(request.id, defaults: defaults) { _ in false }
+        handleWidgetActionRequest(request.id, defaults: defaults) { $1(false) }
 
         XCTAssertEqual(SharedConstants.widgetActionOutcome(request.id, in: defaults), .failed)
+    }
+
+    /// Turning the displays off answers later. The extension gets that answer if it comes in time.
+    func testAnActionStillUnderWayIsAcknowledgedWhenItAnswersOrJustBeforeTheDeadline() throws {
+        let suiteName = "WidgetPendingActionTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        for inTime in [true, false] {
+            let now = Date()
+            let request = WidgetActionRequest(command: .dimDisplays, expiresAt: now.addingTimeInterval(5))
+            try SharedConstants.storeWidgetActionRequest(request, in: defaults)
+            var scheduled: [(date: Date, work: @MainActor () -> Void)] = []
+            var answer: ((Bool) -> Void)?
+
+            handleWidgetActionRequest(
+                request.id, defaults: defaults, now: now,
+                schedule: { scheduled.append(($0, $1)) }, performCommand: { answer = $1 }
+            )
+            XCTAssertNil(SharedConstants.widgetActionOutcome(request.id, in: defaults))
+            let fallback = try XCTUnwrap(scheduled.first)
+            XCTAssertLessThan(fallback.date, request.expiresAt)
+
+            if inTime {
+                answer?(false)
+            }
+            fallback.work()
+            answer?(false)
+            XCTAssertEqual(
+                SharedConstants.widgetActionOutcome(request.id, in: defaults), inTime ? .failed : .succeeded
+            )
+        }
     }
 
     func testAppRemovesItsAcknowledgementOnceTheExtensionStoppedReadingIt() throws {
@@ -411,8 +442,8 @@ final class DimmerlyAppTests: XCTestCase {
             request.id,
             defaults: defaults,
             now: now,
-            scheduleRemoval: { scheduled.append(($0, $1)) },
-            performCommand: { _ in true }
+            schedule: { scheduled.append(($0, $1)) },
+            performCommand: { $1(true) }
         )
 
         XCTAssertEqual(SharedConstants.widgetActionOutcome(request.id, in: defaults), .succeeded)
@@ -447,10 +478,10 @@ final class DimmerlyAppTests: XCTestCase {
                     XCTUnwrap(requestID),
                     defaults: defaults,
                     now: now,
-                    scheduleRemoval: { removals.append($1) },
-                    performCommand: { _ in
+                    schedule: { removals.append($1) },
+                    performCommand: { _, report in
                         now = now.addingTimeInterval(6)
-                        return true
+                        report(true)
                     }
                 )
             }
@@ -478,7 +509,7 @@ final class DimmerlyAppTests: XCTestCase {
                 launchApp: {},
                 signalApp: { id in
                     requestID = id
-                    handleWidgetActionRequest(id, defaults: defaults) { _ in false }
+                    handleWidgetActionRequest(id, defaults: defaults) { $1(false) }
                 },
                 wait: {}
             )
@@ -505,14 +536,12 @@ final class DimmerlyAppTests: XCTestCase {
         defer { fixture.cleanup() }
         let settings = AppSettings(defaults: fixture.defaults)
 
-        XCTAssertFalse(
-            WidgetActionCommand.applyPreset(UUID().uuidString)
-                .performInApp(settings: settings, presetManager: fixture.manager)
-        )
-        XCTAssertFalse(
-            WidgetActionCommand.applyPreset("not-a-uuid")
-                .performInApp(settings: settings, presetManager: fixture.manager)
-        )
+        var reports: [Bool] = []
+        for presetID in [UUID().uuidString, "not-a-uuid"] {
+            WidgetActionCommand.applyPreset(presetID)
+                .performInApp(settings: settings, presetManager: fixture.manager, report: { reports.append($0) })
+        }
+        XCTAssertEqual(reports, [false, false])
     }
 
     func testExpiredWidgetRequestNeverAppliesOrAcknowledges() throws {
@@ -524,9 +553,9 @@ final class DimmerlyAppTests: XCTestCase {
         try SharedConstants.storeWidgetActionRequest(request, in: defaults)
         var didApply = false
 
-        handleWidgetActionRequest(request.id, defaults: defaults, now: now) { _ in
+        handleWidgetActionRequest(request.id, defaults: defaults, now: now) { _, report in
             didApply = true
-            return true
+            report(true)
         }
 
         XCTAssertFalse(didApply)
@@ -569,11 +598,14 @@ final class DimmerlyAppTests: XCTestCase {
     #endif
 
     @MainActor
-    func testSleepDisplaysIntentFailsWhenNothingWasBlanked() {
-        XCTAssertThrowsError(try SleepDisplaysIntent.run { false }) { error in
-            XCTAssertEqual(error as? WidgetActionExecution.Failure, .didNotComplete)
+    func testSleepDisplaysIntentFailsWhenNothingWasBlanked() async throws {
+        do {
+            try await SleepDisplaysIntent.run { false }
+            XCTFail("The shortcut must fail when the displays stayed on")
+        } catch WidgetActionExecution.Failure.didNotComplete {
+            // Expected.
         }
-        XCTAssertNoThrow(try SleepDisplaysIntent.run { true })
+        try await SleepDisplaysIntent.run { true }
     }
 
     func testParameterizedIntentsExposeConstructibleConversationalSummaries() {

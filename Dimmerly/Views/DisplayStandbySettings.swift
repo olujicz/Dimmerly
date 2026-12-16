@@ -8,15 +8,20 @@
 
     struct DisplayStandbySettings: View {
         @Environment(AppSettings.self) private var settings
-        private let coordinator = DisplayStandbyCoordinator.shared
-        @State private var targets: [StandbyTarget] = []
-        @State private var testing: StandbyTarget?
+        private let coordinator: DisplayStandbyCoordinator
+        @State private var candidates: [StandbyCandidate] = []
+        @State private var testing: StandbyCandidate?
         @State private var pictureCheck: StandbyQualification?
         @State private var showPreparation = false
         @State private var showPictureCheck = false
         @State private var showFailure = false
         @State private var showInterruption = false
         @State private var showStartFailure = false
+        @State private var candidatesLoaded = false
+
+        init(coordinator: DisplayStandbyCoordinator = .shared) {
+            self.coordinator = coordinator
+        }
 
         var body: some View {
             @Bindable var settings = settings
@@ -41,24 +46,43 @@
             Text("If a connected monitor hasn’t passed Test Standby, Turn Displays Off uses normal display sleep.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            Text(
+                """
+                Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports \
+                itself as “ANMITE”. If any other display is connected, including a built-in one, \
+                Turn Displays Off uses normal display sleep for all displays.
+                """
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            if settings.ddcEnabled, candidatesLoaded, coordinator.canEnroll {
+                if candidates.isEmpty {
+                    Text("No connected monitor can use standby yet.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(
+                        """
+                        If your monitors show “No signal” after Turn Displays Off, choose Test Standby… \
+                        for each one. All connected monitors must pass.
+                        """
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+            }
+            StandbyRecoveryStatus(coordinator: coordinator)
             Menu("Test Standby…") {
-                ForEach(targets, id: \.id) { target in
-                    Button(displayName(for: target)) {
-                        testing = target
+                ForEach(candidates, id: \.id) { candidate in
+                    Button(displayName(for: candidate)) {
+                        testing = candidate
                         showPreparation = true
                     }
                 }
             }
-            .disabled(!settings.ddcEnabled || coordinator.blocksSleep || targets.isEmpty || showPictureCheck)
-            .task { await refreshTargets() }
-            .onReceive(screenChanges) { _ in
-                Task { await refreshTargets() }
-            }
-            .onChange(of: coordinator.isBusy) {
-                if !coordinator.isBusy {
-                    Task { await refreshTargets() }
-                }
-            }
+            .disabled(!settings.ddcEnabled || !coordinator.canEnroll || candidates.isEmpty || showPictureCheck)
+            .onAppear { refreshCandidates() }
+            .onReceive(screenChanges) { _ in refreshCandidates() }
             .alert("Test Standby", isPresented: $showPreparation) {
                 Button("Cancel", role: .cancel) {}
                 Button("Start Test") { testSelectedDisplay() }
@@ -104,18 +128,22 @@
             }
         }
 
-        private func refreshTargets() async {
-            targets = await coordinator.enrollmentTargets()
+        /// Looking at this tab must not touch a display driver. Only a test that was started does.
+        private func refreshCandidates() {
+            candidates = coordinator.operations.candidates()
+            candidatesLoaded = true
         }
 
-        private func displayName(for target: StandbyTarget) -> String {
+        private func displayName(for candidate: StandbyCandidate) -> String {
             let key = NSDeviceDescriptionKey("NSScreenNumber")
-            return NSScreen.screens.first { ($0.deviceDescription[key] as? NSNumber)?.uint32Value == target.id }?
-                .localizedName ?? String(localized: "Display \(Int(target.id))")
+            return NSScreen.screens.first { ($0.deviceDescription[key] as? NSNumber)?.uint32Value == candidate.id }?
+                .localizedName ?? String(localized: "Display \(Int(candidate.id))")
         }
 
         private func testSelectedDisplay() {
             guard settings.ddcEnabled, let testing else { return }
+            // Sleep, session and display events must be able to stop the test from its first write.
+            coordinator.startObserving()
             Task {
                 switch await coordinator.enroll(testing) {
                 case let .passed(qualification):
@@ -135,6 +163,110 @@
             guard let pictureCheck else { return }
             coordinator.recordPicture(pictureCheck, passed: passed)
             self.pictureCheck = nil
+        }
+    }
+
+    /// States that stop Turn Displays Off from using standby, each with a way out. Shown in both
+    /// display modes, so choosing Dim only does not hide a monitor that may still be in standby.
+    struct StandbyRecoveryStatus: View {
+        let coordinator: DisplayStandbyCoordinator
+        @State private var showPictureConfirmation = false
+
+        var body: some View {
+            if coordinator.needsAttention {
+                caption(
+                    coordinator.waitingExpired
+                        ? Text(
+                            """
+                            Dimmerly couldn’t confirm that a monitor woke from standby and keeps trying. \
+                            Until then, with Sleep & lock selected, Turn Displays Off and the Idle Timer lock your \
+                            Mac and then dim the screens. Your Mac stays awake for up to 8 hours. \
+                            If the picture is back, \
+                            choose Stop Waiting. If not, choose Wake Monitors Now or reconnect the monitor’s \
+                            video cable.
+                            """
+                        )
+                        : Text(
+                            """
+                            A monitor hasn’t confirmed that it woke from standby. If the picture is back, \
+                            choose Stop Waiting. If not, choose Wake Monitors Now.
+                            """
+                        )
+                )
+                recoveryButtons
+            }
+            if coordinator.driverStalled {
+                caption(
+                    Text(
+                        """
+                        Monitor standby is off because a monitor stopped responding to Dimmerly. \
+                        Quit and reopen Dimmerly. If the monitor stays black, reconnect its video cable first. \
+                        Until then, brightness changes on your monitors may have to wait.
+                        """
+                    )
+                )
+            }
+            if coordinator.helperUnavailable, !coordinator.needsAttention {
+                caption(
+                    Text(
+                        """
+                        Monitor standby is unavailable because Dimmerly’s helper can’t start. \
+                        Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly.
+                        """
+                    )
+                )
+                Button("Try Again") { Task { await coordinator.retryRecovery() } }
+            }
+            if !coordinator.journalAvailable {
+                caption(
+                    coordinator.needsAttention
+                        ? Text("Monitor standby is paused because Dimmerly couldn’t read or save its recovery record.")
+                        : Text(
+                            """
+                            Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. \
+                            Turn Displays Off uses normal display sleep.
+                            """
+                        )
+                )
+                Button("Try Again") { Task { await coordinator.retryRecovery() } }
+                    .disabled(coordinator.isBusy)
+            }
+        }
+
+        private var recoveryButtons: some View {
+            Group {
+                HStack {
+                    Button("Wake Monitors Now") { Task { await coordinator.retryRecovery() } }
+                        .disabled(coordinator.isBusy)
+                    Button("Stop Waiting") { showPictureConfirmation = true }
+                        .disabled(!coordinator.canConfirmPicture)
+                }
+                if !coordinator.canConfirmPicture {
+                    caption(
+                        Text(
+                            """
+                            Stop Waiting isn’t available yet because a standby command may still reach the monitor. \
+                            If this doesn’t change, quit and reopen Dimmerly once the picture is back.
+                            """
+                        )
+                    )
+                }
+            }
+            .alert("Do All Monitors Show a Picture?", isPresented: $showPictureConfirmation) {
+                Button("Yes") { coordinator.confirmPictureIsBack() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(
+                    """
+                    Choose Yes only if you can see the picture on every monitor. \
+                    Dimmerly then stops trying to wake them.
+                    """
+                )
+            }
+        }
+
+        private func caption(_ text: Text) -> some View {
+            text.font(.caption).foregroundStyle(.secondary)
         }
     }
 #endif

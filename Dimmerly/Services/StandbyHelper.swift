@@ -8,8 +8,17 @@
 
     @MainActor
     extension StandbyHelper {
-        static func start(session: UUID) async -> StandbyHelper? {
-            guard let identity = StandbyJournal.consoleSessionID,
+        /// Whether the helper can be started at all: it is in the bundle and there is a console session.
+        static func isInstalled() -> Bool {
+            guard StandbyJournal.consoleSessionID != nil,
+                  let executable = Bundle.main.executableURL?.deletingLastPathComponent()
+                      .appending(path: "DimmerlyStandbyHelper")
+            else { return false }
+            return FileManager.default.isExecutableFile(atPath: executable.path)
+        }
+
+        static func start(records: [StandbyRecord]) async -> StandbyHelper? {
+            guard let identity = StandbyJournal.consoleSessionID, let copy = StandbyRelaunch.encode(records),
                   let executable = Bundle.main.executableURL?.deletingLastPathComponent()
                       .appending(path: "DimmerlyStandbyHelper")
             else { return nil }
@@ -17,7 +26,7 @@
             let reply = Pipe()
             let process = Process()
             process.executableURL = executable
-            process.arguments = [String(getpid()), String(identity), session.uuidString]
+            process.arguments = [String(getpid()), String(identity), copy]
             process.standardInput = input
             process.standardOutput = reply
 

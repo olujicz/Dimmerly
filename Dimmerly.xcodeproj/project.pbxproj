@@ -15,8 +15,10 @@
 		B08BB83528291BE72AFF8008 /* StandbyJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DB8CD7AA914F571288F4354 /* StandbyJournal.swift */; };
 		AC45BBDEDD0F4C56B66A5C36 /* StandbyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6555240A12B4F2E97EAB47D /* StandbyModels.swift */; };
 		F59A0EC956F047E19E7E138E /* DisplayStandbyCoordinator+Live.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5CC8491B96C47F3BCF1D99F /* DisplayStandbyCoordinator+Live.swift */; };
-		0C3F095F08594FE1B2B3F748 /* DisplayStandbyCoordinator+Recovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FAD6575ACC4F25AE76B911 /* DisplayStandbyCoordinator+Recovery.swift */; };
+		0C3F095F08594FE1B2B3F749 /* StandbyBus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FAD6575ACC4F25AE76B912 /* StandbyBus.swift */; };
+		0C3F095F08594FE1B2B3F74A /* StandbyPowerLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FAD6575ACC4F25AE76B913 /* StandbyPowerLink.swift */; };
 		D814EB5EDE206ACB4C06F277 /* DisplayStandbyCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76DB4B851627FDE5B371B270 /* DisplayStandbyCoordinator.swift */; };
+		5389FE4B941E1ADE7F16C001 /* StandbySafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 635348CF40D52AC9A78AD002 /* StandbySafetyTests.swift */; };
 		5389FE4B941E1ADE7F16BB32 /* DisplayStandbyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 635348CF40D52AC9A78ADCAD /* DisplayStandbyTests.swift */; };
 		FD00000000000000000012 /* FollowDisplaySleepTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD00000000000000000002 /* FollowDisplaySleepTests.swift */; };
 		FD00000000000000000013 /* AutomaticStandbyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD00000000000000000003 /* AutomaticStandbyTests.swift */; };
@@ -253,8 +255,10 @@
 		0DB8CD7AA914F571288F4354 /* StandbyJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandbyJournal.swift; sourceTree = "<group>"; };
 		B6555240A12B4F2E97EAB47D /* StandbyModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StandbyModels.swift"; sourceTree = "<group>"; };
 		A5CC8491B96C47F3BCF1D99F /* DisplayStandbyCoordinator+Live.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DisplayStandbyCoordinator+Live.swift"; sourceTree = "<group>"; };
-		17FAD6575ACC4F25AE76B911 /* DisplayStandbyCoordinator+Recovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DisplayStandbyCoordinator+Recovery.swift"; sourceTree = "<group>"; };
+		17FAD6575ACC4F25AE76B912 /* StandbyBus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandbyBus.swift; sourceTree = "<group>"; };
+		17FAD6575ACC4F25AE76B913 /* StandbyPowerLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandbyPowerLink.swift; sourceTree = "<group>"; };
 		76DB4B851627FDE5B371B270 /* DisplayStandbyCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayStandbyCoordinator.swift; sourceTree = "<group>"; };
+		635348CF40D52AC9A78AD002 /* StandbySafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandbySafetyTests.swift; sourceTree = "<group>"; };
 		635348CF40D52AC9A78ADCAD /* DisplayStandbyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayStandbyTests.swift; sourceTree = "<group>"; };
 		FD00000000000000000002 /* FollowDisplaySleepTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowDisplaySleepTests.swift; sourceTree = "<group>"; };
 		FD00000000000000000003 /* AutomaticStandbyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomaticStandbyTests.swift; sourceTree = "<group>"; };
@@ -612,7 +616,8 @@
 				0DB8CD7AA914F571288F4354 /* StandbyJournal.swift */,
 				B6555240A12B4F2E97EAB47D /* StandbyModels.swift */,
 				A5CC8491B96C47F3BCF1D99F /* DisplayStandbyCoordinator+Live.swift */,
-				17FAD6575ACC4F25AE76B911 /* DisplayStandbyCoordinator+Recovery.swift */,
+				17FAD6575ACC4F25AE76B912 /* StandbyBus.swift */,
+				17FAD6575ACC4F25AE76B913 /* StandbyPowerLink.swift */,
 				76DB4B851627FDE5B371B270 /* DisplayStandbyCoordinator.swift */,
 				473CD46DB2D77DD4EB8463DA /* AlertPresenter.swift */,
 				BA0000000000000000000002 /* BrightnessManager.swift */,
@@ -693,6 +698,7 @@
 				HT00000000000000000002 /* HiDPIModeManagerTests.swift */,
 				T1B2C3D4E5F6A7B8C9D0E300 /* DisplayControllerTests.swift */,
 				635348CF40D52AC9A78ADCAD /* DisplayStandbyTests.swift */,
+				635348CF40D52AC9A78AD002 /* StandbySafetyTests.swift */,
 				FD00000000000000000002 /* FollowDisplaySleepTests.swift */,
 				FD00000000000000000003 /* AutomaticStandbyTests.swift */,
 				HW00000000000000000005 /* HardwareBrightnessManagerTests.swift */,
@@ -1016,7 +1022,8 @@
 				B08BB83528291BE72AFF8008 /* StandbyJournal.swift in Sources */,
 				AC45BBDEDD0F4C56B66A5C36 /* StandbyModels.swift in Sources */,
 				F59A0EC956F047E19E7E138E /* DisplayStandbyCoordinator+Live.swift in Sources */,
-				0C3F095F08594FE1B2B3F748 /* DisplayStandbyCoordinator+Recovery.swift in Sources */,
+				0C3F095F08594FE1B2B3F749 /* StandbyBus.swift in Sources */,
+				0C3F095F08594FE1B2B3F74A /* StandbyPowerLink.swift in Sources */,
 				D814EB5EDE206ACB4C06F277 /* DisplayStandbyCoordinator.swift in Sources */,
 				4CFE3A432F3C931400E8C290 /* WidgetIntents.swift in Sources */,
 				46A91AE061E879288C03F4F2 /* DisplayError.swift in Sources */,
@@ -1099,6 +1106,7 @@
 			files = (
 				T1B2C3D4E5F6A7B8C9D0E301 /* DisplayControllerTests.swift in Sources */,
 				5389FE4B941E1ADE7F16BB32 /* DisplayStandbyTests.swift in Sources */,
+				5389FE4B941E1ADE7F16C001 /* StandbySafetyTests.swift in Sources */,
 				FD00000000000000000012 /* FollowDisplaySleepTests.swift in Sources */,
 				FD00000000000000000013 /* AutomaticStandbyTests.swift in Sources */,
 				DA00000000000000000002 /* DimmerlyAppTests.swift in Sources */,
@@ -1302,7 +1310,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = DimmerlyWidget/Resources/DimmerlyWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1339,7 +1347,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = DimmerlyWidget/Resources/DimmerlyWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1377,7 +1385,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = DimmerlyWidget/Resources/DimmerlyWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1414,7 +1422,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = DimmerlyWidget/Resources/DimmerlyWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1579,7 +1587,7 @@
 				CODE_SIGN_ENTITLEMENTS = Dimmerly/Resources/Dimmerly.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEAD_CODE_STRIPPING = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1611,9 +1619,8 @@
 				CODE_SIGN_ENTITLEMENTS = Dimmerly/Resources/Dimmerly.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEAD_CODE_STRIPPING = YES;
-				EXCLUDED_SOURCE_FILE_NAMES = DimmerlyStandbyHelper;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/Vendor/Sparkle",
@@ -1712,7 +1719,7 @@
 				CODE_SIGN_ENTITLEMENTS = Dimmerly/Resources/DimmerlyAppStore.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEAD_CODE_STRIPPING = YES;
 				EXCLUDED_SOURCE_FILE_NAMES = "Sparkle.framework DimmerlyHiDPIHelper DimmerlyStandbyHelper";
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1730,7 +1737,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
@@ -1811,7 +1818,7 @@
 				CODE_SIGN_ENTITLEMENTS = Dimmerly/Resources/DimmerlyAppStore.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEAD_CODE_STRIPPING = YES;
 				EXCLUDED_SOURCE_FILE_NAMES = "Sparkle.framework DimmerlyHiDPIHelper DimmerlyStandbyHelper";
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1829,7 +1836,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
@@ -1848,7 +1855,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEAD_CODE_STRIPPING = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1870,7 +1877,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEAD_CODE_STRIPPING = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",

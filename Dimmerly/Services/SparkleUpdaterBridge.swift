@@ -89,6 +89,23 @@
                 ProcessInfo.processInfo.environment["DIMMERLY_UPDATE_FEED_URL"]
             }
         #endif
+
+        func updater(_: SPUUpdater, willInstallUpdate _: SUAppcastItem) {
+            controller?.installationWillStart()
+        }
+
+        /// A downloaded update that Sparkle installs whenever the app quits. `false` leaves that to Sparkle.
+        func updater(
+            _: SPUUpdater, willInstallUpdateOnQuit _: SUAppcastItem,
+            immediateInstallationBlock _: @escaping () -> Void
+        ) -> Bool {
+            controller?.installationWillStart()
+            return false
+        }
+
+        func updater(_: SPUUpdater, didAbortWithError _: any Error) {
+            controller?.installationDidFail()
+        }
     }
 
     // MARK: - SPUStandardUserDriverDelegate

@@ -38,7 +38,8 @@ if [[ -e "$bundle/Contents/MacOS/DimmerlyHiDPIHelper" ]]; then
     fail "bundle contains the HiDPI helper Contents/MacOS/DimmerlyHiDPIHelper"
 fi
 
-if [[ -e "$bundle/Contents/MacOS/DimmerlyStandbyHelper" ]]; then
+# -L also catches a dangling link, which -e does not.
+if [[ -e "$bundle/Contents/MacOS/DimmerlyStandbyHelper" || -L "$bundle/Contents/MacOS/DimmerlyStandbyHelper" ]]; then
     fail "bundle contains the direct-edition standby helper"
 fi
 

@@ -14,6 +14,10 @@ Semantic Versioning.
 - Each app has to ask first. Dimmerly shows the name the app gives itself and, when it can identify it, the program behind the request. Nothing is allowed until you choose **Allow**. **Remove** ends an app's access, and turning Local Control off pauses every approved app.
 - When an approved app has a developer signature Dimmerly can check, the signature is checked on every request, so a copied key alone doesn't work from another program. Other programs, including general tools such as `curl`, are protected by their key only. The prompt and the list tell you which applies.
 - Other user accounts, web pages and other computers are refused. Local Control can't stop software in your account that changes Dimmerly's saved settings or acts through an approved app, or software with administrator rights.
+- A burst of connections is much less likely to shut an approved app out of Local Control, and an app whose approval reply was lost can collect its key again for a minute.
+- The direct download adds monitor standby for **Turn Displays Off**, so a monitor keeps its signal and wakes on any key or click. It is for Apple Silicon Macs with the Philips PHL 276E8V or the ANMITE monitor, one or two of them. With any other or a built-in display, the whole setup uses normal display sleep. Choose **Test Standby…** in Settings › Displays to turn it on. Until a monitor passes, nothing changes.
+- With standby on and every monitor tested, the Idle Timer also locks the Mac and uses standby. With such a setup it can also follow the macOS display sleep timer; this is off by default.
+- If a monitor can't be confirmed awake after standby, Dimmerly keeps trying and says so in Settings, with **Wake Monitors Now** and **Stop Waiting**. Until the monitor answers or you confirm that the picture is back, **Turn Displays Off** and the Idle Timer, set to **Sleep & lock**, lock the Mac and then dim the screens. If the Mac can't be locked, the screens stay on.
 
 ## [1.5.1] - 2026-11-26
 

@@ -14,25 +14,32 @@
         private static let logger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "DisplayStandby")
 
         #if DEBUG
-            static let deskTesting = ProcessInfo.processInfo.environment["DIMMERLY_STANDBY_DESK_TEST"] == "1"
+            /// Debug builds only: lets a desk session force the lock timeout or the lock chord.
+            /// A Release build has no such hook, whatever its environment holds.
+            static let testHooks = ProcessInfo.processInfo.environment["DIMMERLY_STANDBY_DESK_TEST"] == "1"
                 && !ScreenshotStage.isActive
-            static let useLegacyRead = ProcessInfo.processInfo.environment["DIMMERLY_STANDBY_LEGACY_READ"] == "1"
         #else
-            static let deskTesting = false
-            static let useLegacyRead = false
+            static let testHooks = false
         #endif
+
+        /// Whether the standby machinery may run in this process at all. A unit-test host never
+        /// locks the Mac, writes to a monitor or reads the real wake journal, and Debug screenshot
+        /// runs show staged windows only. Tests that need the machinery inject their own coordinator.
+        static let isAvailable: Bool = {
+            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+                return false
+            }
+            #if DEBUG
+                return !ScreenshotStage.isActive
+            #else
+                return true
+            #endif
+        }()
 
         static func isLocked() -> Bool {
             let session = CGSessionCopyCurrentDictionary() as? [String: Any]
             return session?["CGSSessionScreenIsLocked"] as? Bool == true
                 && session?["kCGSSessionOnConsoleKey"] as? Bool == true
-        }
-
-        @MainActor
-        static func canAgeRecovery() -> Bool {
-            guard !ScreenSleepState.shared.isAsleep, StandbyJournal.consoleSessionID != nil else { return false }
-            var count: UInt32 = 0
-            return CGGetActiveDisplayList(0, nil, &count) == .success && count > 0
         }
 
         static func input(
@@ -61,6 +68,15 @@
                 && (0 ..< 128).allSatisfy { !CGEventSource.keyState(.hidSystemState, key: CGKeyCode($0)) }
         }
 
+        @MainActor private static var holdID: IOPMAssertionID?
+
+        /// Standby's own display-sleep hold while macOS still honors it. The Idle Timer must not mistake
+        /// it for a video or presentation.
+        @MainActor static var activeHoldID: UInt32? {
+            holdID.flatMap { IOPMAssertionCopyProperties($0)?.takeRetainedValue() == nil ? nil : $0 }
+        }
+
+        @MainActor
         static func holdDisplaySleep() -> StandbyDisplayPower? {
             var assertion = IOPMAssertionID(0)
             let result = IOPMAssertionCreateWithDescription(
@@ -69,6 +85,7 @@
                 kIOPMAssertionTimeoutActionRelease as CFString, &assertion
             )
             guard result == kIOReturnSuccess else { return nil }
+            holdID = assertion
             var activity = IOPMAssertionID(0)
             return StandbyDisplayPower(
                 declareUserActivity: {
@@ -86,6 +103,7 @@
                         IOPMAssertionRelease(activity)
                     }
                     IOPMAssertionRelease(assertion)
+                    holdID = nil
                     logger.notice("Released monitor standby display-sleep assertion")
                 },
                 assertionID: assertion
@@ -101,6 +119,33 @@
             else { return nil }
             return unsafeBitCast(symbol, to: Lock.self)
         }()
+
+        /// The connected monitors Test Standby can be offered for. CoreGraphics already has these numbers,
+        /// so this makes no display driver or DDC call.
+        static func testCandidates() -> [StandbyCandidate] {
+            #if arch(arm64)
+                isAvailable ? StandbyCandidate.all(in: onlineDisplays()) : []
+            #else
+                []
+            #endif
+        }
+
+        /// What every online display says it is.
+        static func displayIdentities() -> [StandbyDisplayIdentity] {
+            onlineDisplays().map(\.identity)
+        }
+
+        private static func onlineDisplays() -> [StandbyCandidate] {
+            var ids = [CGDirectDisplayID](repeating: 0, count: 32)
+            var count: UInt32 = 0
+            guard CGGetOnlineDisplayList(UInt32(ids.count), &ids, &count) == .success else { return [] }
+            return ids.prefix(Int(count)).map {
+                .init(id: $0, identity: .init(
+                    vendor: CGDisplayVendorNumber($0), product: CGDisplayModelNumber($0),
+                    serial: CGDisplaySerialNumber($0)
+                ))
+            }
+        }
 
         /// Id and frame of every active display, or nil when the list cannot be read or is empty. A new
         /// screen or a moved origin changes it even when every original display id is still active.
@@ -164,11 +209,11 @@
 
             #if DEBUG
                 let override = ProcessInfo.processInfo.environment["DIMMERLY_STANDBY_LOCK_TEST"]
-                if deskTesting, override == "timeout" {
+                if testHooks, override == "timeout" {
                     try? await clock.sleep(until: deadline)
                     return false
                 }
-                let useChord = deskTesting && override == "chord"
+                let useChord = testHooks && override == "chord"
             #else
                 let useChord = false
             #endif
@@ -226,7 +271,7 @@
             #if DEBUG
                 // This desk-only chord uses the ANSI Q position. On other mappings,
                 // missing lock confirmation falls back to native display sleep.
-                guard deskTesting, AXIsProcessTrusted(), let source = CGEventSource(stateID: .privateState),
+                guard testHooks, AXIsProcessTrusted(), let source = CGEventSource(stateID: .privateState),
                       let down = CGEvent(keyboardEventSource: source, virtualKey: 12, keyDown: true),
                       let up = CGEvent(keyboardEventSource: source, virtualKey: 12, keyDown: false)
                 else { return false }

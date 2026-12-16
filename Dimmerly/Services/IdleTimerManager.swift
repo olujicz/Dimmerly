@@ -51,12 +51,24 @@ class IdleTimerManager {
         var onFollowAuthorizationChanged: (() -> Void)?
         /// Whether follow mode is switched on and the setup may use it, read live from settings.
         var followEligible: () -> Bool = { true }
+        /// Whether the connected setup can use follow mode at all. While it cannot, or while
+        /// `followEligible` says no, the fixed timer stays in charge.
+        var canFollow: () -> Bool = { true }
+        /// The idle time at which the fixed timer last fired.
+        private var firedIdleSeconds: TimeInterval = 0
+        /// Whether nobody has touched the Mac since then.
+        var isStillIdle: Bool {
+            idleSecondsProvider() + FollowStandbyPolicy.activityTolerance >= firedIdleSeconds
+        }
+
         /// Whether the screen is already locked or asleep, or the session state is unreadable.
         var screenUnavailable: () -> Bool = IdleTimerManager.systemScreenUnavailable
         var displaySleepMinutes: () -> Int? = DisplaySleepTimeout.activeMinutes
         var sessionIdleSecondsProvider: IdleSecondsProvider = IdleTimerManager.systemSessionIdleSeconds
         /// Another process's display-sleep hold: `nil` when it cannot be determined.
         var externalHold: (UInt32?) -> Bool? = FollowAssertions.externalDisplaySleepHold
+        /// Standby's own hold for an unresolved monitor, which is not someone watching a video.
+        var ownHold: () -> UInt32? = { DisplayStandbySystem.activeHoldID }
         var followLead: () -> TimeInterval = { FollowStandbyPolicy.lead }
         private var followsDisplaySleep = false
         private var lastFollows = false
@@ -131,7 +143,12 @@ class IdleTimerManager {
         guard IOPMCopyAssertionsStatus(&status) == kIOReturnSuccess,
               let counts = status?.takeRetainedValue() as? [String: Int]
         else { return false }
-        return (counts[kIOPMAssertPreventUserIdleDisplaySleep as String] ?? 0) > 0
+        #if APPSTORE
+            let own = 0
+        #else
+            let own = DisplayStandbySystem.activeHoldID == nil ? 0 : 1
+        #endif
+        return (counts[kIOPMAssertPreventUserIdleDisplaySleep as String] ?? 0) > own
     }
 
     /// Seconds since the last HID input event (keyboard, mouse, trackpad).
@@ -213,7 +230,7 @@ class IdleTimerManager {
     /// can fire again after the next idle period.
     func checkIdleTime() {
         #if !APPSTORE
-            if followsDisplaySleep {
+            if followsDisplaySleep, followEligible(), canFollow() {
                 checkFollowDeadline()
                 return
             }
@@ -231,6 +248,9 @@ class IdleTimerManager {
         // if the user is still idle.
         guard !displaySleepPreventedProvider(), mayFireIdleAction() else { return }
         hasFiredForCurrentIdle = true
+        #if !APPSTORE
+            firedIdleSeconds = idleSeconds
+        #endif
         onIdleThresholdReached?()
     }
 
@@ -325,7 +345,7 @@ class IdleTimerManager {
                 hasFiredForCurrentIdle = true
             case .start:
                 guard !hasFiredForCurrentIdle else { return }
-                guard followEligible(), !screenUnavailable(), externalHold(nil) == false, mayFireIdleAction()
+                guard followEligible(), !screenUnavailable(), externalHold(ownHold()) == false, mayFireIdleAction()
                 else { return } // the next tick may still start inside the lateness window
                 hasFiredForCurrentIdle = true
                 let idleText = String(format: "%.1f", active)

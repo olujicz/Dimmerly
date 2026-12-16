@@ -46,6 +46,9 @@
         /// A background check found an update that Sparkle didn't show in a window, so the
         /// panel shows a gentle reminder instead of interrupting what the user is doing.
         private(set) var isUpdateReminderPending = false
+        /// An update replaces the app as soon as it quits. Monitor standby's helper must not reopen the
+        /// old copy then.
+        private(set) var isInstalling = false
 
         init(updater: SoftwareUpdating, activateApp: @escaping @MainActor () -> Void = { NSApp.activate() }) {
             self.updater = updater
@@ -89,6 +92,14 @@
             activateApp()
             isUpdateReminderPending = false
             updater.checkForUpdates()
+        }
+
+        func installationWillStart() {
+            isInstalling = true
+        }
+
+        func installationDidFail() {
+            isInstalling = false
         }
 
         // MARK: - Gentle reminders

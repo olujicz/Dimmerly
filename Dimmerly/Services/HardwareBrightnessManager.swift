@@ -185,7 +185,12 @@
         /// Serial queue for DDC I/O operations (prevents interleaved transactions).
         private let ddcQueue = DispatchQueue(label: "com.dimmerly.ddc", qos: .userInitiated)
 
+        /// Displays that brightness and other controls must leave alone while standby needs them.
         private let standbyDDCHold = Mutex(StandbyDDCHold(routes: []))
+
+        @ObservationIgnored private(set) lazy var standbyBus = StandbyBus(
+            submit: { [ddcQueue] in ddcQueue.async(execute: $0) }
+        )
 
         func setStandbyDDCHold(_ hold: StandbyDDCHold) {
             let previous = standbyDDCHold.withLock { value in
@@ -199,14 +204,6 @@
 
         private nonisolated func isStandbyIOPaused(for displayID: CGDirectDisplayID) -> Bool {
             standbyDDCHold.withLock { $0.contains(displayID: displayID) }
-        }
-
-        func performStandbyIO<Value: Sendable>(
-            _ work: @escaping @Sendable () -> Value
-        ) async -> Value {
-            await withCheckedContinuation { continuation in
-                ddcQueue.async { continuation.resume(returning: work()) }
-            }
         }
 
         /// Identifies the currently enabled DDC lifecycle. Queued work must carry a

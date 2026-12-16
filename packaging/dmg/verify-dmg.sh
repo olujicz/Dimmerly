@@ -260,12 +260,29 @@ if [[ -d "$app_path" ]]; then
         fail "app does not contain Contents/MacOS/DimmerlyHiDPIHelper"
     fi
 
-    # The monitor standby helper is a Debug-only desk-testing tool. Release builds compile standby
-    # off, so shipping the helper would add signed code that nothing can run.
-    if [[ ! -e "$app_path/Contents/MacOS/DimmerlyStandbyHelper" && ! -L "$app_path/Contents/MacOS/DimmerlyStandbyHelper" ]]; then
-        pass "app does not contain the monitor standby helper"
+    # The monitor standby helper: relaunches Dimmerly after a crash while a monitor is in standby, so
+    # the monitor wakes. It runs on its own, so it is signed like the app and covers the same
+    # architectures. It is a plain file the app starts, not a link to somewhere else.
+    standby_helper="$app_path/Contents/MacOS/DimmerlyStandbyHelper"
+    if [[ -L "$standby_helper" ]]; then
+        fail "monitor standby helper is a symbolic link"
+    elif [[ -f "$standby_helper" && -x "$standby_helper" ]]; then
+        pass "app contains the monitor standby helper"
+        check_signature "$standby_helper" "monitor standby helper"
+        standby_requirement="=identifier \"DimmerlyStandbyHelper\" and anchor apple generic and certificate leaf[subject.OU] = \"${expected_team_id}\" and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"
+        if codesign --verify --strict -R "$standby_requirement" "$standby_helper" 2>/dev/null; then
+            pass "monitor standby helper satisfies the identifier, team and Developer ID requirement"
+        else
+            fail "monitor standby helper does not satisfy the identifier, team and Developer ID requirement"
+        fi
+        standby_architectures="$(lipo -archs "$standby_helper" 2>/dev/null || true)"
+        if [[ " $standby_architectures " == *" arm64 "* && " $standby_architectures " == *" x86_64 "* ]]; then
+            pass "monitor standby helper is universal ($standby_architectures)"
+        else
+            fail "monitor standby helper architectures are '$standby_architectures', expected arm64 and x86_64"
+        fi
     else
-        fail "app contains Contents/MacOS/DimmerlyStandbyHelper, which Release builds must not ship"
+        fail "app does not contain Contents/MacOS/DimmerlyStandbyHelper"
     fi
 
     # Sparkle, the direct download's updater: present, signed like the app, and configured
