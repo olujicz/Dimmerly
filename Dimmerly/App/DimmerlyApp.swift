@@ -18,26 +18,35 @@ import SwiftUI
 let widgetActionAcknowledgementGrace: TimeInterval = 5
 
 /// An acknowledgement follows the action and its state publication, never just receipt.
-/// `performCommand` returns whether it did the action; the acknowledgement carries that result.
+/// `performCommand` reports whether it did the action; the acknowledgement carries that result.
+/// One still under way just before the deadline counts as accepted: silence would look like a failure.
 ///
 /// The extension removes the acknowledgement when it stops waiting. One written after that
 /// (an action that outlasted the deadline, or an extension that was cancelled) would stay until
 /// the next launch, so the app removes it itself once the extension can no longer be reading it.
-/// `scheduleRemoval` runs the removal at the given date.
+/// `schedule` runs work at the given date.
 @MainActor
 func handleWidgetActionRequest(
     _ id: UUID,
     defaults: UserDefaults? = SharedConstants.sharedDefaults,
     now: Date = Date(),
-    scheduleRemoval: (Date, @escaping @MainActor () -> Void) -> Void = runOnMainActor(at:_:),
-    performCommand: (WidgetActionCommand) -> Bool
+    schedule: (Date, @escaping @MainActor () -> Void) -> Void = runOnMainActor(at:_:),
+    performCommand: (WidgetActionCommand, @escaping @MainActor (Bool) -> Void) -> Void
 ) {
     guard let defaults,
           let request = SharedConstants.consumeWidgetActionRequest(id, from: defaults, now: now)
     else { return }
-    let succeeded = performCommand(request.command)
-    SharedConstants.acknowledgeWidgetAction(id, succeeded: succeeded, in: defaults)
-    scheduleRemoval(request.expiresAt.addingTimeInterval(widgetActionAcknowledgementGrace)) {
+    var answered = false
+    let answer: @MainActor (Bool) -> Void = { succeeded in
+        guard !answered else { return }
+        answered = true
+        SharedConstants.acknowledgeWidgetAction(id, succeeded: succeeded, in: defaults)
+    }
+    performCommand(request.command, answer)
+    if !answered {
+        schedule(request.expiresAt.addingTimeInterval(-0.5)) { answer(true) }
+    }
+    schedule(request.expiresAt.addingTimeInterval(widgetActionAcknowledgementGrace)) {
         SharedConstants.removeWidgetActionAcknowledgement(id, from: defaults)
     }
 }
@@ -152,7 +161,7 @@ struct DimmerlyApp: App {
             .onChange(of: settings.preventScreenLock) { _, _ in
                 #if !APPSTORE
                     if settings.preventScreenLock {
-                        DisplayStandbyCoordinator.shared.interrupt()
+                        DisplayStandbyCoordinator.ifEnabled?.interrupt()
                     }
                 #endif
                 ControlCenterStatePublisher.live.publishDisplayOffMode(DisplayAction.offMode(settings: settings))
@@ -367,13 +376,13 @@ final class AppServices {
 
     private func performLaunchSetup() {
         #if !APPSTORE
-            DisplayStandbyCoordinator.shared.startObserving()
-            if DisplayStandbyCoordinator.shared.needsLaunchRecovery {
-                Task {
-                    await DisplayStandbyCoordinator.shared.recoverPending()
-                    finishLaunchSetup()
+            DisplayStandbyCoordinator.observeHelperCopy()
+            if let standby = DisplayStandbyCoordinator.ifEnabled {
+                standby.startObserving()
+                if !standby.unresolved.isEmpty {
+                    Task { await standby.recoverPendingAtLaunch(); finishLaunchSetup() }
+                    return
                 }
-                return
             }
         #endif
         finishLaunchSetup()
@@ -417,21 +426,12 @@ final class AppServices {
     /// on `settings.idleTimerEnabled` / `.idleTimerMinutes` in the app's scene body, plus
     /// a one-time `syncManagerStateFromSettings()` at launch.
     private func configureIdleTimer() {
-        #if !APPSTORE
-            idleTimerManager.mayFireIdleAction = { !DisplayStandbyCoordinator.shared.blocksSleep }
-            idleTimerManager.followEligible = { [settings] in
-                settings.idleTimerEnabled && settings.followsDisplaySleepNow && settings.followStandbyEligible
-            }
-            idleTimerManager.onFollowDeadlineApproaching = { entry in
-                Task { await DisplayStandbyCoordinator.shared.perform(enabled: true, automaticEntry: entry) }
-            }
-            idleTimerManager.onFollowAuthorizationChanged = {
-                DisplayStandbyCoordinator.shared.automaticAuthorizationChanged()
-            }
-        #endif
         idleTimerManager.onIdleThresholdReached = { [settings] in
             DisplayAction.performSleep(settings: settings)
         }
+        #if !APPSTORE
+            DisplayStandbyCoordinator.configure(idleTimerManager, settings: settings)
+        #endif
     }
 
     /// Observes action requests from the widget and Control Center extension.
@@ -448,7 +448,7 @@ final class AppServices {
         ) { [settings] notification in
             guard let idString = notification.object as? String, let id = UUID(uuidString: idString) else { return }
             MainActor.assumeIsolated {
-                handleWidgetActionRequest(id) { $0.performInApp(settings: settings) }
+                handleWidgetActionRequest(id) { $0.performInApp(settings: settings, report: $1) }
             }
         }
     }
@@ -582,11 +582,11 @@ final class DimmerlyAppDelegate: NSObject, NSApplicationDelegate {
         lazy var localControlServer = LocalControlServer.shared
         func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
             localControlServer.shutDown() // First, because quitting can still wait for the displays below.
-            guard !isHostingUnitTests, services.isConfigured, DisplayStandbyCoordinator.shared.blocksSleep else {
-                return .terminateNow
-            }
+            guard !isHostingUnitTests, services.isConfigured, let standby = DisplayStandbyCoordinator.ifEnabled,
+                  standby.needsQuitRecovery
+            else { return .terminateNow }
             Task {
-                await DisplayStandbyCoordinator.shared.prepareToQuit()
+                await standby.prepareToQuit(updating: UpdaterController.shared.isInstalling)
                 sender.reply(toApplicationShouldTerminate: true)
             }
             return .terminateLater

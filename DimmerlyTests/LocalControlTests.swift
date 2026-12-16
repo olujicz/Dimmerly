@@ -10,7 +10,7 @@
     import XCTest
 
     @MainActor
-    private final class FakeDisplays: LocalControlDisplays {
+    final class FakeDisplays: LocalControlDisplays {
         var localControlDisplays = [
             LocalControlDisplay(
                 uuid: "3F443FF9-07FC-47CC-8AAA-EC03D66242E8", name: "PHL 276E8V", brightness: 66, builtIn: false
@@ -36,7 +36,7 @@
         static let example = Self(clientAddress: 1, clientPort: 2, serverAddress: 1, serverPort: 3)
     }
 
-    private extension LocalControlLookup {
+    extension LocalControlLookup {
         /// Finds the process `find` returns behind every connection. It runs an unidentified program.
         static func finding(_ find: @escaping @Sendable () -> pid_t?) -> Self {
             Self(
@@ -44,6 +44,25 @@
                 socket: { _, _ in .init(closesOnExec: true) },
                 token: { _ in Data([1]) },
                 programPath: { _ in "/usr/bin/curl" },
+                signature: { _ in .unidentified },
+                allProcesses: { find().map { [$0] } }
+            )
+        }
+    }
+
+    extension LocalControlLookup {
+        /// Finds a process behind every connection. `path` gives the program of the nth one.
+        static func programs(_ path: @escaping @Sendable (Int) -> String) -> Self {
+            let next = OSAllocatedUnfairLock(initialState: 0)
+            @Sendable func counting(_ count: inout Int) -> Int {
+                count += 1
+                return count
+            }
+            return Self(
+                processes: { [10] },
+                socket: { _, _ in .init(closesOnExec: true) },
+                token: { _ in Data([1]) },
+                programPath: { _ in path(next.withLock(counting)) },
                 signature: { _ in .unidentified }
             )
         }
@@ -451,13 +470,24 @@
 
         func testTheConnectionCapHoldsAfterADoubleRelease() async throws {
             // Far longer than the test, so no slot comes back by itself.
-            let (server, port) = try await startedServer(displays: FakeDisplays(), requestTimeout: 600)
+            // Two approved programs, which may hold eight each.
+            let other = LocalControlPeer(programPath: "/opt/other/tool", signature: .unidentified)
+            _ = try fixture.approve("Other", from: other)
+            let programs = ["/usr/bin/curl", "/opt/other/tool"]
+            let program = OSAllocatedUnfairLock(initialState: programs[0])
+            let server = LocalControlServer(
+                access: fixture.access, displays: FakeDisplays(), port: 0, requestTimeout: 600,
+                lookup: .programs { _ in program.withLock { $0 } }
+            )
             defer { server.stop() }
+            let port = try await listeningPort(of: server)
             let full = LocalControlServer.maximumConnections
             var clients: [NWConnection] = []
             defer { clients.forEach { $0.cancel() } }
-            for _ in 0 ..< full {
+            for held in 1 ... full {
+                program.withLock { $0 = programs[held % 2] }
                 try await clients.append(connect(to: port))
+                try await waitUntil("connection \(held) to be verified") { server.connectionsForTesting.count == held }
             }
             try await waitUntil("a full house") { server.openConnectionCount == full }
 
@@ -478,8 +508,15 @@
             server.connectionEnded(target)
             server.connectionEnded(target)
             XCTAssertEqual(server.openConnectionCount, full - 1)
-            try await clients.append(connect(to: port))
-            try await waitUntil("the freed slot to be used") { server.openConnectionCount == full }
+            // The freed place is its program's, so the other program's connection would be over its share.
+            for candidate in programs where server.slotCountsForTesting.verified < full {
+                program.withLock { $0 = candidate }
+                try await clients.append(connect(to: port))
+                for _ in 0 ..< 100 where server.slotCountsForTesting.verified < full {
+                    try await Task.sleep(for: .milliseconds(10))
+                }
+            }
+            XCTAssertEqual(server.slotCountsForTesting.verified, full, "The freed place was used")
             let overflow = await turnedAway()
             XCTAssertTrue(overflow.isEmpty, "Still capped at 16")
             XCTAssertEqual(server.openConnectionCount, full)
@@ -1274,7 +1311,12 @@
                     _ = LocalControlLookup.system.check(process, address)
                 }
             } / 20
-            print("Local Control lookups: find \(find), check \(check)")
+            let holders = clock.measure {
+                for _ in 0 ..< 20 {
+                    _ = LocalControlLookup.system.check(process, address, checkingHolders: true)
+                }
+            } / 20
+            print("Local Control lookups: find \(find), check \(check), check with holders \(holders)")
         }
 
         // MARK: Quitting

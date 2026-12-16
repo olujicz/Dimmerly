@@ -21,120 +21,104 @@
             return unsafeBitCast(symbol, to: DisplayProperties.self)
         }()
 
-        static func standbyTargets() -> [StandbyTarget]? {
+        static func standbyTargets(_ ticket: StandbyIOTicket) -> [StandbyTarget]? {
             guard let ids = standbyOnlineDisplays(), (1 ... 2).contains(ids.count) else { return nil }
-            let targets = ids.compactMap { standbyEndpoint(for: $0, online: ids, requireActive: true)?.target }
+            let targets = ids.compactMap {
+                standbyEndpoint(for: $0, online: ids, requireActive: true, ticket: ticket)?.target
+            }
             guard targets.count == ids.count, Set(targets.map(\.proxy)).count == ids.count,
                   targets.allSatisfy({ isDeskCandidate($0.route) }) else { return nil }
             return targets
         }
 
         private static func isDeskCandidate(_ route: StandbyRoute) -> Bool {
-            // The desk build admits only the two reference displays. All other models,
-            // including the known hazardous power-control profiles, are excluded.
-            route.address == 0x37 && isReferenceMonitor(vendor: route.vendor, product: route.product)
+            route.address == 0x37 && StandbyDisplayIdentity(route).isReferenceMonitor
         }
 
-        private static func isReferenceMonitor(vendor: UInt32, product: UInt32) -> Bool {
-            (vendor == 0x410C && product == 0xC18F) || (vendor == 0x4A8B && product == 0x2555)
-        }
-
-        static func recoverQuarantinedStandby() {
-            guard let online = standbyOnlineDisplays() else { return }
-            let endpoints = online.filter {
-                isReferenceMonitor(vendor: CGDisplayVendorNumber($0), product: CGDisplayModelNumber($0))
-            }.compactMap {
-                standbyEndpoint(for: $0, online: online, requireActive: false)
-            }.filter {
-                isDeskCandidate($0.target.route)
-            }
-            let legacy = DisplayStandbySystem.useLegacyRead
-            for matches in Dictionary(grouping: endpoints, by: { $0.target.proxy }).values {
-                guard matches.count == 1, let endpoint = matches.first else { continue }
-                wakeQuarantinedMonitor(read: {
-                    readStandbyPower(endpoint.transport, legacy: legacy, singleAttempt: true)
-                }, wake: {
-                    _ = setStandbyPower(1, on: endpoint.transport)
-                })
+        /// Wakes every reference monitor that can be told apart. For a lost journal: nothing says which
+        /// monitor was in standby, so there is no result that would prove it is back.
+        static func wakeReferenceMonitors(_ ticket: StandbyIOTicket) {
+            let online = standbyOnlineDisplays() ?? []
+            let endpoints = standbyWakeEndpoints(online: online, ticket: ticket)
+            for endpoint in endpoints where isDeskCandidate(endpoint.target.route) {
+                if case let .found(_, link) = StandbyEndpointMatch.find(endpoint.target.route, in: endpoints) {
+                    _ = link.wake(ticket)
+                }
             }
         }
 
-        static func wakeQuarantinedMonitor(read: () -> UInt16?, wake: () -> Void) {
-            let mode = read()
-            if StandbyPowerMode.isStandby(mode) {
-                wake()
-            }
-        }
-
-        static func standbyRead(_ target: StandbyTarget) -> UInt16? {
-            guard let endpoint = standbyEndpoint(matching: target) else { return nil }
+        static func standbyRead(_ target: StandbyTarget, ticket: StandbyIOTicket) -> UInt16? {
+            guard let endpoint = standbyEndpoint(matching: target, ticket: ticket) else { return nil }
             let clock = ContinuousClock()
             let started = clock.now
-            let legacy = DisplayStandbySystem.useLegacyRead
-            let mode = readStandbyPower(endpoint.transport, legacy: legacy)
+            let mode = endpoint.link.readMode(ticket)
             let duration = (clock.now - started).components
             let elapsed = Double(duration.seconds) * 1000 + Double(duration.attoseconds) / 1e15
             let modeText = mode.map { String($0) } ?? "unavailable"
-            standbyLog.notice("Preflight D6 Get: legacy=\(legacy), mode=\(modeText, privacy: .public), ms=\(elapsed)")
+            standbyLog.notice("Preflight D6 Get: mode=\(modeText, privacy: .public), ms=\(elapsed)")
             return mode
         }
 
         static func standbyOff(
             _ target: StandbyTarget, topology: [StandbyTarget], baseline: [Double],
-            permission: StandbyEntryPermission
+            permission: StandbyEntryPermission, ticket: StandbyIOTicket
         ) -> StandbySetResult {
-            guard standbyTargets() == topology, let endpoint = standbyEndpoint(matching: target)
+            guard standbyTargets(ticket) == topology,
+                  let endpoint = standbyEndpoint(matching: target, ticket: ticket)
             else { return .aborted }
-            var attempted = false
-            let sent = setStandbyPower(4, on: endpoint.transport) {
-                guard permission.allowsWrite, DisplayStandbySystem.isLocked(),
-                      StandbyPolicy.inputUnchanged(since: baseline, in: DisplayStandbySystem.input())
-                else { return false }
-                attempted = true
-                return true
+            return endpoint.link.enterStandby(ticket) {
+                permission.allowsWrite && DisplayStandbySystem.isLocked()
+                    && StandbyPolicy.inputUnchanged(since: baseline, in: DisplayStandbySystem.input())
             }
-            guard attempted else { return .aborted }
-            guard sent else { return .readback(nil) }
-            return .readback(readStandbyPower(endpoint.transport, legacy: DisplayStandbySystem.useLegacyRead))
         }
 
-        static func standbyWake(_ record: StandbyRecord) -> StandbyWakeResult {
-            let online = standbyOnlineDisplays()
-            let ids = online ?? []
-            let route = record.route
-            guard isDeskCandidate(route) else { return .absent }
-            let matches = ids.compactMap { standbyEndpoint(for: $0, online: ids, requireActive: false) }
-                .filter { $0.target.route == route }
-            guard matches.count <= 1 else { return .unverified() }
-            guard let transport = matches.first?.transport ?? standbyWakeTransportWithoutDisplayID(record) else {
-                guard online != nil, !ids.contains(where: { standbyDisplayCouldMatch($0, route: route) })
-                else { return .unverified() }
-                return .absent
+        static func standbyWake(_ record: StandbyRecord, ticket: StandbyIOTicket) -> StandbyWakeResult {
+            guard isDeskCandidate(record.route) else { return .unverified() }
+            let endpoints = standbyWakeEndpoints(online: standbyOnlineDisplays() ?? [], ticket: ticket)
+            switch StandbyEndpointMatch.find(record.route, in: endpoints) {
+            case let .found(target, link):
+                // A wake never hurts, but a 01 from what may be another monitor says nothing about this one.
+                let result = link.wake(ticket)
+                let certain = record.isSurelySameMonitor(
+                    as: target, among: endpoints.map(\.target), bootSession: StandbyJournal.bootSession
+                )
+                return certain || result != .verified ? result : .unverified(mode: 1)
+            case .ambiguous:
+                return .unverified()
+            case .missing:
+                // A monitor can keep its connection while macOS no longer lists it as a display.
+                return standbyWakeTransportWithoutDisplayID(record, ticket: ticket).map { link(for: $0).wake(ticket) }
+                    ?? .unverified()
             }
-            var mode = readStandbyPower(transport, legacy: record.readLegacyShape)
-            if mode == 1 {
-                return .verified
-            }
-            if setStandbyPower(1, on: transport) {
-                mode = readStandbyPower(transport, legacy: record.readLegacyShape)
-            }
-            return mode == 1 ? .verified : .unverified(mode: mode)
         }
 
-        private static func standbyDisplayCouldMatch(_ id: UInt32, route: StandbyRoute) -> Bool {
-            guard route.matches(vendor: CGDisplayVendorNumber(id), product: CGDisplayModelNumber(id),
-                                serial: CGDisplaySerialNumber(id)) else { return false }
-            let properties = standbyDisplayProperties?(id)?.takeRetainedValue() as? [String: Any]
-            // Missing route metadata is inconclusive, even when we can't open the wake transport.
-            return (properties?["IODisplayLocation"] as? String).map { $0 == route.path } ?? true
+        private static func link(for transport: AppleSiliconDDCTransport) -> StandbyPowerLink {
+            StandbyPowerLink(
+                send: { packet in
+                    IOAVServiceWriteI2C(
+                        transport.service, transport.chipAddress, 0x51, &packet, UInt32(packet.count)
+                    ) == KERN_SUCCESS
+                },
+                receive: { register, length in
+                    var bytes = [UInt8](repeating: 0, count: length)
+                    return IOAVServiceReadI2C(
+                        transport.service, transport.chipAddress, register, &bytes, UInt32(length)
+                    ) == KERN_SUCCESS ? bytes : nil
+                },
+                pause: { busSleep($0) }
+            )
+        }
+
+        private static func standbyWakeEndpoints(online: [UInt32], ticket: StandbyIOTicket) -> [StandbyEndpoint] {
+            online.compactMap { standbyEndpoint(for: $0, online: online, requireActive: false, ticket: ticket) }
         }
 
         private static func standbyWakeTransportWithoutDisplayID(
-            _ record: StandbyRecord
+            _ record: StandbyRecord, ticket: StandbyIOTicket
         ) -> AppleSiliconDDCTransport? {
             let route = record.route
             guard let bootSession = record.bootSession, bootSession == StandbyJournal.bootSession,
-                  let expectedProxy = record.proxy, route.serial != 0, route.serial != .max,
+                  let expectedProxy = record.proxy, route.hasUnitSerial, ticket.claim(),
                   let proxy = standbyProxy(path: route.path)
             else { return nil }
             defer { IOObjectRelease(proxy) }
@@ -148,11 +132,13 @@
             return AppleSiliconDDCTransport(service: service, chipAddress: route.address)
         }
 
-        private typealias StandbyEndpoint = (target: StandbyTarget, transport: AppleSiliconDDCTransport)
+        private typealias StandbyEndpoint = (target: StandbyTarget, link: StandbyPowerLink)
 
-        private static func standbyEndpoint(matching target: StandbyTarget) -> StandbyEndpoint? {
+        private static func standbyEndpoint(
+            matching target: StandbyTarget, ticket: StandbyIOTicket
+        ) -> StandbyEndpoint? {
             guard let ids = standbyOnlineDisplays(), ids.contains(target.id),
-                  let endpoint = standbyEndpoint(for: target.id, online: ids, requireActive: true),
+                  let endpoint = standbyEndpoint(for: target.id, online: ids, requireActive: true, ticket: ticket),
                   endpoint.target == target
             else { return nil }
             return endpoint
@@ -170,9 +156,9 @@
         }
 
         private static func standbyEndpoint(
-            for id: UInt32, online: [UInt32], requireActive: Bool
+            for id: UInt32, online: [UInt32], requireActive: Bool, ticket: StandbyIOTicket
         ) -> StandbyEndpoint? {
-            guard CGDisplayIsBuiltin(id) == 0, CGDisplayIsInMirrorSet(id) == 0,
+            guard ticket.claim(), CGDisplayIsBuiltin(id) == 0, CGDisplayIsInMirrorSet(id) == 0,
                   CGDisplayVendorNumber(id) != 0xDD0D,
                   !requireActive || CGDisplayIsActive(id) != 0,
                   let properties = standbyDisplayProperties?(id)?.takeRetainedValue() as? [String: Any],
@@ -192,7 +178,7 @@
                                      address: address)
             let origin = CGDisplayBounds(id).origin
             let target = StandbyTarget(route: route, id: id, proxy: proxyID, x: Int(origin.x), y: Int(origin.y))
-            return (target, AppleSiliconDDCTransport(service: service, chipAddress: address))
+            return (target, link(for: AppleSiliconDDCTransport(service: service, chipAddress: address)))
         }
 
         private static func standbyProxy(path: String) -> io_service_t? {
@@ -270,90 +256,28 @@
             })
             return matches.count == 1 && !matches.contains(proxyID)
         }
-
-        private static func readStandbyPower(
-            _ transport: AppleSiliconDDCTransport, legacy: Bool, singleAttempt: Bool = false
-        ) -> UInt16? {
-            let clock = ContinuousClock()
-            let deadline = clock.now + .milliseconds(700)
-            let readRegisters = standbyReadRegisters(legacy: legacy)
-            let registers = readRegisters.prefix(singleAttempt ? 1 : readRegisters.count)
-            for (attempt, register) in registers.enumerated() {
-                guard clock.now < deadline else { break }
-                var request = DDCPacketCodec.getRequest(for: .powerMode, includeHostAddress: false)
-                var sent = false
-                for cycle in 0 ..< 2 {
-                    if !legacy || cycle > 0 {
-                        busSleep(10)
-                    }
-                    sent = IOAVServiceWriteI2C(
-                        transport.service, transport.chipAddress, 0x51, &request, UInt32(request.count)
-                    ) == KERN_SUCCESS || sent
-                }
-                if sent {
-                    busSleep(50)
-                    var bytes = [UInt8](repeating: 0, count: legacy ? 11 : 12)
-                    if IOAVServiceReadI2C(
-                           transport.service, transport.chipAddress, register, &bytes, UInt32(bytes.count)
-                       ) == KERN_SUCCESS,
-                       let reply = DDCPacketCodec.parseGetReply(bytes, expectedVCP: .powerMode)
-                    {
-                        standbyLog.info("Verified D6 Get at register \(register), attempt \(attempt + 1)")
-                        return reply.currentValue
-                    }
-                }
-                if attempt < registers.count - 1 {
-                    busSleep(50)
-                }
-            }
-            return nil
-        }
-
-        static func standbyReadRegisters(legacy: Bool) -> [UInt32] {
-            // Try the alternate register early enough that slow I/O can't starve it.
-            legacy ? [0, 0, 0] : [0x51, 0x51, 0, 0x51, 0x51]
-        }
-
-        private static func setStandbyPower(
-            _ mode: UInt16, on transport: AppleSiliconDDCTransport, permitted: () -> Bool = { true }
-        ) -> Bool {
-            var packet = DDCPacketCodec.setRequest(for: .powerMode, value: mode, includeHostAddress: false)
-            var sent = false
-            for _ in 0 ..< 2 {
-                busSleep(10)
-                guard permitted() else { break }
-                standbyLog.info("Dispatching D6 Set \(mode)")
-                sent = IOAVServiceWriteI2C(
-                    transport.service, transport.chipAddress, 0x51, &packet, UInt32(packet.count)
-                ) == KERN_SUCCESS || sent
-            }
-            if sent {
-                busSleep(50)
-            }
-            return sent
-        }
     }
 #elseif !APPSTORE
     extension DDCController {
-        static func standbyTargets() -> [StandbyTarget]? {
+        static func standbyTargets(_: StandbyIOTicket) -> [StandbyTarget]? {
             nil
         }
 
-        static func standbyRead(_: StandbyTarget) -> UInt16? {
+        static func standbyRead(_: StandbyTarget, ticket _: StandbyIOTicket) -> UInt16? {
             nil
         }
 
         static func standbyOff(
             _: StandbyTarget, topology _: [StandbyTarget], baseline _: [Double],
-            permission _: StandbyEntryPermission
+            permission _: StandbyEntryPermission, ticket _: StandbyIOTicket
         ) -> StandbySetResult {
             .aborted
         }
 
-        static func standbyWake(_: StandbyRecord) -> StandbyWakeResult {
+        static func standbyWake(_: StandbyRecord, ticket _: StandbyIOTicket) -> StandbyWakeResult {
             .unverified()
         }
 
-        static func recoverQuarantinedStandby() {}
+        static func wakeReferenceMonitors(_: StandbyIOTicket) {}
     }
 #endif

@@ -15,6 +15,13 @@ struct DisplaySettingsTab: View {
     @Environment(ColorTemperatureManager.self) var colorTempManager
     #if !APPSTORE
         @Environment(HardwareBrightnessManager.self) var hardwareManager
+        /// Counts display changes: whether follow mode can be used depends on what is connected.
+        @State private var displayChanges = 0
+
+        private var canFollow: Bool {
+            _ = displayChanges
+            return settings.followStandbyEligible && DisplayStandbyCoordinator.canFollow
+        }
     #endif
 
     var body: some View {
@@ -84,13 +91,12 @@ struct DisplaySettingsTab: View {
                     )
                     .font(.caption)
 
-                    if DisplayStandbySystem.deskTesting {
-                        DisplayStandbySettings()
-                    }
+                    DisplayStandbySettings()
                 } else {
                     Text("Dims screens without putting displays to sleep. Your session stays unlocked.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    StandbyRecoveryStatus(coordinator: .shared)
                 }
             #endif
 
@@ -146,21 +152,63 @@ struct DisplaySettingsTab: View {
     private var idleTimerSection: some View {
         @Bindable var settings = settings
         return Section {
-            Toggle("Auto-dim after inactivity", isOn: $settings.idleTimerEnabled)
-                .help("Automatically dim displays after a period of inactivity")
+            #if APPSTORE
+                let turnsOff = false
+            #else
+                let turnsOff = !settings.preventScreenLock
+            #endif
+            Toggle(isOn: $settings.idleTimerEnabled) {
+                turnsOff ? Text("Turn off displays after inactivity") : Text("Auto-dim after inactivity")
+            }
+            .help(
+                turnsOff
+                    ? Text("Automatically turn off displays after a period of inactivity")
+                    : Text("Automatically dim displays after a period of inactivity")
+            )
 
             #if !APPSTORE
-                if settings.idleTimerEnabled, DisplayStandbySystem.deskTesting {
-                    Toggle(isOn: $settings.idleTimerFollowsDisplaySleep) {
-                        Text(verbatim: "Follow the macOS display sleep timer (desk test)")
-                    }
-                    if settings.idleTimerFollowsDisplaySleep {
-                        Text(verbatim: "Starts monitor standby seconds before macOS would turn the displays off.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                let followsDisplaySleep = settings.followsDisplaySleepNow && canFollow
+                if settings.idleTimerEnabled, turnsOff {
+                    Toggle("Follow the macOS display sleep timer", isOn: $settings.idleTimerFollowsDisplaySleep)
+                        .disabled(!canFollow && !settings.idleTimerFollowsDisplaySleep)
+                        .onReceive(
+                            NotificationCenter.default.publisher(
+                                for: NSApplication.didChangeScreenParametersNotification
+                            )
+                        ) { _ in displayChanges += 1 }
+                    if !canFollow {
+                        Text(
+                            """
+                            Available when monitor standby is on and every connected monitor has passed Test Standby. \
+                            Until then, the set time applies.
+                            """
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    } else if settings.idleTimerFollowsDisplaySleep {
+                        Text(
+                            """
+                            Instead of waiting a set time, starts monitor standby a few seconds before \
+                            macOS would turn the displays off. Only monitors that passed Test Standby are used. \
+                            Otherwise macOS keeps its own timeout.
+                            """
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
                 }
-                let followsDisplaySleep = settings.followsDisplaySleepNow
+                if settings.idleTimerEnabled, !followsDisplaySleep, turnsOff,
+                   settings.monitorStandbyEnabled, settings.ddcEnabled
+                {
+                    Text(
+                        """
+                        When every connected monitor has passed Test Standby, this also locks your Mac and uses \
+                        standby, like Turn Displays Off. Otherwise it uses normal display sleep.
+                        """
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
             #else
                 let followsDisplaySleep = false
             #endif
@@ -181,10 +229,15 @@ struct DisplaySettingsTab: View {
 
                 Text(
                     String.localizedStringWithFormat(
-                        NSLocalizedString(
-                            "Displays will dim automatically after %d minutes of inactivity.",
-                            comment: "Idle timer description"
-                        ),
+                        turnsOff
+                            ? NSLocalizedString(
+                                "Displays will turn off automatically after %d minutes of inactivity.",
+                                comment: "Idle timer description when the action is Sleep & lock"
+                            )
+                            : NSLocalizedString(
+                                "Displays will dim automatically after %d minutes of inactivity.",
+                                comment: "Idle timer description"
+                            ),
                         settings.idleTimerMinutes
                     )
                 )
@@ -257,7 +310,7 @@ struct DisplaySettingsTab: View {
                         Task {
                             guard settings.ddcEnabled == isEnabled else { return }
                             if !isEnabled {
-                                DisplayStandbyCoordinator.shared.interrupt()
+                                DisplayStandbyCoordinator.ifEnabled?.interrupt()
                             }
                             await applyDDCEnabledChange(
                                 isEnabled,

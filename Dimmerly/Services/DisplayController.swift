@@ -39,7 +39,8 @@ enum DisplayAction {
     /// Decision tree:
     /// 1. If App Store build → always use ScreenBlanker (sandbox restriction)
     /// 2. If "Prevent Screen Lock" enabled → use ScreenBlanker (user preference)
-    /// 3. Otherwise → try qualified monitor standby, with native display sleep as the fallback
+    /// 3. Otherwise → qualified monitor standby once this Mac has used it, with native display
+    ///    sleep as the fallback (and as the only path before then)
     ///
     /// User preferences applied to ScreenBlanker:
     /// - `ignoreMouseMovement`: Whether to ignore mouse movement (only wake on click/key)
@@ -47,29 +48,99 @@ enum DisplayAction {
     /// - `requireEscapeToDismiss`: Whether Escape key is required (vs any input). The App Store
     ///   edition always wakes on any input.
     ///
-    /// - Parameter settings: Current app settings
-    /// - Returns: `false` when blanking was chosen and nothing was blanked. Real display sleep
-    ///   runs asynchronously and shows its own alert on failure, so it reports `true`.
+    /// - Parameters:
+    ///   - settings: Current app settings
+    ///   - sleepDisplays: Replaces real display sleep (direct download only). Injectable for tests.
+    ///   - report: Called once with whether anything was turned off or dimmed. Blanking answers before
+    ///     this returns; display sleep and monitor standby answer once the displays are dark, or as soon as
+    ///     it is clear that they stay on.
     @MainActor
-    @discardableResult
-    static func performSleep(settings: AppSettings) -> Bool {
+    static func performSleep(
+        settings: AppSettings,
+        sleepDisplays: (() async -> Result<Void, DisplayError>)? = nil,
+        report: @escaping @MainActor (Bool) -> Void = { _ in }
+    ) {
         #if APPSTORE
             // Sandbox prevents spawning pmset — always use gamma-based screen blanking
-            return blankWithSettings(settings)
+            report(blankWithSettings(settings))
         #else
-            if settings.preventScreenLock {
-                // User wants blanking to avoid triggering screen lock
-                return blankWithSettings(settings)
-            } else {
-                Task {
-                    await DisplayStandbyCoordinator.shared.perform(
-                        enabled: settings.monitorStandbyEnabled && settings.ddcEnabled
-                    )
-                }
-                return true
-            }
+            performSleep(
+                settings: settings, sleepDisplays: sleepDisplays, report: report,
+                standby: { DisplayStandbyCoordinator.ifEnabled }
+            )
         #endif
     }
+
+    /// `performSleep` for callers that pass the result on. Returns once the displays are dark, not when
+    /// they wake.
+    @MainActor
+    static func sleepReportingResult(settings: AppSettings) async -> Bool {
+        await withCheckedContinuation { result in
+            performSleep(settings: settings, report: { result.resume(returning: $0) })
+        }
+    }
+
+    #if !APPSTORE
+        /// The Idle Timer's action. `stillIdle` is asked again right before the Mac locks, because checking
+        /// the monitors takes a moment in which the person can come back.
+        @MainActor
+        static func performSleep(settings: AppSettings, stillIdle: @escaping @MainActor @Sendable () -> Bool) {
+            performSleep(
+                settings: settings, sleepDisplays: nil, stillIdle: stillIdle,
+                standby: { DisplayStandbyCoordinator.ifEnabled }
+            )
+        }
+
+        /// The direct download's version, with the standby coordinator passed in so tests can use their own.
+        ///
+        /// The Idle Timer comes through here too, so with monitor standby on and every monitor tested it
+        /// also locks and uses standby. Settings says so. With the toggle off, or before a monitor passed
+        /// Test Standby, it is plain display sleep, as in 1.5.1.
+        @MainActor
+        static func performSleep(
+            settings: AppSettings,
+            sleepDisplays: (() async -> Result<Void, DisplayError>)?,
+            stillIdle: (@MainActor @Sendable () -> Bool)? = nil,
+            report: @escaping @MainActor (Bool) -> Void = { _ in },
+            standby: @MainActor () -> DisplayStandbyCoordinator?
+        ) {
+            if settings.preventScreenLock {
+                // User wants blanking to avoid triggering screen lock
+                report(blankWithSettings(settings))
+                return
+            }
+            let coordinator = standby()
+            Task {
+                if let coordinator {
+                    await coordinator.perform(
+                        enabled: settings.monitorStandbyEnabled && settings.ddcEnabled, stillIdle: stillIdle,
+                        report: report
+                    )
+                } else {
+                    #if DEBUG
+                        guard !ScreenshotStage.isActive else {
+                            report(true)
+                            return
+                        }
+                    #endif
+                    let result: Result<Void, DisplayError> = if let sleepDisplays {
+                        await sleepDisplays()
+                    } else {
+                        await DisplayController.sleepDisplays()
+                    }
+                    guard case let .failure(error) = result else {
+                        report(true)
+                        return
+                    }
+                    report(false)
+                    // From the run loop: inside this task the alert would hold up whoever waits for the report.
+                    RunLoop.main.perform {
+                        MainActor.assumeIsolated { AlertPresenter.showError(error) }
+                    }
+                }
+            }
+        }
+    #endif
 
     /// Turns dimming on or off for the Control Center dim toggle.
     ///
@@ -103,14 +174,15 @@ enum DisplayAction {
         }
     }
 
-    /// Configures ScreenBlanker from app settings and triggers blanking.
+    /// Configures ScreenBlanker from app settings and triggers blanking. `showsFailure` is as in
+    /// `ScreenBlanker.blank(showsFailure:)`.
     @MainActor
     @discardableResult
-    static func blankWithSettings(_ settings: AppSettings) -> Bool {
+    static func blankWithSettings(_ settings: AppSettings, showsFailure: Bool = true) -> Bool {
         applyWakePolicy(from: settings, to: .shared)
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         ScreenBlanker.shared.useFadeTransition = settings.fadeTransition && !reduceMotion
-        return ScreenBlanker.shared.blank()
+        return ScreenBlanker.shared.blank(showsFailure: showsFailure)
     }
 
     /// Hands the blanker the user's wake preferences. Every way of blanking goes through this,

@@ -23,14 +23,14 @@ struct SleepDisplaysIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        try Self.run { DisplayAction.performSleep(settings: AppSettings.shared) }
+        try await Self.run { await DisplayAction.sleepReportingResult(settings: AppSettings.shared) }
         return .result()
     }
 
-    /// Runs the sleep action and fails the shortcut when it reports that nothing was blanked,
+    /// Runs the sleep action and fails the shortcut when it reports that nothing was turned off or dimmed,
     /// with the same localized error the widget and Control Center commands show.
     @MainActor
-    static func run(_ sleep: () -> Bool) throws {
-        guard sleep() else { throw WidgetActionExecution.Failure.didNotComplete }
+    static func run(_ sleep: () async -> Bool) async throws {
+        guard await sleep() else { throw WidgetActionExecution.Failure.didNotComplete }
     }
 }

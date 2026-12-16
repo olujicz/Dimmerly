@@ -6,19 +6,43 @@
 #if !APPSTORE
     import AppKit
 
+    /// Reopens exactly the copy of the app this helper belongs to.
+    @MainActor
+    private func relaunch(_ app: URL, parent: Int32) -> StandbyRelaunch {
+        func isThisApp(_ candidate: NSRunningApplication) -> Bool {
+            candidate.bundleURL?.resolvingSymlinksInPath().path() == app.resolvingSymlinksInPath().path()
+        }
+        return StandbyRelaunch(
+            running: {
+                let copies = NSRunningApplication.runningApplications(withBundleIdentifier: "rs.in.olujic.dimmerly")
+                    .filter { $0.processIdentifier != parent && !$0.isTerminated }
+                if copies.contains(where: isThisApp) {
+                    return .thisApp
+                }
+                return copies.isEmpty ? .none : .otherCopy
+            },
+            open: {
+                let configuration = NSWorkspace.OpenConfiguration()
+                configuration.activates = false
+                configuration.createsNewApplicationInstance = false
+                let opened = try? await NSWorkspace.shared.openApplication(at: app, configuration: configuration)
+                return opened.map(isThisApp) ?? false
+            }
+        )
+    }
+
     @MainActor
     private func watchParent() {
         let arguments = CommandLine.arguments
         guard arguments.count == 4, let parent = Int32(arguments[1]), parent == getppid(),
               let session = UInt32(arguments[2]), session == StandbyJournal.consoleSessionID,
-              let standbySession = UUID(uuidString: arguments[3])
+              let records = StandbyRelaunch.decode(arguments[3]), !records.isEmpty
         else { return }
         let executable = URL(fileURLWithPath: arguments[0])
         let app = executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         guard let bundle = Bundle(url: app), bundle.bundleIdentifier == "rs.in.olujic.dimmerly" else { return }
 
-        let workspace = NSWorkspace.shared
-        let notifications = workspace.notificationCenter
+        let notifications = NSWorkspace.shared.notificationCenter
         #if DEBUG
             let environment = ProcessInfo.processInfo.environment
             let suppressRelaunch = environment["DIMMERLY_STANDBY_NO_RELAUNCH"] == "1"
@@ -40,27 +64,33 @@
             guard count == 0 else { exit(EXIT_SUCCESS) }
             DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(150)) {
                 #if DEBUG
-                    let records = StandbyJournal.read(from: testJournal ?? StandbyJournal.url)
+                    let journal = testJournal ?? StandbyJournal.url
                 #else
-                    let records = StandbyJournal.read()
+                    let journal = StandbyJournal.url
                 #endif
-                guard getppid() != parent,
-                      StandbyJournal.shouldRelaunch(
-                          session: standbySession, records: records, disarmed: false,
-                          consoleSessionActive: StandbyJournal.consoleSessionID == session
-                      )
-                else { exit(EXIT_SUCCESS) }
+                let unfinished = StandbyRelaunch.unfinished(
+                    records, journal: StandbyJournal.inspect(at: journal),
+                    consoleSessionActive: StandbyJournal.consoleSessionID == session
+                )
+                guard getppid() != parent, !unfinished.isEmpty else { exit(EXIT_SUCCESS) }
+                // On disk before anything is opened, whatever comes of that.
+                #if DEBUG
+                    if !suppressRelaunch || testJournal != nil {
+                        try? StandbyJournal.saveHelperCopy(unfinished, besides: journal)
+                    }
+                #else
+                    try? StandbyJournal.saveHelperCopy(unfinished, besides: journal)
+                #endif
                 #if DEBUG
                     if suppressRelaunch {
                         if testJournal != nil { try? FileHandle.standardOutput.write(contentsOf: Data([2])) }
                         exit(EXIT_SUCCESS)
                     }
                 #endif
-                let configuration = NSWorkspace.OpenConfiguration()
-                configuration.activates = false
-                configuration.createsNewApplicationInstance = false
-                workspace.openApplication(at: app, configuration: configuration) { _, _ in exit(EXIT_SUCCESS) }
-                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(5)) { exit(EXIT_FAILURE) }
+                Task {
+                    let reopened = await relaunch(app, parent: parent).run()
+                    exit(reopened ? EXIT_SUCCESS : EXIT_FAILURE)
+                }
             }
         }
         channel.resume()

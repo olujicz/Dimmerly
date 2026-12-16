@@ -1,6 +1,219 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "A monitor hasn’t confirmed that it woke from standby. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now." : {
+      "comment" : "Settings status while a monitor wake from standby is unconfirmed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ein Monitor hat nicht bestätigt, dass er aus dem Standby aufgewacht ist. Ist das Bild wieder da, „Nicht mehr warten“ wählen. Andernfalls „Monitore jetzt aufwecken“ wählen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A monitor hasn’t confirmed that it woke from standby. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un monitor no ha confirmado que haya salido del modo de espera. Si la imagen ha vuelto, elige «Dejar de esperar». Si no, elige «Reactivar monitores ahora»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un moniteur n’a pas confirmé qu’il était sorti du mode veille. Si l’image est revenue, choisissez « Ne plus attendre ». Sinon, choisissez « Réactiver les moniteurs »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un monitor non ha confermato di essersi riattivato dallo standby. Se l’immagine è tornata, scegli «Smetti di attendere». Altrimenti scegli «Riattiva i monitor ora»."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "モニターがスタンバイから復帰したことを確認できていません。映像が戻っている場合は「待つのをやめる」を、戻っていない場合は「今すぐモニターを復帰」を選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모니터가 대기 모드에서 깨어났는지 확인하지 못했습니다. 화면이 돌아왔다면 ‘기다리지 않기’를, 그렇지 않다면 ‘지금 모니터 깨우기’를 선택하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Een monitor heeft niet bevestigd dat hij uit stand-by is gekomen. Is het beeld terug, kies dan ‘Niet meer wachten’. Zo niet, kies dan ‘Monitoren nu activeren’."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Um monitor não confirmou que saiu do modo de espera. Se a imagem voltou, escolha “Parar de esperar”. Caso contrário, escolha “Reativar monitores agora”."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor nije potvrdio da se probudio iz pripravnosti. Ako se slika vratila, izaberi „Prestani da čekaš“. Ako nije, izaberi „Probudi monitore sada“."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "有显示器尚未确认已从待机中唤醒。如果画面已恢复，请选择“不再等待”；否则请选择“立即唤醒显示器”。"
+          }
+        }
+      }
+    },
+    "Automatically turn off displays after a period of inactivity" : {
+      "comment" : "Help text for idle timer toggle when the action is Sleep & lock",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Displays nach einer Phase der Inaktivität automatisch ausschalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically turn off displays after a period of inactivity"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apaga las pantallas automáticamente después de un período de inactividad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Éteindre automatiquement les écrans après une période d’inactivité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Spegne automaticamente i display dopo un periodo di inattività"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "一定時間操作がないとディスプレイを自動的にオフにする"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "일정 시간 비활성 후 자동으로 디스플레이 끄기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beeldschermen automatisch uitzetten na een periode van inactiviteit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desligar os monitores automaticamente após um período de inatividade"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Automatski isključi ekrane nakon perioda neaktivnosti"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在一段时间不活动后自动关闭显示器"
+          }
+        }
+      }
+    },
+    "Choose Yes only if you can see the picture on every monitor. Dimmerly then stops trying to wake them." : {
+      "comment" : "Message of the confirmation before Dimmerly stops waiting for a monitor wake.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„Ja“ nur wählen, wenn auf jedem Monitor das Bild zu sehen ist. Dimmerly versucht dann nicht mehr, sie aufzuwecken."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Yes only if you can see the picture on every monitor. Dimmerly then stops trying to wake them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige «Sí» solo si ves la imagen en todos los monitores. Dimmerly dejará entonces de intentar reactivarlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez « Oui » uniquement si l’image est visible sur chaque moniteur. Dimmerly cessera alors d’essayer de les réactiver."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scegli «Sì» solo se vedi l’immagine su ogni monitor. Dimmerly smetterà quindi di provare a riattivarli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "すべてのモニターで映像が見える場合にのみ「はい」を選択してください。その後、Dimmerlyはモニターを復帰させる操作をやめます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모든 모니터에서 화면이 보이는 경우에만 ‘예’를 선택하십시오. 그러면 Dimmerly에서 모니터 깨우기를 더 이상 시도하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kies alleen ‘Ja’ als je op elke monitor beeld ziet. Dimmerly probeert ze dan niet meer te activeren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escolha “Sim” apenas se você vê a imagem em todos os monitores. O Dimmerly então para de tentar reativá-los."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Izaberi „Da“ samo ako vidiš sliku na svakom monitoru. Dimmerly zatim prestaje da pokušava da ih probudi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "仅当每台显示器都能看到画面时，才选择“是”。之后 Dimmerly 将不再尝试唤醒它们。"
+          }
+        }
+      }
+    },
     "Clear Shortcut for %@" : {
       "comment" : "Accessibility label: button that removes a preset's keyboard shortcut",
       "localizations" : {
@@ -143,6 +356,77 @@
         }
       }
     },
+    "Follow the macOS display sleep timer" : {
+      "comment" : "Toggle: the Idle Timer follows the macOS display sleep timeout and starts monitor standby shortly before it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dem Display-Ruhezustand-Timer von macOS folgen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow the macOS display sleep timer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seguir el temporizador de reposo de pantalla de macOS"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suivre la minuterie de veille des écrans de macOS"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Segui il timer di sospensione dei display di macOS"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "macOSのディスプレイスリープタイマーに従う"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "macOS 디스플레이 잠자기 타이머 따르기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "De sluimerstandtimer van macOS volgen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seguir o temporizador de repouso de monitores do macOS"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Prati macOS tajmer za uspavljivanje ekrana"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "跟随 macOS 的显示器休眠计时"
+          }
+        }
+      }
+    },
     "If this Mac isn't connected to that input, the display shows \"No Signal\" until you switch it back with the monitor's own buttons." : {
       "comment" : "Confirmation message: switching a monitor's input source",
       "localizations" : {
@@ -210,6 +494,148 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果此 Mac 未连接到该输入，显示器会显示“无信号”，直到使用显示器本身的按钮切回原输入源。"
+          }
+        }
+      }
+    },
+    "If your monitors show “No signal” after Turn Displays Off, choose Test Standby… for each one. All connected monitors must pass." : {
+      "comment" : "Settings caption shown when connected monitors can be tested.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeigen die Monitore nach „Displays ausschalten“ „Kein Signal“ an, „Standby testen…“ für jeden einzelnen wählen. Alle angeschlossenen Monitore müssen bestehen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If your monitors show “No signal” after Turn Displays Off, choose Test Standby… for each one. All connected monitors must pass."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Si tus monitores muestran «Sin señal» tras Apagar pantallas, elige «Probar el modo de espera…» para cada uno. Todos los monitores conectados deben superar la prueba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Si vos moniteurs affichent « Aucun signal » après « Éteindre les écrans », choisissez « Tester le mode veille… » pour chacun. Tous les moniteurs connectés doivent réussir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se i tuoi monitor mostrano «Nessun segnale» dopo «Spegni i display», scegli «Testa lo standby…» per ciascuno. Tutti i monitor collegati devono superare il test."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「ディスプレイをオフにする」の後にモニターに「信号なし」と表示される場合は、各モニターで「スタンバイをテスト…」を選択してください。接続中のすべてのモニターが合格する必要があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‘디스플레이 끄기’ 후 모니터에 ‘신호 없음’이 표시되면 각 모니터에서 ‘대기 모드 테스트…’를 선택하십시오. 연결된 모든 모니터가 통과해야 합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tonen je monitoren ‘Geen signaal’ na ‘Beeldschermen uitzetten’, kies dan ‘Test stand-by…’ voor elke monitor. Alle aangesloten monitoren moeten slagen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se seus monitores mostram “Sem sinal” após Desligar monitores, escolha “Testar modo de espera…” para cada um. Todos os monitores conectados precisam passar."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ako tvoji monitori prikazuju „Nema signala“ nakon „Isključi ekrane“, izaberi „Testiraj pripravnost…“ za svaki. Svi povezani monitori moraju da prođu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "如果在“关闭显示器”后显示器出现“无信号”，请对每台显示器选择“测试待机…”。所有已连接的显示器都必须通过。"
+          }
+        }
+      }
+    },
+    "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout." : {
+      "comment" : "Caption under the Idle Timer follow toggle.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Statt eine feste Zeit abzuwarten, startet der Monitor-Standby einige Sekunden bevor macOS die Displays ausschalten würde. Es werden nur Monitore verwendet, die den Standby-Test bestanden haben. Andernfalls gilt weiter die Wartezeit von macOS."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En lugar de esperar un tiempo fijo, activa el modo de espera de los monitores unos segundos antes de que macOS apague las pantallas. Solo se usan los monitores que han superado la prueba de espera. Si no, macOS mantiene su propio tiempo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Au lieu d’attendre un délai fixe, active le mode veille des moniteurs quelques secondes avant que macOS n’éteigne les écrans. Seuls les moniteurs qui ont réussi le test de veille sont utilisés. Sinon, macOS conserve son propre délai."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Invece di attendere un tempo fisso, avvia lo standby dei monitor qualche secondo prima che macOS spenga i display. Vengono usati solo i monitor che hanno superato il test dello standby. In caso contrario, macOS mantiene il proprio intervallo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "一定時間を待つ代わりに、macOSがディスプレイをオフにする数秒前にモニターのスタンバイを開始します。スタンバイのテストに合格したモニターのみが対象です。それ以外の場合は、macOS自身のタイムアウトが適用されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "정해진 시간을 기다리는 대신, macOS가 디스플레이를 끄기 몇 초 전에 모니터 대기 모드를 시작합니다. 대기 모드 테스트를 통과한 모니터만 사용됩니다. 그렇지 않으면 macOS의 자체 시간 제한이 적용됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In plaats van een vaste tijd te wachten, start de stand-by van monitoren enkele seconden voordat macOS de beeldschermen uitzet. Alleen monitoren die de stand-by-test hebben doorstaan, worden gebruikt. Anders blijft de eigen time-out van macOS gelden."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Em vez de aguardar um tempo fixo, ativa o modo de espera dos monitores alguns segundos antes de o macOS desligar os monitores. Somente monitores aprovados no teste de espera são usados. Caso contrário, o macOS mantém o próprio tempo limite."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Umesto čekanja određenog vremena, pokreće pripravnost monitora nekoliko sekundi pre nego što macOS isključi ekrane. Koriste se samo monitori koji su prošli test pripravnosti. U suprotnom macOS zadržava sopstveno vreme."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "不是等待固定时间，而是在 macOS 关闭显示器前几秒启动显示器待机。仅使用已通过待机测试的显示器；否则仍由 macOS 按自己的超时设置执行。"
           }
         }
       }
@@ -427,6 +853,219 @@
         }
       }
     },
+    "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep." : {
+      "comment" : "Settings status when the standby recovery journal is unusable.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor-Standby ist pausiert, weil Dimmerly seinen Wiederherstellungseintrag nicht lesen oder speichern konnte. „Displays ausschalten“ nutzt den normalen Ruhezustand der Displays."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El modo de espera de los monitores está en pausa porque Dimmerly no ha podido leer ni guardar su registro de recuperación. Apagar pantallas utiliza la suspensión normal de las pantallas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le mode veille des moniteurs est suspendu, car Dimmerly n’a pas pu lire ni enregistrer son fichier de récupération. « Éteindre les écrans » utilise la mise en veille normale des écrans."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lo standby dei monitor è in pausa perché Dimmerly non è riuscito a leggere o salvare il proprio registro di ripristino. «Spegni i display» usa la normale sospensione dei display."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerlyが復旧用の記録を読み取れなかった、または保存できなかったため、モニターのスタンバイは一時停止中です。「ディスプレイをオフにする」には通常のディスプレイスリープが使われます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly에서 복구 기록을 읽거나 저장할 수 없어 모니터 대기 모드가 일시 중지되었습니다. ‘디스플레이 끄기’는 일반 디스플레이 잠자기를 사용합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stand-by voor monitoren is gepauzeerd omdat Dimmerly het herstelbestand niet kon lezen of opslaan. ‘Beeldschermen uitzetten’ gebruikt de normale sluimerstand van beeldschermen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modo de espera dos monitores está pausado porque o Dimmerly não conseguiu ler nem salvar o registro de recuperação. Desligar monitores usa o repouso normal dos monitores."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pripravnost monitora je pauzirana jer Dimmerly nije mogao da pročita ili sačuva svoj zapis za oporavak. „Isključi ekrane“ koristi uobičajeno uspavljivanje ekrana."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "由于 Dimmerly 无法读取或保存其恢复记录，显示器待机已暂停。“关闭显示器”将使用普通的显示器休眠。"
+          }
+        }
+      }
+    },
+    "Monitor standby is unavailable because Dimmerly’s helper can’t start. Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly." : {
+      "comment" : "Settings status when the crash-recovery helper is missing or cannot start.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor-Standby ist nicht verfügbar, weil der Helfer von Dimmerly nicht starten kann. „Displays ausschalten“ nutzt den normalen Ruhezustand der Displays. Dimmerly neu installieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor standby is unavailable because Dimmerly’s helper can’t start. Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El modo de espera de los monitores no está disponible porque el ayudante de Dimmerly no puede iniciarse. Apagar pantallas usa la suspensión normal de las pantallas. Prueba a reinstalar Dimmerly."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le mode veille des moniteurs est indisponible, car l’assistant de Dimmerly ne peut pas démarrer. « Éteindre les écrans » utilise la mise en veille normale des écrans. Essayez de réinstaller Dimmerly."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lo standby dei monitor non è disponibile perché l’helper di Dimmerly non riesce ad avviarsi. «Spegni i display» usa la normale sospensione dei display. Prova a reinstallare Dimmerly."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerlyのヘルパーを起動できないため、モニターのスタンバイは使用できません。「ディスプレイをオフにする」には通常のディスプレイスリープが使われます。Dimmerlyを再インストールしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly 도우미를 시작할 수 없어 모니터 대기 모드를 사용할 수 없습니다. ‘디스플레이 끄기’는 일반 디스플레이 잠자기를 사용합니다. Dimmerly를 다시 설치해 보십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stand-by voor monitoren is niet beschikbaar omdat de hulpproces van Dimmerly niet kan starten. ‘Beeldschermen uitzetten’ gebruikt de normale sluimerstand. Probeer Dimmerly opnieuw te installeren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modo de espera dos monitores não está disponível porque o auxiliar do Dimmerly não consegue iniciar. Desligar monitores usa o repouso normal dos monitores. Tente reinstalar o Dimmerly."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pripravnost monitora nije dostupna jer pomoćni program Dimmerly-ja ne može da se pokrene. „Isključi ekrane“ koristi uobičajeno uspavljivanje ekrana. Pokušaj da ponovo instaliraš Dimmerly."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "由于 Dimmerly 的辅助程序无法启动，显示器待机不可用。“关闭显示器”将使用普通的显示器休眠。请尝试重新安装 Dimmerly。"
+          }
+        }
+      }
+    },
+    "No connected monitor can use standby yet." : {
+      "comment" : "Caption shown when no connected monitor is eligible for the standby test.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kein angeschlossener Monitor kann Standby bisher verwenden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connected monitor can use standby yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ningún monitor conectado puede usar todavía el modo de espera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucun moniteur connecté ne peut encore utiliser le mode veille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nessun monitor collegato può ancora usare lo standby."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続中のモニターはまだスタンバイを使用できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "연결된 모니터 중 아직 대기 모드를 사용할 수 있는 모니터가 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Geen van de aangesloten monitoren kan stand-by al gebruiken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nenhum monitor conectado pode usar o modo de espera ainda."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nijedan povezani monitor još ne može da koristi pripravnost."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "已连接的显示器暂时都无法使用待机模式。"
+          }
+        }
+      }
+    },
     "Port %@ is in use by another app, so Local Control is off." : {
       "comment" : "Settings > General > Local Control: shown when the switch is on but the network port is taken. %@ is the port number, such as 47321",
       "localizations" : {
@@ -494,6 +1133,858 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "端口 %@ 已被其他 App 占用，因此本地控制已关闭。"
+          }
+        }
+      }
+    },
+    "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays." : {
+      "comment" : "Settings caption naming the monitors standby supports and what happens with any other display.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Standby funktioniert auf Macs mit Apple Silicon mit dem Philips PHL 276E8V und dem Monitor, der sich als „ANMITE“ meldet. Ist ein anderes Display angeschlossen, auch ein eingebautes, nutzt „Displays ausschalten“ für alle Displays den normalen Ruhezustand."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El modo de espera funciona en Mac con Apple Silicon con el Philips PHL 276E8V y con el monitor que se identifica como «ANMITE». Si hay conectada cualquier otra pantalla, incluida una integrada, Apagar pantallas usa la suspensión normal en todas las pantallas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le mode veille fonctionne sur les Mac Apple Silicon avec le Philips PHL 276E8V et le moniteur qui s’identifie comme « ANMITE ». Si un autre écran est connecté, y compris un écran intégré, « Éteindre les écrans » utilise la mise en veille normale pour tous les écrans."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lo standby funziona sui Mac con Apple Silicon con il Philips PHL 276E8V e con il monitor che si identifica come «ANMITE». Se è collegato un altro display, anche integrato, «Spegni i display» usa la normale sospensione per tutti i display."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "スタンバイは、Apple Siliconを搭載したMacで、Philips PHL 276E8Vと「ANMITE」と表示されるモニターで動作します。内蔵ディスプレイを含め、それ以外のディスプレイが接続されている場合、「ディスプレイをオフにする」はすべてのディスプレイで通常のディスプレイスリープを使います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "대기 모드는 Apple Silicon Mac에서 Philips PHL 276E8V와 ‘ANMITE’로 인식되는 모니터에서 작동합니다. 내장 디스플레이를 포함해 다른 디스플레이가 연결되어 있으면 ‘디스플레이 끄기’는 모든 디스플레이에 일반 디스플레이 잠자기를 사용합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stand-by werkt op Macs met Apple Silicon met de Philips PHL 276E8V en de monitor die zich meldt als ‘ANMITE’. Is er een ander beeldscherm aangesloten, ook een ingebouwd scherm, dan gebruikt ‘Beeldschermen uitzetten’ voor alle beeldschermen de normale sluimerstand."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modo de espera funciona em Macs com Apple Silicon com o Philips PHL 276E8V e com o monitor que se identifica como “ANMITE”. Se qualquer outro monitor estiver conectado, inclusive um integrado, Desligar monitores usa o repouso normal em todos os monitores."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pripravnost radi na Mac računarima sa Apple Silicon čipom sa monitorima Philips PHL 276E8V i onim koji se prijavljuje kao „ANMITE“. Ako je povezan bilo koji drugi ekran, uključujući ugrađeni, „Isključi ekrane“ koristi uobičajeno uspavljivanje za sve ekrane."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "待机适用于搭载 Apple 芯片的 Mac，以及 Philips PHL 276E8V 和识别为“ANMITE”的显示器。如果连接了任何其他显示器（包括内置显示器），“关闭显示器”会对所有显示器使用普通的显示器休眠。"
+          }
+        }
+      }
+    },
+    "Stop Waiting" : {
+      "comment" : "Button: stop waiting for an unconfirmed monitor wake because the picture is back.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nicht mehr warten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Waiting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dejar de esperar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ne plus attendre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Smetti di attendere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "待つのをやめる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "기다리지 않기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Niet meer wachten"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parar de esperar"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Prestani da čekaš"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "不再等待"
+          }
+        }
+      }
+    },
+    "Dimmerly couldn’t confirm that a monitor woke from standby and keeps trying. Until then, with Sleep & lock selected, Turn Displays Off and the Idle Timer lock your Mac and then dim the screens. Your Mac stays awake for up to 8 hours. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now or reconnect the monitor’s video cable." : {
+      "comment" : "Settings status once a monitor wake has stayed unconfirmed for a minute.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly konnte nicht bestätigen, dass ein Monitor aus dem Standby aufgewacht ist, und versucht es weiter. Bis dahin sperren „Displays ausschalten“ und der Inaktivitäts-Timer bei „Ruhezustand und sperren“ zuerst den Mac und dimmen dann die Bildschirme. Der Mac bleibt bis zu 8 Stunden wach. Ist das Bild wieder da, „Nicht mehr warten“ wählen. Andernfalls „Monitore jetzt aufwecken“ wählen oder das Videokabel des Monitors erneut anschließen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmerly couldn’t confirm that a monitor woke from standby and keeps trying. Until then, with Sleep & lock selected, Turn Displays Off and the Idle Timer lock your Mac and then dim the screens. Your Mac stays awake for up to 8 hours. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now or reconnect the monitor’s video cable."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly no ha podido confirmar que un monitor haya salido del modo de espera y sigue intentándolo. Hasta entonces, con «Suspender y bloquear» seleccionado, «Apagar pantallas» y el temporizador de inactividad bloquean el Mac y después atenúan las pantallas. El Mac permanece activo hasta 8 horas. Si la imagen ha vuelto, elige «Dejar de esperar». Si no, elige «Reactivar monitores ahora» o vuelve a conectar el cable de vídeo del monitor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly n’a pas pu confirmer qu’un moniteur était sorti du mode veille et continue d’essayer. D’ici là, si « Veille et verrouillage » est sélectionné, « Éteindre les écrans » et la minuterie d’inactivité verrouillent le Mac, puis assombrissent les écrans. Le Mac reste actif jusqu’à 8 heures. Si l’image est revenue, choisissez « Ne plus attendre ». Sinon, choisissez « Réactiver les moniteurs » ou rebranchez le câble vidéo du moniteur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly non ha potuto confermare che un monitor si sia riattivato dallo standby e continua a provare. Fino ad allora, con «Standby e blocco» selezionato, «Spegni i display» e il timer di inattività bloccano il Mac e poi oscurano gli schermi. Il Mac rimane attivo fino a 8 ore. Se l’immagine è tornata, scegli «Smetti di attendere». Altrimenti scegli «Riattiva i monitor ora» o ricollega il cavo video del monitor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerlyは、モニターがスタンバイから復帰したことを確認できず、再試行を続けています。確認できるまで、「スリープとロック」を選択している場合、「ディスプレイをオフにする」とアイドルタイマーはMacをロックしてから画面を暗くします。Macは最長8時間スリープしません。映像が戻っている場合は「待つのをやめる」を選択してください。戻っていない場合は「今すぐモニターを復帰」を選択するか、モニターの映像ケーブルを接続し直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly에서 모니터가 대기 모드에서 깨어났는지 확인할 수 없어 계속 시도하고 있습니다. 확인될 때까지 ‘잠자기 및 잠금’이 선택되어 있으면 ‘디스플레이 끄기’와 유휴 타이머는 Mac을 잠근 다음 화면을 어둡게 합니다. Mac은 최대 8시간 동안 잠자기 상태로 전환되지 않습니다. 화면이 다시 표시되었으면 ‘기다리지 않기’를 선택하십시오. 그렇지 않으면 ‘지금 모니터 깨우기’를 선택하거나 모니터의 비디오 케이블을 다시 연결하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly kon niet bevestigen dat een monitor uit stand-by kwam en blijft het proberen. Tot die tijd vergrendelen ‘Beeldschermen uitzetten’ en de inactiviteitstimer bij ‘Sluimer en vergrendel’ eerst je Mac en dimmen ze daarna de schermen. Je Mac blijft maximaal 8 uur actief. Is het beeld terug, kies dan ‘Niet meer wachten’. Zo niet, kies dan ‘Monitoren nu activeren’ of sluit de videokabel van de monitor opnieuw aan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Dimmerly não conseguiu confirmar se um monitor saiu do modo de espera e continua tentando. Até lá, com “Repouso e bloqueio” selecionado, “Desligar monitores” e o temporizador de inatividade bloqueiam o Mac e depois escurecem as telas. O Mac fica ativo por até 8 horas. Se a imagem voltou, escolha “Parar de esperar”. Caso contrário, escolha “Reativar monitores agora” ou reconecte o cabo de vídeo do monitor."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly nije mogao da potvrdi da se neki monitor probudio iz režima pripravnosti i nastavlja da pokušava. Do tada, kada je izabrano „Uspavaj i zaključaj“, „Isključi ekrane“ i tajmer neaktivnosti prvo zaključavaju Mac, a zatim zatamnjuju ekrane. Mac ostaje budan do 8 sati. Ako se slika vratila, izaberi „Prestani da čekaš“. Ako nije, izaberi „Probudi monitore sada“ ili ponovo priključi video-kabl monitora."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly 无法确认某台显示器是否已从待机状态唤醒，正在继续尝试。在确认之前，如果选择了“睡眠并锁定”，“关闭显示器”和空闲计时器会先锁定 Mac，然后调暗屏幕。Mac 最多可保持 8 小时不进入睡眠。如果画面已恢复，请选择“不再等待”。否则，请选择“立即唤醒显示器”，或重新连接该显示器的视频线。"
+          }
+        }
+      }
+    },
+    "Dimmerly couldn’t confirm that a monitor woke from standby. Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable. Until then, with Sleep & lock selected, Turn Displays Off and the Idle Timer lock your Mac and then dim the screens. If the picture is back, choose Stop Waiting in the Displays settings." : {
+      "comment" : "Explanation and recovery instructions when Dimmerly cannot verify wake from standby",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly konnte nicht bestätigen, dass ein Monitor aus dem Standby aufgewacht ist. Zum erneuten Versuch eine Taste drücken oder klicken. Wenn das Bild schwarz bleibt, das Videokabel des Monitors erneut anschließen. Bis dahin sperren „Displays ausschalten“ und der Inaktivitäts-Timer bei „Ruhezustand und sperren“ zuerst den Mac und dimmen dann die Bildschirme. Ist das Bild wieder da, in den Einstellungen unter „Bildschirme“ „Nicht mehr warten“ wählen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmerly couldn’t confirm that a monitor woke from standby. Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable. Until then, with Sleep & lock selected, Turn Displays Off and the Idle Timer lock your Mac and then dim the screens. If the picture is back, choose Stop Waiting in the Displays settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly no ha podido confirmar que un monitor haya salido del modo de espera. Pulsa una tecla o haz clic para volver a intentarlo. Si la pantalla sigue en negro, vuelve a conectar el cable de vídeo del monitor. Hasta entonces, con «Suspender y bloquear» seleccionado, «Apagar pantallas» y el temporizador de inactividad bloquean el Mac y después atenúan las pantallas. Si la imagen ha vuelto, elige «Dejar de esperar» en los ajustes de Pantallas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly n’a pas pu confirmer qu’un moniteur soit sorti du mode veille. Appuyez sur une touche ou cliquez pour réessayer. Si l’écran reste noir, rebranchez le câble vidéo du moniteur. D’ici là, si « Veille et verrouillage » est sélectionné, « Éteindre les écrans » et la minuterie d’inactivité verrouillent le Mac, puis assombrissent les écrans. Si l’image est revenue, choisissez « Ne plus attendre » dans les réglages Écrans."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly non ha potuto confermare che un monitor si sia riattivato dallo standby. Premi un tasto o fai clic per riprovare. Se lo schermo resta nero, ricollega il cavo video del monitor. Fino ad allora, con «Standby e blocco» selezionato, «Spegni i display» e il timer di inattività bloccano il Mac e poi oscurano gli schermi. Se l’immagine è tornata, scegli «Smetti di attendere» nelle impostazioni Schermi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerlyは、モニターがスタンバイ状態から復帰したかどうかを確認できませんでした。キーを押すかクリックして、もう一度お試しください。画面が黒いままの場合は、モニターの映像ケーブルを接続し直してください。確認できるまで、「スリープとロック」を選択している場合、「ディスプレイをオフにする」とアイドルタイマーはMacをロックしてから画面を暗くします。映像が戻っている場合は、「ディスプレイ」設定で「待つのをやめる」を選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly에서 모니터가 대기 모드에서 깨어났는지 확인할 수 없었습니다. 키를 누르거나 클릭하여 다시 시도하십시오. 화면이 계속 검은색이면 모니터의 비디오 케이블을 다시 연결하십시오. 확인될 때까지 ‘잠자기 및 잠금’이 선택되어 있으면 ‘디스플레이 끄기’와 유휴 타이머는 Mac을 잠근 다음 화면을 어둡게 합니다. 화면이 다시 표시되었으면 디스플레이 설정에서 ‘기다리지 않기’를 선택하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly kon niet bevestigen dat een monitor uit stand-by kwam. Druk op een toets of klik om het opnieuw te proberen. Blijft het scherm zwart? Sluit de videokabel van de monitor dan opnieuw aan. Tot die tijd vergrendelen ‘Beeldschermen uitzetten’ en de inactiviteitstimer bij ‘Sluimer en vergrendel’ eerst je Mac en dimmen ze daarna de schermen. Is het beeld terug, kies dan ‘Niet meer wachten’ in de instellingen voor Schermen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Dimmerly não conseguiu confirmar se um monitor saiu do modo de espera. Pressione uma tecla ou clique para tentar novamente. Se a tela continuar preta, reconecte o cabo de vídeo do monitor. Até lá, com “Repouso e bloqueio” selecionado, “Desligar monitores” e o temporizador de inatividade bloqueiam o Mac e depois escurecem as telas. Se a imagem voltou, escolha “Parar de esperar” nos ajustes de Telas."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly nije mogao da potvrdi da li se neki monitor probudio iz režima pripravnosti. Pritisni taster ili klikni da pokušaš ponovo. Ako ekran ostane crn, ponovo priključi video-kabl monitora. Do tada, kada je izabrano „Uspavaj i zaključaj“, „Isključi ekrane“ i tajmer neaktivnosti prvo zaključavaju Mac, a zatim zatamnjuju ekrane. Ako se slika vratila, izaberi „Prestani da čekaš“ u podešavanjima Ekrani."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly 无法确认某台显示器是否已从待机状态唤醒。按键或点按即可重试。如果屏幕仍然是黑的，请重新连接该显示器的视频线。在确认之前，如果选择了“睡眠并锁定”，“关闭显示器”和空闲计时器会先锁定 Mac，然后调暗屏幕。如果画面已恢复，请在“显示器”设置中选择“不再等待”。"
+          }
+        }
+      }
+    },
+    "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record." : {
+      "comment" : "Settings status when the standby recovery journal is unusable and a monitor may still be in standby.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor-Standby ist pausiert, weil Dimmerly seinen Wiederherstellungseintrag nicht lesen oder speichern konnte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El modo de espera de los monitores está en pausa porque Dimmerly no ha podido leer ni guardar su registro de recuperación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le mode veille des moniteurs est suspendu, car Dimmerly n’a pas pu lire ni enregistrer son fichier de récupération."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lo standby dei monitor è in pausa perché Dimmerly non è riuscito a leggere o salvare il proprio registro di ripristino."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerlyが復旧用の記録を読み取れなかった、または保存できなかったため、モニターのスタンバイは一時停止中です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly에서 복구 기록을 읽거나 저장할 수 없어 모니터 대기 모드가 일시 중지되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stand-by voor monitoren is gepauzeerd omdat Dimmerly het herstelbestand niet kon lezen of opslaan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modo de espera dos monitores está pausado porque o Dimmerly não conseguiu ler nem salvar o registro de recuperação."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pripravnost monitora je pauzirana jer Dimmerly nije mogao da pročita ili sačuva svoj zapis za oporavak."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "由于 Dimmerly 无法读取或保存其恢复记录，显示器待机已暂停。"
+          }
+        }
+      }
+    },
+    "Couldn’t Lock Your Mac" : {
+      "comment" : "Title of the alert when the lock failed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac konnte nicht gesperrt werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t Lock Your Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido bloquear el Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de verrouiller le Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossibile bloccare il Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Macをロックできませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac을 잠글 수 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac kon niet worden vergrendeld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não foi possível bloquear o Mac"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac nije mogao da se zaključa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "无法锁定 Mac"
+          }
+        }
+      }
+    },
+    "Dimmerly left the screens on because your Mac isn’t locked. Display sleep isn’t available until a monitor is confirmed awake. To lock your Mac yourself, press ⌃⌘Q." : {
+      "comment" : "Explanation when Dimmerly wanted to lock and dim, and the lock was not confirmed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly hat die Bildschirme eingeschaltet gelassen, weil der Mac nicht gesperrt ist. Der Ruhezustand der Displays ist erst wieder verfügbar, wenn das Aufwachen eines Monitors bestätigt ist. Zum Sperren des Mac ⌃⌘Q drücken."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmerly left the screens on because your Mac isn’t locked. Display sleep isn’t available until a monitor is confirmed awake. To lock your Mac yourself, press ⌃⌘Q."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly ha dejado las pantallas encendidas porque el Mac no está bloqueado. El reposo de las pantallas no estará disponible hasta que se confirme que un monitor está activo. Para bloquear el Mac, pulsa ⌃⌘Q."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly a laissé les écrans allumés, car le Mac n’est pas verrouillé. La mise en veille des écrans n’est pas disponible tant que la réactivation d’un moniteur n’est pas confirmée. Pour verrouiller le Mac, appuyez sur ⌃⌘Q."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly ha lasciato gli schermi accesi perché il Mac non è bloccato. La sospensione dei display non è disponibile finché non è confermata la riattivazione di un monitor. Per bloccare il Mac, premi ⌃⌘Q."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Macがロックされていないため、Dimmerlyは画面をオンのままにしました。モニターの復帰が確認されるまで、ディスプレイスリープは使用できません。Macをロックするには、⌃⌘Qを押してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac이 잠기지 않아 Dimmerly에서 화면을 켜 둔 상태로 유지했습니다. 모니터가 깨어난 것이 확인될 때까지 디스플레이 잠자기를 사용할 수 없습니다. Mac을 직접 잠그려면 ⌃⌘Q를 누르십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly heeft de schermen aan gelaten omdat je Mac niet is vergrendeld. De sluimerstand van beeldschermen is pas beschikbaar als bevestigd is dat een monitor actief is. Druk op ⌃⌘Q om je Mac zelf te vergrendelen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Dimmerly deixou as telas ligadas porque o Mac não está bloqueado. O repouso dos monitores só fica disponível quando a reativação de um monitor for confirmada. Para bloquear o Mac, pressione ⌃⌘Q."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly je ostavio ekrane uključene jer Mac nije zaključan. Uspavljivanje ekrana nije dostupno dok se ne potvrdi da je monitor budan. Da zaključaš Mac, pritisni ⌃⌘Q."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "由于 Mac 未锁定，Dimmerly 保持屏幕开启。在确认显示器已唤醒之前，无法使用显示器休眠。要自行锁定 Mac，请按 ⌃⌘Q。"
+          }
+        }
+      }
+    },
+    "Dimmerly lost its record of which monitor was in standby. Choose Yes only if you can see the picture on every monitor. Otherwise choose Not Yet. Dimmerly then keeps trying to wake them, and your Mac stays awake for up to 8 hours." : {
+      "comment" : "Message of the question asked after the standby recovery record was lost.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly hat den Eintrag verloren, welcher Monitor im Standby war. „Ja“ nur wählen, wenn auf jedem Monitor das Bild zu sehen ist. Andernfalls „Noch nicht“ wählen. Dimmerly versucht dann weiter, sie aufzuwecken, und der Mac bleibt bis zu 8 Stunden wach."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmerly lost its record of which monitor was in standby. Choose Yes only if you can see the picture on every monitor. Otherwise choose Not Yet. Dimmerly then keeps trying to wake them, and your Mac stays awake for up to 8 hours."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly ha perdido el registro de qué monitor estaba en modo de espera. Elige «Sí» solo si ves la imagen en todos los monitores. Si no, elige «Todavía no». Dimmerly seguirá intentando reactivarlos y el Mac permanecerá activo hasta 8 horas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly a perdu l’information indiquant quel moniteur était en mode veille. Choisissez « Oui » uniquement si l’image est visible sur chaque moniteur. Sinon, choisissez « Pas encore ». Dimmerly continuera alors d’essayer de les réactiver et le Mac restera actif jusqu’à 8 heures."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly ha perso il registro che indicava quale monitor era in standby. Scegli «Sì» solo se vedi l’immagine su ogni monitor. Altrimenti scegli «Non ancora». Dimmerly continuerà a provare a riattivarli e il Mac rimarrà attivo fino a 8 ore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "どのモニターがスタンバイだったかの記録が失われました。すべてのモニターで映像が見える場合にのみ「はい」を選択してください。それ以外の場合は「まだ」を選択してください。Dimmerlyは復帰の再試行を続け、Macは最長8時間スリープしません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "어떤 모니터가 대기 모드였는지에 대한 기록이 손실되었습니다. 모든 모니터에서 화면이 보이는 경우에만 ‘예’를 선택하십시오. 그렇지 않으면 ‘아직 아님’을 선택하십시오. 그러면 Dimmerly에서 모니터 깨우기를 계속 시도하고 Mac은 최대 8시간 동안 잠자기 상태로 전환되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly is kwijt welke monitor in stand-by stond. Kies alleen ‘Ja’ als je op elke monitor beeld ziet. Kies anders ‘Nog niet’. Dimmerly blijft dan proberen ze te activeren en je Mac blijft maximaal 8 uur actief."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Dimmerly perdeu o registro de qual monitor estava no modo de espera. Escolha “Sim” apenas se você vê a imagem em todos os monitores. Caso contrário, escolha “Ainda não”. O Dimmerly continua tentando reativá-los, e o Mac fica ativo por até 8 horas."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly je izgubio zapis o tome koji je monitor bio u pripravnosti. Izaberi „Da“ samo ako vidiš sliku na svakom monitoru. U suprotnom izaberi „Još ne“. Dimmerly zatim nastavlja da pokušava da ih probudi, a Mac ostaje budan do 8 sati."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly 丢失了哪台显示器处于待机状态的记录。仅当每台显示器都能看到画面时，才选择“是”。否则请选择“还没有”。Dimmerly 会继续尝试唤醒它们，Mac 最多可保持 8 小时不进入睡眠。"
+          }
+        }
+      }
+    },
+    "Not Yet" : {
+      "comment" : "Button: not every monitor shows a picture",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Noch nicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todavía no"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pas encore"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Non ancora"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "まだ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "아직 아님"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nog niet"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ainda não"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Još ne"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "还没有"
+          }
+        }
+      }
+    },
+    "Monitor standby is off because a monitor stopped responding to Dimmerly. Quit and reopen Dimmerly. If the monitor stays black, reconnect its video cable first. Until then, brightness changes on your monitors may have to wait." : {
+      "comment" : "Settings status after a standby command got stuck in the display driver.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor-Standby ist ausgeschaltet, weil ein Monitor nicht mehr auf Dimmerly reagiert. Dimmerly beenden und erneut öffnen. Bleibt der Monitor schwarz, zuerst sein Videokabel erneut anschließen. Bis dahin können Helligkeitsänderungen an den Monitoren verzögert sein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor standby is off because a monitor stopped responding to Dimmerly. Quit and reopen Dimmerly. If the monitor stays black, reconnect its video cable first. Until then, brightness changes on your monitors may have to wait."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El modo de espera de los monitores está desactivado porque un monitor dejó de responder a Dimmerly. Sal de Dimmerly y vuelve a abrirlo. Si el monitor sigue en negro, vuelve a conectar antes su cable de vídeo. Hasta entonces, los cambios de brillo de los monitores pueden tardar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le mode veille des moniteurs est désactivé, car un moniteur ne répond plus à Dimmerly. Quittez Dimmerly, puis rouvrez-le. Si le moniteur reste noir, rebranchez d’abord son câble vidéo. D’ici là, les changements de luminosité des moniteurs peuvent être retardés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lo standby dei monitor è disattivato perché un monitor non risponde più a Dimmerly. Esci da Dimmerly e riaprilo. Se il monitor resta nero, ricollega prima il suo cavo video. Fino ad allora, le modifiche alla luminosità dei monitor potrebbero subire ritardi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "モニターがDimmerlyに応答しなくなったため、モニターのスタンバイはオフになっています。Dimmerlyを終了してから開き直してください。モニターが黒いままの場合は、先に映像ケーブルを接続し直してください。それまでは、モニターの明るさの変更に時間がかかることがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모니터가 Dimmerly에 응답하지 않아 모니터 대기 모드가 꺼졌습니다. Dimmerly를 종료하고 다시 여십시오. 모니터가 계속 검은색이면 먼저 비디오 케이블을 다시 연결하십시오. 그때까지 모니터의 밝기 변경이 지연될 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stand-by voor monitoren is uitgeschakeld omdat een monitor niet meer op Dimmerly reageert. Stop Dimmerly en open het opnieuw. Blijft de monitor zwart, sluit dan eerst de videokabel opnieuw aan. Tot die tijd kunnen helderheidswijzigingen op je monitoren op zich laten wachten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modo de espera dos monitores está desativado porque um monitor parou de responder ao Dimmerly. Encerre e reabra o Dimmerly. Se o monitor continuar preto, reconecte antes o cabo de vídeo. Até lá, as alterações de brilho nos monitores podem demorar."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pripravnost monitora je isključena jer jedan monitor više ne odgovara na Dimmerly. Zatvori Dimmerly i ponovo ga otvori. Ako monitor ostane crn, prvo ponovo priključi njegov video-kabl. Do tada promene osvetljenosti na monitorima mogu da kasne."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "由于某台显示器不再响应 Dimmerly，显示器待机已关闭。请退出并重新打开 Dimmerly。如果该显示器仍然是黑的，请先重新连接其视频线。在此之前，显示器的亮度更改可能会延迟。"
+          }
+        }
+      }
+    },
+    "Stop Waiting isn’t available yet because a standby command may still reach the monitor. If this doesn’t change, quit and reopen Dimmerly once the picture is back." : {
+      "comment" : "Settings caption under the disabled Stop Waiting button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„Nicht mehr warten“ ist noch nicht verfügbar, weil ein Standby-Befehl den Monitor noch erreichen kann. Wenn das so bleibt, Dimmerly beenden und erneut öffnen, sobald das Bild wieder da ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Waiting isn’t available yet because a standby command may still reach the monitor. If this doesn’t change, quit and reopen Dimmerly once the picture is back."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«Dejar de esperar» aún no está disponible porque una orden de espera todavía puede llegar al monitor. Si esto no cambia, sal de Dimmerly y vuelve a abrirlo cuando haya vuelto la imagen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "« Ne plus attendre » n’est pas encore disponible, car une commande de veille peut encore atteindre le moniteur. Si cela ne change pas, quittez Dimmerly, puis rouvrez-le une fois l’image revenue."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«Smetti di attendere» non è ancora disponibile perché un comando di standby può ancora raggiungere il monitor. Se la situazione non cambia, esci da Dimmerly e riaprilo quando l’immagine è tornata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "スタンバイのコマンドがまだモニターに届く可能性があるため、「待つのをやめる」はまだ使用できません。この状態が続く場合は、画面の表示が戻ってからDimmerlyを終了し、開き直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "대기 모드 명령이 아직 모니터에 전달될 수 있으므로 ‘기다리지 않기’를 아직 사용할 수 없습니다. 이 상태가 계속되면 화면이 다시 나타난 후 Dimmerly를 종료하고 다시 여십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‘Niet meer wachten’ is nog niet beschikbaar omdat een stand-by-opdracht de monitor nog kan bereiken. Als dit zo blijft, stop Dimmerly en open het opnieuw zodra het beeld terug is."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“Parar de esperar” ainda não está disponível porque um comando de espera ainda pode chegar ao monitor. Se isso não mudar, encerre e reabra o Dimmerly quando a imagem voltar."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„Prestani da čekaš“ još nije dostupno jer komanda za pripravnost još može da stigne do monitora. Ako se to ne promeni, zatvori Dimmerly i ponovo ga otvori kada se slika vrati."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“不再等待”暂不可用，因为待机命令仍可能到达该显示器。如果一直如此，请在画面恢复后退出并重新打开 Dimmerly。"
+          }
+        }
+      }
+    },
+    "Available when monitor standby is on and every connected monitor has passed Test Standby. Until then, the set time applies." : {
+      "comment" : "Caption under the Idle Timer follow toggle while it cannot be used.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verfügbar, wenn Monitor-Standby eingeschaltet ist und jeder angeschlossene Monitor den Standby-Test bestanden hat. Bis dahin gilt die eingestellte Zeit."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available when monitor standby is on and every connected monitor has passed Test Standby. Until then, the set time applies."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disponible cuando el modo de espera de los monitores está activado y todos los monitores conectados han superado la prueba de espera. Hasta entonces, se aplica el tiempo fijado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disponible lorsque le mode veille des moniteurs est activé et que chaque moniteur connecté a réussi le test de veille. D’ici là, le délai défini s’applique."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disponibile quando lo standby dei monitor è attivo e ogni monitor collegato ha superato il test dello standby. Fino ad allora vale il tempo impostato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "モニターのスタンバイがオンで、接続中のすべてのモニターがスタンバイのテストに合格すると使用できます。それまでは、設定した時間が適用されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모니터 대기 모드가 켜져 있고 연결된 모든 모니터가 대기 모드 테스트를 통과하면 사용할 수 있습니다. 그때까지는 설정한 시간이 적용됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beschikbaar als stand-by voor monitoren aan staat en elke aangesloten monitor de stand-by-test heeft doorstaan. Tot die tijd geldt de ingestelde tijd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disponível quando o modo de espera dos monitores está ativado e todos os monitores conectados foram aprovados no teste de espera. Até lá, vale o tempo definido."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dostupno kada je pripravnost monitora uključena i svaki povezani monitor je prošao test pripravnosti. Do tada važi podešeno vreme."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "当显示器待机已开启且每台已连接的显示器都通过待机测试后可用。在此之前，按设定的时间执行。"
           }
         }
       }
@@ -3860,6 +5351,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%d 百分比"
+          }
+        }
+      }
+    },
+    "Wake Monitors Now" : {
+      "comment" : "Button: retry waking monitors from standby now.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitore jetzt aufwecken"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wake Monitors Now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reactivar monitores ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réactiver les moniteurs"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Riattiva i monitor ora"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "今すぐモニターを復帰"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "지금 모니터 깨우기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitoren nu activeren"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reativar monitores agora"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Probudi monitore sada"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "立即唤醒显示器"
           }
         }
       }
@@ -9601,6 +11163,77 @@
         }
       }
     },
+    "Turn off displays after inactivity" : {
+      "comment" : "Idle timer toggle when the action is Sleep & lock",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Displays nach Inaktivität ausschalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off displays after inactivity"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apagar las pantallas por inactividad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Éteindre les écrans après inactivité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Spegni i display dopo inattività"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "非アクティブ時にディスプレイをオフにする"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "비활성 시 디스플레이 끄기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beeldschermen uitzetten na inactiviteit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desligar monitores após inatividade"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Isključi ekrane nakon neaktivnosti"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "不活动后关闭显示器"
+          }
+        }
+      }
+    },
     "Turns the display black. Press Esc to wake it." : {
       "comment" : "VoiceOver hint for the dim button when Escape-only wake applies and this dims the last visible display",
       "localizations" : {
@@ -10593,6 +12226,292 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Displays will turn off automatically after %d minutes of inactivity." : {
+      "comment" : "Idle timer description when the action is Sleep & lock",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Displays werden nach %d Minute Inaktivität automatisch ausgeschaltet."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Displays werden nach %d Minuten Inaktivität automatisch ausgeschaltet."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Displays will turn off automatically after %d minute of inactivity."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Displays will turn off automatically after %d minutes of inactivity."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Las pantallas se apagarán automáticamente después de %d minutos de inactividad."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Las pantallas se apagarán automáticamente después de %d minuto de inactividad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Las pantallas se apagarán automáticamente después de %d minutos de inactividad."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Les écrans s’éteindront automatiquement après %d minutes d’inactivité."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Les écrans s’éteindront automatiquement après %d minute d’inactivité."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Les écrans s’éteindront automatiquement après %d minutes d’inactivité."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "I display si spegneranno automaticamente dopo %d minuti di inattività."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "I display si spegneranno automaticamente dopo %d minuto di inattività."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "I display si spegneranno automaticamente dopo %d minuti di inattività."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%d分間操作がないと、ディスプレイが自動的にオフになります。"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%d분 동안 활동이 없으면 디스플레이가 자동으로 꺼집니다."
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Beeldschermen worden automatisch uitgezet na %d minuut inactiviteit."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Beeldschermen worden automatisch uitgezet na %d minuten inactiviteit."
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Os monitores serão desligados automaticamente após %d minutos de inatividade."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Os monitores serão desligados automaticamente após %d minuto de inatividade."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Os monitores serão desligados automaticamente após %d minutos de inatividade."
+                }
+              }
+            }
+          }
+        },
+        "sr" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Ekrani će se automatski isključiti nakon %d minuta neaktivnosti."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Ekrani će se automatski isključiti nakon %d minuta neaktivnosti."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Ekrani će se automatski isključiti nakon %d minuta neaktivnosti."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "显示器将在 %d 分钟无操作后自动关闭。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Do All Monitors Show a Picture?" : {
+      "comment" : "Title of the confirmation before Dimmerly stops waiting for a monitor wake.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeigen alle Monitore ein Bild?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do All Monitors Show a Picture?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Se ve la imagen en todos los monitores?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tous les moniteurs affichent-ils une image ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tutti i monitor mostrano un’immagine?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "すべてのモニターに映像が表示されていますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모든 모니터에 화면이 표시됩니까?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tonen alle monitoren beeld?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todos os monitores mostram imagem?"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Da li svi monitori prikazuju sliku?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "所有显示器都有画面吗？"
           }
         }
       }
@@ -21989,6 +23908,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暖色"
+          }
+        }
+      }
+    },
+    "When every connected monitor has passed Test Standby, this also locks your Mac and uses standby, like Turn Displays Off. Otherwise it uses normal display sleep." : {
+      "comment" : "Caption under the Idle Timer toggle: the timer's action also uses standby and the lock.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wenn jeder angeschlossene Monitor den Standby-Test bestanden hat, wird dabei wie bei „Displays ausschalten“ auch der Mac gesperrt und Standby verwendet. Andernfalls gilt der normale Ruhezustand der Displays."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When every connected monitor has passed Test Standby, this also locks your Mac and uses standby, like Turn Displays Off. Otherwise it uses normal display sleep."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Si todos los monitores conectados han superado la prueba del modo de espera, esto también bloquea el Mac y usa el modo de espera, como «Apagar pantallas». Si no, usa el reposo normal de las pantallas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Si chaque moniteur connecté a réussi le test de veille, cela verrouille aussi le Mac et utilise le mode veille des moniteurs, comme « Éteindre les écrans ». Sinon, la suspension d’activité normale des écrans est utilisée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se tutti i monitor collegati hanno superato il test dello standby, questo blocca anche il Mac e usa lo standby, come «Spegni i display». Altrimenti usa il normale stop dei display."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続中のすべてのモニターがスタンバイテストに合格している場合は、「ディスプレイをオフにする」と同様にMacもロックし、スタンバイを使用します。それ以外の場合は、通常のディスプレイスリープを使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "연결된 모든 모니터가 대기 모드 테스트를 통과한 경우 ‘디스플레이 끄기’와 마찬가지로 Mac도 잠그고 대기 모드를 사용합니다. 그렇지 않으면 일반 디스플레이 잠자기를 사용합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Als elke aangesloten monitor de stand-bytest heeft doorstaan, vergrendelt dit ook je Mac en wordt stand-by gebruikt, net als bij ‘Beeldschermen uitzetten’. Anders wordt de normale sluimerstand van het beeldscherm gebruikt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se todos os monitores conectados passaram no teste do modo de espera, isso também bloqueia o Mac e usa o modo de espera, como “Desligar monitores”. Caso contrário, usa o repouso normal das telas."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ako je svaki povezani monitor prošao test pripravnosti, ovo takođe zaključava Mac i koristi pripravnost, kao „Isključi ekrane“. U suprotnom se koristi uobičajeno uspavljivanje ekrana."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "如果每台已连接的显示器都通过了待机测试，此操作还会像“关闭显示器”一样锁定 Mac 并使用待机。否则使用普通的显示器睡眠。"
           }
         }
       }
@@ -33494,77 +35484,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法确认显示器是否已唤醒"
-          }
-        }
-      }
-    },
-    "Dimmerly couldn’t confirm that a monitor woke from standby. Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable." : {
-      "comment" : "Explanation and recovery instructions when Dimmerly cannot verify wake from standby",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly konnte nicht bestätigen, dass ein Monitor aus dem Standby aufgewacht ist. Zum erneuten Versuch eine Taste drücken oder klicken. Wenn das Bild schwarz bleibt, das Videokabel des Monitors erneut anschließen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly couldn’t confirm that a monitor woke from standby. Press a key or click to try again. If the screen stays black, reconnect the monitor’s video cable."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly no ha podido confirmar que un monitor haya salido del modo de espera. Pulsa una tecla o haz clic para volver a intentarlo. Si la pantalla sigue en negro, vuelve a conectar el cable de vídeo del monitor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly n’a pas pu confirmer qu’un moniteur soit sorti du mode veille. Appuyez sur une touche ou cliquez pour réessayer. Si l’écran reste noir, rebranchez le câble vidéo du moniteur."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly non ha potuto confermare che un monitor si sia riattivato dallo standby. Premi un tasto o fai clic per riprovare. Se lo schermo resta nero, ricollega il cavo video del monitor."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerlyは、モニターがスタンバイ状態から復帰したかどうかを確認できませんでした。キーを押すかクリックして、もう一度お試しください。画面が黒いままの場合は、モニターの映像ケーブルを接続し直してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly에서 모니터가 대기 모드에서 깨어났는지 확인할 수 없었습니다. 키를 누르거나 클릭하여 다시 시도하십시오. 화면이 계속 검은색이면 모니터의 비디오 케이블을 다시 연결하십시오."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly kon niet bevestigen dat een monitor uit stand-by kwam. Druk op een toets of klik om het opnieuw te proberen. Blijft het scherm zwart? Sluit de videokabel van de monitor dan opnieuw aan."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Dimmerly não conseguiu confirmar se um monitor saiu do modo de espera. Pressione uma tecla ou clique para tentar novamente. Se a tela continuar preta, reconecte o cabo de vídeo do monitor."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly nije mogao da potvrdi da li se neki monitor probudio iz režima pripravnosti. Pritisni taster ili klikni da pokušaš ponovo. Ako ekran ostane crn, ponovo priključi video-kabl monitora."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmerly 无法确认某台显示器是否已从待机状态唤醒。按键或点按即可重试。如果屏幕仍然是黑的，请重新连接该显示器的视频线。"
           }
         }
       }

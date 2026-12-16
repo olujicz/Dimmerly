@@ -32,6 +32,15 @@
             XCTAssertEqual(updater.writeCount, 0)
         }
 
+        func testAnInstallationCountsUntilItFails() {
+            let controller = UpdaterController(updater: FakeUpdater(), activateApp: {})
+            XCTAssertFalse(controller.isInstalling)
+            controller.installationWillStart()
+            XCTAssertTrue(controller.isInstalling)
+            controller.installationDidFail()
+            XCTAssertFalse(controller.isInstalling)
+        }
+
         func testRefreshNeverWritesToTheUpdater() {
             let updater = FakeUpdater()
             let controller = UpdaterController(updater: updater, activateApp: {})

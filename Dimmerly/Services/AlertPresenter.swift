@@ -59,6 +59,33 @@ struct AlertPresenter {
         cancelButton.keyEquivalent = "\u{1b}"
         return alert.runModal() == .alertFirstButtonReturn
     }
+
+    #if !APPSTORE
+        /// Asks whether every monitor shows a picture after the record of standby was lost. Not Yet is the
+        /// default, so a key pressed to wake the screen cannot answer Yes.
+        static func confirmEveryPicture() -> Bool {
+            NSApp.activate()
+            let alert = NSAlert()
+            alert.messageText = String(
+                localized: "Do All Monitors Show a Picture?",
+                comment: "Title of the confirmation before Dimmerly stops waiting for a monitor wake."
+            )
+            alert.informativeText = String(
+                localized: """
+                Dimmerly lost its record of which monitor was in standby. Choose Yes only if you can see the picture \
+                on every monitor. Otherwise choose Not Yet. Dimmerly then keeps trying to wake them, and your Mac \
+                stays awake for up to 8 hours.
+                """,
+                comment: "Message of the question asked after the standby recovery record was lost."
+            )
+            alert.alertStyle = .warning
+            alert.addButton(
+                withTitle: String(localized: "Not Yet", comment: "Button: not every monitor shows a picture")
+            )
+            alert.addButton(withTitle: String(localized: "Yes"))
+            return alert.runModal() == .alertSecondButtonReturn
+        }
+    #endif
 }
 
 /// The text of a confirmation alert, kept apart from `NSAlert` so it can be tested.

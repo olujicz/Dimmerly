@@ -27,6 +27,8 @@ problems=()
     problems+=("EXCLUDED_SOURCE_FILE_NAMES doesn't exclude Sparkle.framework, so it would be embedded")
 [[ " ${EXCLUDED_SOURCE_FILE_NAMES:-} " == *" DimmerlyHiDPIHelper "* ]] ||
     problems+=("EXCLUDED_SOURCE_FILE_NAMES doesn't exclude DimmerlyHiDPIHelper, so the HiDPI helper would be embedded")
+[[ " ${EXCLUDED_SOURCE_FILE_NAMES:-} " == *" DimmerlyStandbyHelper "* ]] ||
+    problems+=("EXCLUDED_SOURCE_FILE_NAMES doesn't exclude DimmerlyStandbyHelper, so the standby helper would be embedded")
 updater_keys="$(/usr/bin/python3 -I -c 'import plistlib, sys
 with open(sys.argv[1], "rb") as f:
     print(" ".join(sorted(key for key in plistlib.load(f) if key.startswith("SU"))))' "$TARGET_BUILD_DIR/$INFOPLIST_PATH")"
