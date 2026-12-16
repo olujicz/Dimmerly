@@ -27,6 +27,10 @@
         static let otherTeam = signed(
             "com.barut.OmniWM", team: "AAAAAAAAAA", path: "/Applications/OmniWM.app/Contents/MacOS/OmniWM"
         )
+        func running(as token: UInt8) -> Self {
+            Self(programPath: programPath, signature: signature, token: Data([token]))
+        }
+
         static let tool = Self(programPath: "/usr/bin/curl", signature: .unidentified)
         /// OmniWM, at a moment when macOS can't check its signature.
         static let uncheckedOmniWM = Self(programPath: omniWM.programPath, signature: .unknown)
@@ -178,8 +182,11 @@
             )
             let key = String(match.1)
             let again = respond("GET", "/v1/pairings/\(id)")
-            XCTAssertEqual(again.status, 404, "The key is sent once")
-            XCTAssertEqual(again.body, #"{"error":"unknown_pairing"}"#)
+            XCTAssertEqual(again.body, approved.body, "The same program can ask again if the answer was lost")
+            fixture.advance(61)
+            let gone = respond("GET", "/v1/pairings/\(id)")
+            XCTAssertEqual(gone.status, 404, "The key is not kept for long")
+            XCTAssertEqual(gone.body, #"{"error":"unknown_pairing"}"#)
 
             let list = respond("GET", "/v1/displays", headers: ["authorization": "Bearer \(key)"])
             XCTAssertEqual(list.status, 200)
@@ -458,6 +465,84 @@
             fixture.advance(300)
             XCTAssertNil(access.status(ofRequest: second, from: .omniWM))
             XCTAssertTrue(access.apps.isEmpty)
+        }
+
+        // MARK: A lost answer
+
+        func testTheProgramThatLostTheAnswerCanCollectTheSameKeyAgain() throws {
+            let peer = LocalControlPeer.omniWM.running(as: 1)
+            let id = try fixture.start(from: peer)
+            try answer(true)
+            guard case let .approved(key) = access.status(ofRequest: id, from: peer) else {
+                return XCTFail("Not approved")
+            }
+            XCTAssertEqual(access.apps.count, 1)
+            XCTAssertEqual(fixture.reloaded().apps.count, 1, "Saved once, at the first collection")
+            fixture.advance(30)
+            XCTAssertEqual(access.status(ofRequest: id, from: peer), .approved(key: key))
+            XCTAssertEqual(access.status(ofRequest: id, from: peer), .approved(key: key), "More than once")
+            XCTAssertEqual(access.apps.count, 1, "No second approval")
+            XCTAssertEqual(access.app(forKey: key)?.id, access.apps.first?.id)
+            XCTAssertEqual(fixture.reloaded().apps.count, 1)
+        }
+
+        func testNoOtherProgramGetsTheKeyBackAndNothingIsHandedToThem() throws {
+            let peer = LocalControlPeer.omniWM.running(as: 1)
+            let id = try fixture.start(from: peer)
+            try answer(true)
+            guard case .approved = access.status(ofRequest: id, from: peer) else { return XCTFail("Not approved") }
+            for other in [
+                LocalControlPeer.sameTeam.running(as: 1), .otherTeam.running(as: 1), .tool.running(as: 1),
+                .movedOmniWM.running(as: 1), .omniWM.running(as: 2), .omniWM,
+            ] {
+                XCTAssertNil(access.status(ofRequest: id, from: other), "\(other)")
+            }
+            XCTAssertEqual(access.status(ofRequest: id, from: .uncheckedOmniWM), .uncertain)
+            XCTAssertNotNil(access.status(ofRequest: id, from: peer), "The refusals took nothing from it")
+        }
+
+        func testTheWindowForTakingTheKeyAgainEndsAndIsNotExtended() throws {
+            let peer = LocalControlPeer.omniWM.running(as: 1)
+            let id = try fixture.start(from: peer)
+            try answer(true)
+            _ = access.status(ofRequest: id, from: peer)
+            fixture.advance(59)
+            XCTAssertNotNil(access.status(ofRequest: id, from: peer))
+            fixture.advance(2)
+            XCTAssertNil(access.status(ofRequest: id, from: peer), "A minute after the first time, not the last")
+            XCTAssertFalse(access.hasRequest(id))
+            XCTAssertEqual(access.apps.count, 1, "The approval stays; the app has its key")
+        }
+
+        func testRemovingTheAppOrSwitchingOffEndsTheChanceToTakeTheKeyAgain() throws {
+            let peer = LocalControlPeer.omniWM.running(as: 1)
+            let first = try fixture.start(from: peer)
+            try answer(true)
+            guard case let .approved(key) = access.status(ofRequest: first, from: peer) else {
+                return XCTFail("Not approved")
+            }
+            access.remove(access.apps[0].id)
+            XCTAssertNil(access.status(ofRequest: first, from: peer), "Revoked")
+            XCTAssertNil(access.app(forKey: key))
+            XCTAssertTrue(fixture.reloaded().apps.isEmpty)
+
+            let second = try fixture.start(from: peer)
+            try answer(true)
+            guard case .approved = access.status(ofRequest: second, from: peer) else { return XCTFail("Not approved") }
+            access.cancelRequests()
+            XCTAssertNil(access.status(ofRequest: second, from: peer))
+            XCTAssertEqual(access.apps.count, 1, "An app that has its key stays approved")
+        }
+
+        func testAKeyThatCanBeTakenAgainDoesNotBlockOrWidenANewRequest() throws {
+            let peer = LocalControlPeer.omniWM.running(as: 1)
+            let id = try fixture.start(from: peer)
+            try answer(true)
+            _ = access.status(ofRequest: id, from: peer)
+            let next = try fixture.start("Other", from: .tool)
+            XCTAssertNotEqual(next, id)
+            XCTAssertNil(access.status(ofRequest: id, from: .tool), "A new request gives no access to the old one")
+            XCTAssertEqual(access.status(ofRequest: next, from: .tool), .pending(expiresIn: 120))
         }
 
         func testALateAnswerApprovesNothing() throws {

@@ -96,6 +96,9 @@
         /// How long an approved app has to collect its key. Longer than a poll, because the app's
         /// own window may have closed while the user answered in Dimmerly.
         static let collectTime: Duration = .seconds(300)
+        /// How long the program that collected a key can collect it again, in case the answer
+        /// that carried it was lost. Counted from the first collection, never extended.
+        static let recoverTime: Duration = .seconds(60)
         /// How long a refused or expired request can still be asked about.
         static let outcomeTime: Duration = .seconds(300)
         /// The pause after a request that was refused or left unanswered. It doubles each time in
@@ -127,8 +130,23 @@
             case pending
             /// The key waits here, in memory only, until the app collects it.
             case approved(app: UUID, key: String)
+            /// The key was handed out once. For a short time the same program, and no other, can
+            /// have it again, so a lost answer doesn't leave an approval with no key. The app is
+            /// saved by now.
+            case collected(app: UUID, key: String, by: Collector)
             case denied
             case expired
+        }
+
+        /// Who took a key: the program, and the process that ran it.
+        private struct Collector: Equatable {
+            let programPath: String?
+            let token: Data?
+
+            init(_ peer: LocalControlPeer) {
+                programPath = peer.programPath
+                token = peer.token
+            }
         }
 
         private struct Request {
@@ -202,10 +220,10 @@
         func remove(_ id: LocalControlApp.ID) {
             apps.removeAll { $0.id == id }
             requests = requests.filter { _, request in
-                if case .approved(id, _) = request.phase {
-                    return false
+                switch request.phase {
+                case .approved(id, _), .collected(id, _, _): false
+                default: true
                 }
-                return true
             }
             save()
         }
@@ -255,7 +273,8 @@
 
         /// The state of a request, or nil when there is none with this id that `peer` may ask
         /// about: the key goes only to a program it will work for. An approved request gives its
-        /// key to the first such caller and is then forgotten.
+        /// key to the first such caller. For `recoverTime` after that the same process can have it
+        /// again, which hands out nothing new, and then the request is forgotten.
         func status(ofRequest id: String, from peer: LocalControlPeer) -> RequestStatus? {
             settle()
             let hash = Self.hash(id)
@@ -269,9 +288,14 @@
             case .pending: return .pending(expiresIn: seconds(until: request.deadline))
             case .denied: return .denied
             case .expired: return .expired
-            case let .approved(_, key):
-                requests[hash] = nil
+            case let .approved(app, key):
+                requests[hash]?.phase = .collected(app: app, key: key, by: Collector(peer))
+                requests[hash]?.deadline = now() + Self.recoverTime
                 save()
+                scheduleExpiry()
+                return .approved(key: key)
+            case let .collected(_, key, collector):
+                guard collector == Collector(peer) else { return nil }
                 return .approved(key: key)
             }
         }
@@ -339,7 +363,7 @@
                 case let .approved(app, _):
                     requests[hash] = nil
                     apps.removeAll { $0.id == app }
-                case .denied, .expired:
+                case .denied, .expired, .collected:
                     requests[hash] = nil
                 }
             }

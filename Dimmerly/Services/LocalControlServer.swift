@@ -173,6 +173,12 @@
     /// changes its program before the request is answered, the connection is closed as well. A
     /// proxy the user runs counts as the user.
     ///
+    /// Capacity is shared out so that a burst of connections can't lock approved apps out: at most
+    /// 8 connections wait for their lookup, at most 16 are verified, and one program holds at most 4
+    /// of those. A connection over a limit is closed unread, so the app retries. A flood from another
+    /// account still keeps the waiting places busy while it lasts, but never holds them for more than
+    /// a lookup, and can't hold a verified one.
+    ///
     /// ## Getting access
     ///
     /// An app asks once, when the user chooses to connect it, and keeps the key it is given. The
@@ -197,10 +203,13 @@
     /// `GET /v1/pairings/{id}` says how it went. Ask at most every two seconds:
     ///
     /// - `200 {"expiresIn":118,"status":"pending"}`: not answered yet.
-    /// - `200 {"key":"<64 hex digits>","status":"approved"}`: the key, sent this once. The request is
-    ///   then gone. A key not collected within five minutes of the approval is void.
+    /// - `200 {"key":"<64 hex digits>","status":"approved"}`: the key. It is the same key if the
+    ///   same process asks again within a minute of the first time, for an answer that got lost; no
+    ///   other program gets it. After that minute the request is gone. A key not collected within five
+    ///   minutes of the approval is void.
     /// - `200 {"status":"denied"}` or `200 {"status":"expired"}`: ask again only when the user does.
-    /// - `404 {"error":"unknown_pairing"}`: no such request, or it is over: the key was collected, the
+    /// - `404 {"error":"unknown_pairing"}`: no such request, or it is over: the key was collected a
+    ///   minute ago, the
     ///   request is more than five minutes past its end, Local Control was switched off, or the program
     ///   asking isn't the one that made the request.
     ///
@@ -471,6 +480,94 @@
         }
     }
 
+    // MARK: - Admission
+
+    /// Decides which connections get capacity, before anything is looked up or any task is made
+    /// for them. It runs on the network queue under a lock, so a burst of connections is turned
+    /// away there, cheaply, and never reaches the main actor.
+    ///
+    /// A connection is *unverified* until `LocalControlLookup` has found a process of this user
+    /// behind it, and *verified* after. The two have limits of their own, so connections that are
+    /// still being looked up, or turn out to come from another account, can't take the room that
+    /// verified connections need, and each program can hold only a few of the verified ones. That
+    /// also bounds how many lookups can be waiting.
+    final class LocalControlAdmission: Sendable {
+        private enum Slot {
+            case unverified
+            case verified(program: String)
+
+            var isUnverified: Bool {
+                if case .unverified = self {
+                    return true
+                }
+                return false
+            }
+
+            var program: String? {
+                if case let .verified(program) = self {
+                    return program
+                }
+                return nil
+            }
+        }
+
+        let maximumUnverified: Int
+        let maximumVerified: Int
+        let maximumPerProgram: Int
+        private let slots = OSAllocatedUnfairLock(initialState: [ObjectIdentifier: Slot]())
+
+        init(maximumUnverified: Int, maximumVerified: Int, maximumPerProgram: Int) {
+            self.maximumUnverified = maximumUnverified
+            self.maximumVerified = maximumVerified
+            self.maximumPerProgram = maximumPerProgram
+        }
+
+        /// Takes an unverified slot. True also for a connection that already holds one.
+        func admit(_ connection: ObjectIdentifier) -> Bool {
+            slots.withLock { slots in
+                if slots[connection] != nil {
+                    return true
+                }
+                guard slots.values.count(where: \.isUnverified) < maximumUnverified else { return false }
+                slots[connection] = .unverified
+                return true
+            }
+        }
+
+        /// Turns an unverified slot into one held by `program`. False, and the slot is given up,
+        /// if the verified connections or that program's are at their limit.
+        func verify(_ connection: ObjectIdentifier, program: String) -> Bool {
+            slots.withLock { slots in
+                guard case .unverified? = slots[connection] else { return false }
+                let verified = slots.values.compactMap(\.program)
+                guard verified.count < maximumVerified,
+                      verified.count(where: { $0 == program }) < maximumPerProgram
+                else {
+                    slots[connection] = nil
+                    return false
+                }
+                slots[connection] = .verified(program: program)
+                return true
+            }
+        }
+
+        /// Gives the connection's slot back. Does nothing for one that has none.
+        func release(_ connection: ObjectIdentifier) {
+            slots.withLock { $0[connection] = nil }
+        }
+
+        func releaseAll() {
+            slots.withLock { $0.removeAll() }
+        }
+
+        var counts: (unverified: Int, verified: Int) {
+            slots.withLock { slots in
+                let verified = slots.values.compactMap(\.program).count
+                return (slots.count - verified, verified)
+            }
+        }
+    }
+
     // MARK: - Server
 
     /// Listens on 127.0.0.1 while `AppSettings.localControlEnabled` is on. Off by default.
@@ -501,7 +598,12 @@
         private static let logger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "LocalControl")
         /// A connection that has not sent a whole request by then is closed.
         nonisolated static let defaultRequestTimeout: TimeInterval = 5
+        /// Connections that hold a verified slot, and the most one program may hold.
         nonisolated static let maximumConnections = 16
+        nonisolated static let maximumConnectionsPerProgram = 4
+        /// Connections that are still being looked up. Each one costs a search through the user's
+        /// processes, so this also bounds the lookups waiting.
+        nonisolated static let maximumUnverifiedConnections = 8
 
         /// An accepted connection, owned by the listener that accepted it.
         private struct Entry {
@@ -526,6 +628,11 @@
         /// actor, and not on the queue that runs the timeouts.
         @ObservationIgnored private let lookupQueue = DispatchQueue(label: "rs.in.olujic.dimmerly.local-control.lookup")
         @ObservationIgnored private let lookup: LocalControlLookup
+        @ObservationIgnored private let admission = LocalControlAdmission(
+            maximumUnverified: LocalControlServer.maximumUnverifiedConnections,
+            maximumVerified: LocalControlServer.maximumConnections,
+            maximumPerProgram: LocalControlServer.maximumConnectionsPerProgram
+        )
         @ObservationIgnored private var listener: NWListener?
         @ObservationIgnored private(set) var isShutDown = false
         /// Every connection that holds a slot. A connection leaves this table exactly once, which
@@ -535,6 +642,11 @@
         /// Connections currently holding a slot.
         var openConnectionCount: Int {
             connections.count
+        }
+
+        /// The slots held, for tests.
+        var slotCountsForTesting: (unverified: Int, verified: Int) {
+            admission.counts
         }
 
         /// The connections whose process was found, and the running listener, for tests.
@@ -610,8 +722,8 @@
             listener.stateUpdateHandler = { [weak self] newState in
                 Task { @MainActor in self?.listenerChanged(newState, listener) }
             }
-            listener.newConnectionHandler = { [weak self] connection in
-                Task { @MainActor in self?.accept(connection, from: listener) }
+            listener.newConnectionHandler = Self.admittingHandler(admission) { [weak self] connection in
+                self?.accept(connection, from: listener)
             }
             listener.start(queue: queue)
         }
@@ -632,7 +744,24 @@
             stop()
         }
 
+        /// The listener's handler. Runs on the network queue and, unlike a closure written inside a
+        /// main-actor method, isn't isolated to the main actor. It turns a connection away there
+        /// when `admission` has no room, so a burst creates no task per connection.
+        nonisolated static func admittingHandler(
+            _ admission: LocalControlAdmission,
+            deliver: @escaping @MainActor @Sendable (NWConnection) -> Void
+        ) -> @Sendable (NWConnection) -> Void {
+            { connection in
+                guard admission.admit(ObjectIdentifier(connection)) else {
+                    connection.cancel()
+                    return
+                }
+                Task { @MainActor in deliver(connection) }
+            }
+        }
+
         private func closeConnections() {
+            admission.releaseAll()
             access.cancelRequests()
             for entry in connections.values {
                 entry.timeout.cancel()
@@ -674,13 +803,14 @@
         }
 
         func accept(_ connection: NWConnection, from source: NWListener) {
+            let id = ObjectIdentifier(connection)
             guard source === listener, case let .listening(boundPort) = state,
-                  connections.count < Self.maximumConnections
+                  connections[id] == nil, admission.admit(id)
             else {
+                if connections[id] == nil { admission.release(id) }
                 connection.cancel()
                 return
             }
-            let id = ObjectIdentifier(connection)
             let timeout = Self.makeTimeout(for: connection)
             let address = LocalControlConnectionAddress(client: connection.endpoint, serverPort: boundPort)
             connections[id] = Entry(
@@ -727,6 +857,11 @@
             let id = ObjectIdentifier(connection)
             guard connections[id]?.connection === connection else { return }
             guard let process else {
+                connectionEnded(connection)
+                return
+            }
+            let program = process.programPath ?? "pid \(process.pid)"
+            guard admission.verify(id, program: program) else {
                 connectionEnded(connection)
                 return
             }
@@ -796,6 +931,7 @@
             let id = ObjectIdentifier(connection)
             guard let entry = connections[id], entry.connection === connection else { return }
             connections[id] = nil
+            admission.release(id)
             entry.timeout.cancel()
             connection.cancel()
         }

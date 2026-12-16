@@ -46,6 +46,8 @@
     struct LocalControlPeer: Equatable {
         let programPath: String?
         let signature: LocalControlSignature
+        /// The audit token of the process, which no other process or program shares.
+        var token: Data?
     }
 
     /// Finds and checks the process behind a connection. The stored closures are the system calls,
@@ -99,7 +101,7 @@
                 // The request may have come from whoever started this program.
                 signature = .unidentified
             }
-            return LocalControlPeer(programPath: process.programPath, signature: signature)
+            return LocalControlPeer(programPath: process.programPath, signature: signature, token: process.token)
         }
     }
 

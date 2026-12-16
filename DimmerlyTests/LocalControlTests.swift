@@ -3,6 +3,8 @@
 //  DimmerlyTests
 //
 
+// swiftlint:disable file_length
+
 #if !APPSTORE
     @testable import Dimmerly
     import Network
@@ -44,6 +46,24 @@
                 socket: { _, _ in .init(closesOnExec: true) },
                 token: { _ in Data([1]) },
                 programPath: { _ in "/usr/bin/curl" },
+                signature: { _ in .unidentified }
+            )
+        }
+    }
+
+    private extension LocalControlLookup {
+        /// Finds a process behind every connection, each one running a program of its own.
+        static func eachInItsOwnProgram() -> Self {
+            @Sendable func counting(_ count: inout Int) -> Int {
+                count += 1
+                return count
+            }
+            let next = OSAllocatedUnfairLock(initialState: 0)
+            return Self(
+                processes: { [10] },
+                socket: { _, _ in .init(closesOnExec: true) },
+                token: { _ in Data([1]) },
+                programPath: { _ in "/Applications/App\(next.withLock(counting)).app/Contents/MacOS/App" },
                 signature: { _ in .unidentified }
             )
         }
@@ -451,13 +471,18 @@
 
         func testTheConnectionCapHoldsAfterADoubleRelease() async throws {
             // Far longer than the test, so no slot comes back by itself.
-            let (server, port) = try await startedServer(displays: FakeDisplays(), requestTimeout: 600)
+            let server = LocalControlServer(
+                access: fixture.access, displays: FakeDisplays(), port: 0, requestTimeout: 600,
+                lookup: .eachInItsOwnProgram()
+            )
             defer { server.stop() }
+            let port = try await listeningPort(of: server)
             let full = LocalControlServer.maximumConnections
             var clients: [NWConnection] = []
             defer { clients.forEach { $0.cancel() } }
-            for _ in 0 ..< full {
+            for held in 1 ... full {
                 try await clients.append(connect(to: port))
+                try await waitUntil("connection \(held) to be verified") { server.connectionsForTesting.count == held }
             }
             try await waitUntil("a full house") { server.openConnectionCount == full }
 
@@ -483,6 +508,123 @@
             let overflow = await turnedAway()
             XCTAssertTrue(overflow.isEmpty, "Still capped at 16")
             XCTAssertEqual(server.openConnectionCount, full)
+        }
+
+        // MARK: Bursts
+
+        /// The handler turns connections away on the network queue, so a burst makes one task per
+        /// connection that has room, not one per connection.
+        func testABurstMakesNoMainActorTaskBeyondTheUnverifiedRooms() async throws {
+            let admission = LocalControlAdmission(maximumUnverified: 8, maximumVerified: 16, maximumPerProgram: 4)
+            let delivered = OSAllocatedUnfairLock(initialState: 0)
+            let handler = LocalControlServer.admittingHandler(admission) { _ in
+                delivered.withLock { $0 += 1 }
+            }
+            let endpoint = try XCTUnwrap(NWEndpoint.Port(rawValue: 9))
+            let burst = (0 ..< 500).map { _ in NWConnection(host: "127.0.0.1", port: endpoint, using: .tcp) }
+            for connection in burst {
+                handler(connection)
+            }
+            try await Task.sleep(for: .milliseconds(200))
+            XCTAssertEqual(delivered.withLock { $0 }, 8)
+            XCTAssertEqual(admission.counts.unverified, 8)
+            XCTAssertEqual(admission.counts.verified, 0)
+        }
+
+        func testAdmissionKeepsTheTwoKindsOfRoomApart() {
+            let admission = LocalControlAdmission(maximumUnverified: 2, maximumVerified: 3, maximumPerProgram: 2)
+            let ids = (0 ..< 8).map { _ in NWConnection(host: "127.0.0.1", port: 9, using: .tcp) }
+                .map(ObjectIdentifier.init)
+            XCTAssertTrue(admission.admit(ids[0]))
+            XCTAssertTrue(admission.admit(ids[1]))
+            XCTAssertTrue(admission.admit(ids[1]), "Asking again takes no second room")
+            XCTAssertFalse(admission.admit(ids[2]), "Unverified room is full")
+            XCTAssertTrue(admission.verify(ids[0], program: "a"))
+            XCTAssertTrue(admission.admit(ids[2]), "A verified connection no longer uses unverified room")
+            XCTAssertTrue(admission.verify(ids[1], program: "a"))
+            XCTAssertFalse(admission.verify(ids[2], program: "a"), "A program has two")
+            XCTAssertEqual(admission.counts.unverified, 0, "The failed one gave its room up")
+            XCTAssertFalse(admission.verify(ids[2], program: "b"), "and is gone")
+            XCTAssertTrue(admission.admit(ids[3]))
+            XCTAssertTrue(admission.verify(ids[3], program: "b"))
+            XCTAssertTrue(admission.admit(ids[4]))
+            XCTAssertFalse(admission.verify(ids[4], program: "c"), "Verified room is full")
+            admission.release(ids[3])
+            admission.release(ids[3])
+            XCTAssertEqual(admission.counts.verified, 2, "Releasing twice gives back once")
+            admission.releaseAll()
+            XCTAssertEqual(admission.counts.verified + admission.counts.unverified, 0)
+        }
+
+        /// Connections held in their lookup, as when another account floods the port, use their
+        /// own few places. The rest are closed unread, and nothing waits behind them.
+        func testConnectionsWaitingForTheirLookupAreLimitedAndTheRestAreClosed() async throws {
+            let gate = DispatchSemaphore(value: 0)
+            let server = LocalControlServer(
+                access: fixture.access, displays: FakeDisplays(), port: 0, requestTimeout: 600,
+                lookup: .finding { gate.wait(); return 10 }
+            )
+            let unverified = LocalControlServer.maximumUnverifiedConnections
+            defer { server.stop(); for _ in 0 ..< unverified {
+                gate.signal()
+            } }
+            let port = try await listeningPort(of: server)
+            var clients: [NWConnection] = []
+            defer { clients.forEach { $0.cancel() } }
+            for _ in 0 ..< unverified {
+                try await clients.append(connect(to: port))
+            }
+            try await waitUntil("the places to fill") { server.slotCountsForTesting.unverified == unverified }
+            for _ in 0 ..< 30 {
+                let client = try NWConnection(
+                    host: "127.0.0.1", port: XCTUnwrap(NWEndpoint.Port(rawValue: port)), using: .tcp
+                )
+                clients.append(client)
+                client.start(queue: .global())
+                let reply = await readToEnd(client)
+                XCTAssertTrue(reply.isEmpty)
+            }
+            XCTAssertEqual(server.openConnectionCount, unverified)
+            XCTAssertEqual(server.slotCountsForTesting.unverified, unverified)
+            XCTAssertEqual(server.slotCountsForTesting.verified, 0)
+        }
+
+        /// One program, however many connections it opens, leaves the other programs their room.
+        func testOneProgramCannotTakeTheRoomOfAnApprovedApp() async throws {
+            let opened = OSAllocatedUnfairLock(initialState: 0)
+            let greedy = 8
+            let lookup = LocalControlLookup(
+                processes: { [10] },
+                socket: { _, _ in .init(closesOnExec: true) },
+                token: { _ in Data([1]) },
+                programPath: { _ in
+                    let number = opened.withLock { count -> Int in
+                        count += 1
+                        return count
+                    }
+                    return number <= greedy ? "/tmp/flood" : "/Applications/Mullion.app/Contents/MacOS/Mullion"
+                },
+                signature: { _ in .unidentified }
+            )
+            let server = LocalControlServer(
+                access: fixture.access, displays: FakeDisplays(), port: 0, requestTimeout: 600, lookup: lookup
+            )
+            defer { server.stop() }
+            let port = try await listeningPort(of: server)
+            var clients: [NWConnection] = []
+            defer { clients.forEach { $0.cancel() } }
+            for _ in 0 ..< greedy {
+                try await clients.append(connect(to: port))
+                try await waitUntil("the lookup") { opened.withLock { $0 } == clients.count }
+            }
+            let share = LocalControlServer.maximumConnectionsPerProgram
+            try await waitUntil("the flood to be cut to its share") {
+                server.openConnectionCount == share && server.slotCountsForTesting.verified == share
+            }
+
+            let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/v1/displays"))
+            let (_, response) = try await URLSession.shared.data(for: authorized(url))
+            XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200, "The approved app gets through")
         }
 
         func testReportsAnOccupiedPortAndStartsOnceItIsFree() async throws {
