@@ -80,6 +80,31 @@
             }
         }
 
+        /// Opens `count` connections with plain sockets, one straight after the other. Each one is in the
+        /// listener's queue when its `connect` returns. `NWConnection` clients are no good for a burst:
+        /// 300 of them need seconds to get going, longer on a busy machine, before the first connects.
+        private func openBurst(of count: Int, to port: UInt16) throws -> [Int32] {
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_port = port.bigEndian
+            address.sin_addr.s_addr = inet_addr("127.0.0.1")
+            let sockets = (0 ..< count).map { _ in socket(AF_INET, SOCK_STREAM, 0) }
+            guard !sockets.contains(-1) else {
+                sockets.filter { $0 >= 0 }.forEach { close($0) }
+                throw POSIXError(.EMFILE)
+            }
+            for client in sockets {
+                // The server may already have turned it away, so the result says nothing.
+                _ = withUnsafePointer(to: &address) {
+                    $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                        Darwin.connect(client, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                    }
+                }
+            }
+            return sockets
+        }
+
         private func rawClient(to port: UInt16) throws -> NWConnection {
             let client = try NWConnection(
                 host: "127.0.0.1", port: XCTUnwrap(NWEndpoint.Port(rawValue: port)), using: .tcp
@@ -173,8 +198,8 @@
                 gate.signal()
             } }
             let port = try await listeningPort(of: server)
-            let clients = try (0 ..< 300).map { _ in try rawClient(to: port) }
-            defer { clients.forEach { $0.cancel() } }
+            let clients = try openBurst(of: 300, to: port)
+            defer { clients.forEach { close($0) } }
             try await waitUntil("the waiting places to fill") { server.slotCountsForTesting.unverified == waiting }
             try await Task.sleep(for: .milliseconds(300))
             XCTAssertEqual(server.slotCountsForTesting.unverified, waiting, "Never more")
