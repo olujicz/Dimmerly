@@ -1090,7 +1090,7 @@ import Testing
             #expect(!FileManager.default.fileExists(atPath: journal.path))
         }
 
-        @Test(.serialized) func turnDisplaysOffUsesPlainDisplaySleepWithoutTheFlag() async throws {
+        @Test func turnDisplaysOffUsesPlainDisplaySleepWithoutTheFlag() async throws {
             try #require(!DisplayStandbySystem.deskTesting, "run without DIMMERLY_STANDBY_DESK_TEST")
             #expect(DisplayStandbyCoordinator.ifEnabled == nil)
             let defaults = try #require(UserDefaults(suiteName: "StandbyDisabledTests-\(UUID().uuidString)"))
@@ -1099,15 +1099,16 @@ import Testing
             settings.ddcEnabled = true
             settings.monitorStandbyEnabled = true
 
-            let slept = await withCheckedContinuation { continuation in
-                DisplayController.processRunner = {
-                    continuation.resume(returning: true)
-                    return .success(())
-                }
-                DisplayAction.performSleep(settings: settings)
+            // The sleep action is passed in, so the shared `DisplayController.processRunner` is never touched.
+            var slept = false
+            DisplayAction.performSleep(settings: settings) {
+                slept = true
+                return .success(())
             }
-            DisplayController.processRunner = nil
-            #expect(slept)
+            for _ in 0 ..< 200 where !slept {
+                try await Task.sleep(for: .milliseconds(25))
+            }
+            #expect(slept, "Turn Displays Off did not reach display sleep within 5 seconds")
         }
     }
 

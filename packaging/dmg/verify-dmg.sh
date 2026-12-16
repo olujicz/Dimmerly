@@ -262,7 +262,7 @@ if [[ -d "$app_path" ]]; then
 
     # The monitor standby helper is a Debug-only desk-testing tool. Release builds compile standby
     # off, so shipping the helper would add signed code that nothing can run.
-    if [[ ! -e "$app_path/Contents/MacOS/DimmerlyStandbyHelper" ]]; then
+    if [[ ! -e "$app_path/Contents/MacOS/DimmerlyStandbyHelper" && ! -L "$app_path/Contents/MacOS/DimmerlyStandbyHelper" ]]; then
         pass "app does not contain the monitor standby helper"
     else
         fail "app contains Contents/MacOS/DimmerlyStandbyHelper, which Release builds must not ship"
