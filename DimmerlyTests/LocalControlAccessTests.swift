@@ -28,7 +28,7 @@
             "com.barut.OmniWM", team: "AAAAAAAAAA", path: "/Applications/OmniWM.app/Contents/MacOS/OmniWM"
         )
         func running(as token: UInt8) -> Self {
-            Self(programPath: programPath, signature: signature, token: Data([token]))
+            Self(programPath: programPath, signature: signature, token: Data([token]), exclusiveSocket: true)
         }
 
         static let tool = Self(programPath: "/usr/bin/curl", signature: .unidentified)
@@ -175,16 +175,16 @@
             XCTAssertEqual(second.body, #"{"error":"pairing_in_progress","retryAfter":118}"#)
 
             try answer(true)
-            let approved = respond("GET", "/v1/pairings/\(id)")
+            let approved = respond("GET", "/v1/pairings/\(id)", from: .omniWM.running(as: 1))
             XCTAssertEqual(approved.status, 200)
             let match = try XCTUnwrap(
                 approved.body.wholeMatch(of: /\{"key":"([0-9a-f]{64})","status":"approved"\}/)
             )
             let key = String(match.1)
-            let again = respond("GET", "/v1/pairings/\(id)")
+            let again = respond("GET", "/v1/pairings/\(id)", from: .omniWM.running(as: 1))
             XCTAssertEqual(again.body, approved.body, "The same program can ask again if the answer was lost")
             fixture.advance(61)
-            let gone = respond("GET", "/v1/pairings/\(id)")
+            let gone = respond("GET", "/v1/pairings/\(id)", from: .omniWM.running(as: 1))
             XCTAssertEqual(gone.status, 404, "The key is not kept for long")
             XCTAssertEqual(gone.body, #"{"error":"unknown_pairing"}"#)
 
@@ -499,6 +499,30 @@
             }
             XCTAssertEqual(access.status(ofRequest: id, from: .uncheckedOmniWM), .uncertain)
             XCTAssertNotNil(access.status(ofRequest: id, from: peer), "The refusals took nothing from it")
+        }
+
+        func testTheKeyIsNotGivenAgainOverASocketAnotherProcessHolds() throws {
+            let peer = LocalControlPeer.omniWM.running(as: 1)
+            let id = try fixture.start(from: peer)
+            try answer(true)
+            guard case let .approved(key) = access.status(ofRequest: id, from: peer) else {
+                return XCTFail("Not approved")
+            }
+            var shared = peer
+            shared.exclusiveSocket = false
+            XCTAssertNil(access.status(ofRequest: id, from: shared), "Two processes hold the connection")
+            var unknown = peer
+            unknown.exclusiveSocket = nil
+            XCTAssertEqual(access.status(ofRequest: id, from: unknown), .uncertain, "Couldn't be found out")
+            XCTAssertEqual(access.status(ofRequest: id, from: peer), .approved(key: key), "Kept for the process alone")
+        }
+
+        func testTheFirstCollectionDoesNotNeedToKnowWhoHoldsTheSocket() throws {
+            var peer = LocalControlPeer.omniWM.running(as: 1)
+            peer.exclusiveSocket = nil
+            let id = try fixture.start(from: peer)
+            try answer(true)
+            guard case .approved = access.status(ofRequest: id, from: peer) else { return XCTFail("Not approved") }
         }
 
         func testTheWindowForTakingTheKeyAgainEndsAndIsNotExtended() throws {

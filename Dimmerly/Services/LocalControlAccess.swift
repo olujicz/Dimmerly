@@ -296,7 +296,13 @@
                 return .approved(key: key)
             case let .collected(_, key, collector):
                 guard collector == Collector(peer) else { return nil }
-                return .approved(key: key)
+                // Whoever holds the other end of the connection reads the answer, so it must be
+                // this process alone.
+                switch peer.exclusiveSocket {
+                case true?: return .approved(key: key)
+                case false?: return nil
+                case nil: return .uncertain
+                }
             }
         }
 

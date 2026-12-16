@@ -48,6 +48,9 @@
         let signature: LocalControlSignature
         /// The audit token of the process, which no other process or program shares.
         var token: Data?
+        /// Whether no other process of this user holds the client end of the connection: nil when
+        /// that wasn't looked into, or couldn't be found out.
+        var exclusiveSocket: Bool?
     }
 
     /// Finds and checks the process behind a connection. The stored closures are the system calls,
@@ -94,14 +97,28 @@
 
         /// Checks the program's signature, or returns nil if `process` no longer holds the
         /// connection or no longer runs the program that `find` saw. Takes about 2 ms.
-        func check(_ process: LocalControlProcess, _ address: LocalControlConnectionAddress) -> LocalControlPeer? {
+        ///
+        /// With `checkingHolders`, also looks through the user's processes for another one that
+        /// holds the connection, which takes a search like `find`'s.
+        func check(
+            _ process: LocalControlProcess, _ address: LocalControlConnectionAddress, checkingHolders: Bool = false
+        ) -> LocalControlPeer? {
             var signature = signature(process.token)
             guard let socket = socket(process.pid, address), token(process.pid) == process.token else { return nil }
             if case .signed = signature, !socket.closesOnExec {
                 // The request may have come from whoever started this program.
                 signature = .unidentified
             }
-            return LocalControlPeer(programPath: process.programPath, signature: signature, token: process.token)
+            return LocalControlPeer(
+                programPath: process.programPath, signature: signature, token: process.token,
+                exclusiveSocket: checkingHolders ? holdsAlone(process, address) : nil
+            )
+        }
+
+        private func holdsAlone(_ process: LocalControlProcess, _ address: LocalControlConnectionAddress) -> Bool? {
+            let all = processes()
+            guard all.contains(process.pid) else { return nil }
+            return !all.contains { $0 != process.pid && socket($0, address) != nil }
         }
     }
 
