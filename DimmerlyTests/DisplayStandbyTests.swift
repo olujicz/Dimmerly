@@ -1026,6 +1026,91 @@ import Testing
             onProgress?()
         }
     }
+
+    /// A build without the desk-test flag, which is every Release build, has no monitor standby.
+    @MainActor
+    struct StandbyDisabledTests {
+        private func scratchJournal(_ contents: Data?) throws -> (dir: URL, journal: URL) {
+            let dir = FileManager.default.temporaryDirectory.appending(path: "standby-off-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let journal = dir.appending(path: "pending-wake.json")
+            if let contents { try contents.write(to: journal) }
+            return (dir, journal)
+        }
+
+        private func names(in dir: URL) throws -> [String] {
+            try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted()
+        }
+
+        @Test func offStateNeverBuildsTheCoordinator() {
+            var built = 0
+            let coordinator = DisplayStandbyCoordinator.resolve(enabled: false) {
+                built += 1
+                return StandbyFixture().makeCoordinator()
+            }
+            #expect(coordinator == nil)
+            #expect(built == 0)
+            #expect(DisplayStandbyCoordinator.resolve(enabled: true) { StandbyFixture().makeCoordinator() } != nil)
+        }
+
+        @Test func offStateLeavesAValidJournalAlone() throws {
+            let record = StandbyRecord(session: UUID(), route: StandbyFixture().target.route)
+            let (dir, journal) = try scratchJournal(nil)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            try StandbyJournal.write([record], to: journal)
+            let before = try Data(contentsOf: journal)
+
+            let coordinator = DisplayStandbyCoordinator.resolve(enabled: false) { .live(journal: journal) }
+
+            #expect(coordinator == nil)
+            #expect(try Data(contentsOf: journal) == before)
+            #expect(try names(in: dir) == ["pending-wake.json"])
+        }
+
+        @Test func offStateLeavesAnUnreadableJournalAlone() throws {
+            let garbage = Data("not a journal".utf8)
+            let (dir, journal) = try scratchJournal(garbage)
+            defer { try? FileManager.default.removeItem(at: dir) }
+
+            let coordinator = DisplayStandbyCoordinator.resolve(enabled: false) { .live(journal: journal) }
+
+            #expect(coordinator == nil)
+            #expect(try Data(contentsOf: journal) == garbage)
+            #expect(try names(in: dir) == ["pending-wake.json"])
+        }
+
+        @Test func enabledStateQuarantinesAnUnreadableJournal() throws {
+            // The same setup as above, so the two tests above would fail if the gate let it through.
+            let (dir, journal) = try scratchJournal(Data("not a journal".utf8))
+            defer { try? FileManager.default.removeItem(at: dir) }
+
+            let coordinator = DisplayStandbyCoordinator.resolve(enabled: true) { .live(journal: journal) }
+
+            #expect(coordinator != nil)
+            #expect(!FileManager.default.fileExists(atPath: journal.path))
+        }
+
+        @Test(.serialized) func turnDisplaysOffUsesPlainDisplaySleepWithoutTheFlag() async throws {
+            try #require(!DisplayStandbySystem.deskTesting, "run without DIMMERLY_STANDBY_DESK_TEST")
+            #expect(DisplayStandbyCoordinator.ifEnabled == nil)
+            let defaults = try #require(UserDefaults(suiteName: "StandbyDisabledTests-\(UUID().uuidString)"))
+            let settings = AppSettings(defaults: defaults)
+            settings.preventScreenLock = false
+            settings.ddcEnabled = true
+            settings.monitorStandbyEnabled = true
+
+            let slept = await withCheckedContinuation { continuation in
+                DisplayController.processRunner = {
+                    continuation.resume(returning: true)
+                    return .success(())
+                }
+                DisplayAction.performSleep(settings: settings)
+            }
+            DisplayController.processRunner = nil
+            #expect(slept)
+        }
+    }
+
 #else
     struct DisplayStandbyTests {
         @Test func appStoreBundleExcludesTheStandbyHelper() throws {
