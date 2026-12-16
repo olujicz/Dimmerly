@@ -48,11 +48,10 @@
             }.filter {
                 isDeskCandidate($0.target.route)
             }
-            let legacy = DisplayStandbySystem.useLegacyRead
             for matches in Dictionary(grouping: endpoints, by: { $0.target.proxy }).values {
                 guard matches.count == 1, let endpoint = matches.first else { continue }
                 wakeQuarantinedMonitor(read: {
-                    readStandbyPower(endpoint.transport, legacy: legacy, singleAttempt: true)
+                    readStandbyPower(endpoint.transport, singleAttempt: true)
                 }, wake: {
                     _ = setStandbyPower(1, on: endpoint.transport)
                 })
@@ -70,12 +69,11 @@
             guard let endpoint = standbyEndpoint(matching: target) else { return nil }
             let clock = ContinuousClock()
             let started = clock.now
-            let legacy = DisplayStandbySystem.useLegacyRead
-            let mode = readStandbyPower(endpoint.transport, legacy: legacy)
+            let mode = readStandbyPower(endpoint.transport)
             let duration = (clock.now - started).components
             let elapsed = Double(duration.seconds) * 1000 + Double(duration.attoseconds) / 1e15
             let modeText = mode.map { String($0) } ?? "unavailable"
-            standbyLog.notice("Preflight D6 Get: legacy=\(legacy), mode=\(modeText, privacy: .public), ms=\(elapsed)")
+            standbyLog.notice("Preflight D6 Get: mode=\(modeText, privacy: .public), ms=\(elapsed)")
             return mode
         }
 
@@ -95,7 +93,7 @@
             }
             guard attempted else { return .aborted }
             guard sent else { return .readback(nil) }
-            return .readback(readStandbyPower(endpoint.transport, legacy: DisplayStandbySystem.useLegacyRead))
+            return .readback(readStandbyPower(endpoint.transport))
         }
 
         static func standbyWake(_ record: StandbyRecord) -> StandbyWakeResult {
@@ -111,12 +109,12 @@
                 else { return .unverified() }
                 return .absent
             }
-            var mode = readStandbyPower(transport, legacy: record.readLegacyShape)
+            var mode = readStandbyPower(transport)
             if mode == 1 {
                 return .verified
             }
             if setStandbyPower(1, on: transport) {
-                mode = readStandbyPower(transport, legacy: record.readLegacyShape)
+                mode = readStandbyPower(transport)
             }
             return mode == 1 ? .verified : .unverified(mode: mode)
         }
@@ -271,19 +269,23 @@
             return matches.count == 1 && !matches.contains(proxyID)
         }
 
+        /// The one D6 Get shape, the same one the ordinary brightness reads use: two requests, a 50 ms
+        /// settle, then 11 bytes from offset 0, up to three attempts inside 700 ms. Every desk pass on
+        /// the Philips PHL 276E8V and the ANMITE used it. The 12-byte read at 0x51 that darkdesk uses was
+        /// never run through this code on either monitor, so it is not here as a fallback.
         private static func readStandbyPower(
-            _ transport: AppleSiliconDDCTransport, legacy: Bool, singleAttempt: Bool = false
+            _ transport: AppleSiliconDDCTransport, singleAttempt: Bool = false
         ) -> UInt16? {
             let clock = ContinuousClock()
             let deadline = clock.now + .milliseconds(700)
-            let readRegisters = standbyReadRegisters(legacy: legacy)
-            let registers = readRegisters.prefix(singleAttempt ? 1 : readRegisters.count)
+            let registers = standbyReadRegisters.prefix(singleAttempt ? 1 : standbyReadRegisters.count)
             for (attempt, register) in registers.enumerated() {
                 guard clock.now < deadline else { break }
                 var request = DDCPacketCodec.getRequest(for: .powerMode, includeHostAddress: false)
                 var sent = false
                 for cycle in 0 ..< 2 {
-                    if !legacy || cycle > 0 {
+                    // No pause before the first request of an attempt, as the desk-tested shape.
+                    if cycle > 0 {
                         busSleep(10)
                     }
                     sent = IOAVServiceWriteI2C(
@@ -292,7 +294,7 @@
                 }
                 if sent {
                     busSleep(50)
-                    var bytes = [UInt8](repeating: 0, count: legacy ? 11 : 12)
+                    var bytes = [UInt8](repeating: 0, count: standbyReadLength)
                     if IOAVServiceReadI2C(
                            transport.service, transport.chipAddress, register, &bytes, UInt32(bytes.count)
                        ) == KERN_SUCCESS,
@@ -309,10 +311,8 @@
             return nil
         }
 
-        static func standbyReadRegisters(legacy: Bool) -> [UInt32] {
-            // Try the alternate register early enough that slow I/O can't starve it.
-            legacy ? [0, 0, 0] : [0x51, 0x51, 0, 0x51, 0x51]
-        }
+        static let standbyReadRegisters: [UInt32] = [0, 0, 0]
+        static let standbyReadLength = 11
 
         private static func setStandbyPower(
             _ mode: UInt16, on transport: AppleSiliconDDCTransport, permitted: () -> Bool = { true }

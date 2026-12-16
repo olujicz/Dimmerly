@@ -1,6 +1,77 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. If the picture is back, choose Stop Waiting." : {
+      "comment" : "Settings status while a monitor wake from standby is unconfirmed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ein Monitor hat nicht bestätigt, dass er aus dem Standby aufgewacht ist. Dimmerly versucht es weiter. Ist das Bild wieder da, „Nicht mehr warten“ wählen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. If the picture is back, choose Stop Waiting."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un monitor no ha confirmado que haya salido del modo de espera. Dimmerly sigue intentándolo. Si la imagen ha vuelto, elige «Dejar de esperar»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un moniteur n’a pas confirmé qu’il était sorti du mode veille. Dimmerly continue d’essayer. Si l’image est revenue, choisissez « Ne plus attendre »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un monitor non ha confermato di essersi riattivato dallo standby. Dimmerly continua a provare. Se l’immagine è tornata, scegli «Smetti di attendere»."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "モニターがスタンバイから復帰したことを確認できていません。Dimmerlyは再試行を続けています。映像が戻っている場合は「待つのをやめる」を選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모니터가 대기 모드에서 깨어났는지 확인하지 못했습니다. Dimmerly에서 계속 시도하고 있습니다. 화면이 돌아왔다면 ‘기다리지 않기’를 선택하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Een monitor heeft niet bevestigd dat hij uit stand-by is gekomen. Dimmerly blijft het proberen. Is het beeld terug, kies dan ‘Niet meer wachten’."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Um monitor não confirmou que saiu do modo de espera. O Dimmerly continua tentando. Se a imagem voltou, escolha “Parar de esperar”."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor nije potvrdio da se probudio iz pripravnosti. Dimmerly nastavlja da pokušava. Ako se slika vratila, izaberi „Prestani da čekaš“."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "有显示器尚未确认已从待机中唤醒。Dimmerly 会继续尝试。如果画面已恢复，请选择“不再等待”。"
+          }
+        }
+      }
+    },
     "Clear Shortcut for %@" : {
       "comment" : "Accessibility label: button that removes a preset's keyboard shortcut",
       "localizations" : {
@@ -143,6 +214,77 @@
         }
       }
     },
+    "Follow the macOS display sleep timer" : {
+      "comment" : "Toggle: the Idle Timer follows the macOS display sleep timeout and starts monitor standby shortly before it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dem Display-Ruhezustand-Timer von macOS folgen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow the macOS display sleep timer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seguir el temporizador de reposo de pantalla de macOS"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suivre la minuterie de veille des écrans de macOS"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Segui il timer di sospensione dei display di macOS"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "macOSのディスプレイスリープタイマーに従う"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "macOS 디스플레이 잠자기 타이머 따르기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "De sluimerstandtimer van macOS volgen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seguir o temporizador de repouso de monitores do macOS"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Prati macOS tajmer za uspavljivanje ekrana"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "跟随 macOS 的显示器休眠计时"
+          }
+        }
+      }
+    },
     "If this Mac isn't connected to that input, the display shows \"No Signal\" until you switch it back with the monitor's own buttons." : {
       "comment" : "Confirmation message: switching a monitor's input source",
       "localizations" : {
@@ -210,6 +352,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果此 Mac 未连接到该输入，显示器会显示“无信号”，直到使用显示器本身的按钮切回原输入源。"
+          }
+        }
+      }
+    },
+    "Instead of dimming after a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout." : {
+      "comment" : "Caption under the Idle Timer follow toggle.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Statt nach einer festen Zeit zu dimmen, startet der Monitor-Standby einige Sekunden bevor macOS die Displays ausschalten würde. Es werden nur Monitore verwendet, die den Standby-Test bestanden haben. Andernfalls gilt weiter die Wartezeit von macOS."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instead of dimming after a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En lugar de atenuar tras un tiempo fijo, activa el modo de espera de los monitores unos segundos antes de que macOS apague las pantallas. Solo se usan los monitores que han superado la prueba de espera. Si no, macOS mantiene su propio tiempo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Au lieu d’assombrir après un délai fixe, active le mode veille des moniteurs quelques secondes avant que macOS n’éteigne les écrans. Seuls les moniteurs qui ont réussi le test de veille sont utilisés. Sinon, macOS conserve son propre délai."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Invece di oscurare dopo un tempo fisso, avvia lo standby dei monitor qualche secondo prima che macOS spenga i display. Vengono usati solo i monitor che hanno superato il test dello standby. In caso contrario, macOS mantiene il proprio intervallo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "一定時間後に暗くする代わりに、macOSがディスプレイをオフにする数秒前にモニターのスタンバイを開始します。スタンバイのテストに合格したモニターのみが対象です。それ以外の場合は、macOS自身のタイムアウトが適用されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "정해진 시간 후에 어둡게 하는 대신, macOS가 디스플레이를 끄기 몇 초 전에 모니터 대기 모드를 시작합니다. 대기 모드 테스트를 통과한 모니터만 사용됩니다. 그렇지 않으면 macOS의 자체 시간 제한이 적용됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In plaats van na een vaste tijd te dimmen, start de stand-by van monitoren enkele seconden voordat macOS de beeldschermen uitzet. Alleen monitoren die de stand-by-test hebben doorstaan, worden gebruikt. Anders blijft de eigen time-out van macOS gelden."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Em vez de escurecer após um tempo fixo, ativa o modo de espera dos monitores alguns segundos antes de o macOS desligar os monitores. Somente monitores aprovados no teste de espera são usados. Caso contrário, o macOS mantém o próprio tempo limite."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Umesto zatamnjivanja posle određenog vremena, pokreće pripravnost monitora nekoliko sekundi pre nego što macOS isključi ekrane. Koriste se samo monitori koji su prošli test pripravnosti. U suprotnom macOS zadržava sopstveno vreme."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "不是在固定时间后调暗，而是在 macOS 关闭显示器前几秒启动显示器待机。仅使用已通过待机测试的显示器；否则仍由 macOS 按自己的超时设置执行。"
           }
         }
       }
@@ -427,6 +640,219 @@
         }
       }
     },
+    "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep." : {
+      "comment" : "Settings status when the standby recovery journal is unusable.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor-Standby ist pausiert, weil Dimmerly seinen Wiederherstellungseintrag nicht lesen oder speichern konnte. „Displays ausschalten“ nutzt den normalen Ruhezustand der Displays."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El modo de espera de los monitores está en pausa porque Dimmerly no ha podido leer ni guardar su registro de recuperación. Apagar pantallas utiliza la suspensión normal de las pantallas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le mode veille des moniteurs est suspendu, car Dimmerly n’a pas pu lire ni enregistrer son fichier de récupération. « Éteindre les écrans » utilise la mise en veille normale des écrans."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lo standby dei monitor è in pausa perché Dimmerly non è riuscito a leggere o salvare il proprio registro di ripristino. «Spegni i display» usa la normale sospensione dei display."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerlyが復旧用の記録を読み取れなかった、または保存できなかったため、モニターのスタンバイは一時停止中です。「ディスプレイをオフにする」には通常のディスプレイスリープが使われます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dimmerly에서 복구 기록을 읽거나 저장할 수 없어 모니터 대기 모드가 일시 중지되었습니다. ‘디스플레이 끄기’는 일반 디스플레이 잠자기를 사용합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stand-by voor monitoren is gepauzeerd omdat Dimmerly het herstelbestand niet kon lezen of opslaan. ‘Beeldschermen uitzetten’ gebruikt de normale sluimerstand van beeldschermen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modo de espera dos monitores está pausado porque o Dimmerly não conseguiu ler nem salvar o registro de recuperação. Desligar monitores usa o repouso normal dos monitores."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pripravnost monitora je pauzirana jer Dimmerly nije mogao da pročita ili sačuva svoj zapis za oporavak. „Isključi ekrane“ koristi uobičajeno uspavljivanje ekrana."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "由于 Dimmerly 无法读取或保存其恢复记录，显示器待机已暂停。“关闭显示器”将使用普通的显示器休眠。"
+          }
+        }
+      }
+    },
+    "Monitors that show “No signal” after Turn Displays Off may work better with standby. Choose Test Standby… for each monitor." : {
+      "comment" : "Caption in Settings that tells people whose monitor shows No signal where to find the standby test.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitore, die nach „Displays ausschalten“ „Kein Signal“ anzeigen, funktionieren mit Standby womöglich besser. „Standby testen…“ für jeden Monitor wählen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitors that show “No signal” after Turn Displays Off may work better with standby. Choose Test Standby… for each monitor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los monitores que muestran «Sin señal» tras Apagar pantallas pueden funcionar mejor con el modo de espera. Elige «Probar el modo de espera…» para cada monitor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les moniteurs qui affichent « Aucun signal » après « Éteindre les écrans » fonctionnent peut-être mieux avec le mode veille. Choisissez « Tester le mode veille… » pour chaque moniteur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "I monitor che mostrano «Nessun segnale» dopo «Spegni i display» potrebbero funzionare meglio con lo standby. Scegli «Testa lo standby…» per ogni monitor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「ディスプレイをオフにする」の後に「信号なし」と表示されるモニターは、スタンバイを使うと改善する場合があります。各モニターで「スタンバイをテスト…」を選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‘디스플레이 끄기’ 후 ‘신호 없음’이 표시되는 모니터는 대기 모드를 사용하면 더 잘 동작할 수 있습니다. 각 모니터에서 ‘대기 모드 테스트…’를 선택하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitoren die na ‘Beeldschermen uitzetten’ ‘Geen signaal’ tonen, werken mogelijk beter met stand-by. Kies ‘Test stand-by…’ voor elke monitor."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitores que mostram “Sem sinal” após Desligar monitores podem funcionar melhor com o modo de espera. Escolha “Testar modo de espera…” para cada monitor."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitori koji prikazuju „Nema signala“ nakon „Isključi ekrane“ možda bolje rade sa pripravnošću. Izaberi „Testiraj pripravnost…“ za svaki monitor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在“关闭显示器”后显示“无信号”的显示器，使用待机模式可能效果更好。请对每台显示器选择“测试待机…”。"
+          }
+        }
+      }
+    },
+    "No connected monitor can use standby yet." : {
+      "comment" : "Caption shown when no connected monitor is eligible for the standby test.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kein angeschlossener Monitor kann Standby bisher verwenden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connected monitor can use standby yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ningún monitor conectado puede usar todavía el modo de espera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucun moniteur connecté ne peut encore utiliser le mode veille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nessun monitor collegato può ancora usare lo standby."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続中のモニターはまだスタンバイを使用できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "연결된 모니터 중 아직 대기 모드를 사용할 수 있는 모니터가 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Geen van de aangesloten monitoren kan stand-by al gebruiken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nenhum monitor conectado pode usar o modo de espera ainda."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nijedan povezani monitor još ne može da koristi pripravnost."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "已连接的显示器暂时都无法使用待机模式。"
+          }
+        }
+      }
+    },
     "Port %@ is in use by another app, so Local Control is off." : {
       "comment" : "Settings > General > Local Control: shown when the switch is on but the network port is taken. %@ is the port number, such as 47321",
       "localizations" : {
@@ -494,6 +920,77 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "端口 %@ 已被其他 App 占用，因此本地控制已关闭。"
+          }
+        }
+      }
+    },
+    "Stop Waiting" : {
+      "comment" : "Button: stop waiting for an unconfirmed monitor wake because the picture is back.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nicht mehr warten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Waiting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dejar de esperar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ne plus attendre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Smetti di attendere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "待つのをやめる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "기다리지 않기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Niet meer wachten"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parar de esperar"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Prestani da čekaš"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "不再等待"
           }
         }
       }
@@ -3860,6 +4357,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%d 百分比"
+          }
+        }
+      }
+    },
+    "Wake Monitors Now" : {
+      "comment" : "Button: retry waking monitors from standby now.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitore jetzt aufwecken"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wake Monitors Now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reactivar monitores ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réactiver les moniteurs"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Riattiva i monitor ora"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "今すぐモニターを復帰"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "지금 모니터 깨우기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitoren nu activeren"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reativar monitores agora"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Probudi monitore sada"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "立即唤醒显示器"
           }
         }
       }

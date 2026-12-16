@@ -8,7 +8,7 @@
 
     struct DisplayStandbySettings: View {
         @Environment(AppSettings.self) private var settings
-        private let coordinator = DisplayStandbyCoordinator.shared
+        private let coordinator: DisplayStandbyCoordinator
         @State private var targets: [StandbyTarget] = []
         @State private var testing: StandbyTarget?
         @State private var pictureCheck: StandbyQualification?
@@ -17,6 +17,11 @@
         @State private var showFailure = false
         @State private var showInterruption = false
         @State private var showStartFailure = false
+        @State private var targetsLoaded = false
+
+        init(coordinator: DisplayStandbyCoordinator = .shared) {
+            self.coordinator = coordinator
+        }
 
         var body: some View {
             @Bindable var settings = settings
@@ -41,6 +46,22 @@
             Text("If a connected monitor hasn’t passed Test Standby, Turn Displays Off uses normal display sleep.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            Text(
+                """
+                Monitors that show “No signal” after Turn Displays Off may work better with standby. \
+                Choose Test Standby… for each monitor.
+                """
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            if settings.ddcEnabled, targetsLoaded, targets.isEmpty, !coordinator.isBusy,
+               coordinator.pending.isEmpty, coordinator.journalAvailable
+            {
+                Text("No connected monitor can use standby yet.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            recoveryStatus
             Menu("Test Standby…") {
                 ForEach(targets, id: \.id) { target in
                     Button(displayName(for: target)) {
@@ -104,8 +125,40 @@
             }
         }
 
+        /// States that stop Turn Displays Off from using standby, each with a way out.
+        @ViewBuilder
+        private var recoveryStatus: some View {
+            if !coordinator.pending.isEmpty {
+                Text(
+                    """
+                    A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. \
+                    If the picture is back, choose Stop Waiting.
+                    """
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                HStack {
+                    Button("Wake Monitors Now") { Task { await coordinator.retryRecovery() } }
+                        .disabled(coordinator.isBusy)
+                    Button("Stop Waiting") { Task { await coordinator.stopWaitingForWake() } }
+                }
+            } else if !coordinator.journalAvailable {
+                Text(
+                    """
+                    Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. \
+                    Turn Displays Off uses normal display sleep.
+                    """
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                Button("Try Again") { Task { await coordinator.retryRecovery() } }
+                    .disabled(coordinator.isBusy)
+            }
+        }
+
         private func refreshTargets() async {
             targets = await coordinator.enrollmentTargets()
+            targetsLoaded = true
         }
 
         private func displayName(for target: StandbyTarget) -> String {
@@ -116,6 +169,8 @@
 
         private func testSelectedDisplay() {
             guard settings.ddcEnabled, let testing else { return }
+            // Sleep, session and display events must be able to stop the test from its first write.
+            coordinator.startObserving()
             Task {
                 switch await coordinator.enroll(testing) {
                 case let .passed(qualification):

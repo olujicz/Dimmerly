@@ -370,7 +370,7 @@ final class AppServices {
             if let standby = DisplayStandbyCoordinator.ifEnabled {
                 standby.startObserving()
                 if standby.needsLaunchRecovery {
-                    Task { await standby.recoverPending(); finishLaunchSetup() }
+                    Task { await standby.recoverPendingAtLaunch(); finishLaunchSetup() }
                     return
                 }
             }

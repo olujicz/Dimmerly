@@ -39,7 +39,8 @@ enum DisplayAction {
     /// Decision tree:
     /// 1. If App Store build → always use ScreenBlanker (sandbox restriction)
     /// 2. If "Prevent Screen Lock" enabled → use ScreenBlanker (user preference)
-    /// 3. Otherwise → native display sleep (with the desk-test flag in a Debug build, qualified monitor standby first)
+    /// 3. Otherwise → qualified monitor standby once this Mac has used it, with native display
+    ///    sleep as the fallback (and as the only path before then)
     ///
     /// User preferences applied to ScreenBlanker:
     /// - `ignoreMouseMovement`: Whether to ignore mouse movement (only wake on click/key)
@@ -67,7 +68,7 @@ enum DisplayAction {
                 return blankWithSettings(settings)
             } else {
                 Task {
-                    // Without the desk-test flag, standby does not exist: plain display sleep, as in 1.5.1.
+                    // Until this Mac has used monitor standby it does not exist: plain display sleep, as in 1.5.1.
                     if let standby = DisplayStandbyCoordinator.ifEnabled {
                         await standby.perform(enabled: settings.monitorStandbyEnabled && settings.ddcEnabled)
                     } else {

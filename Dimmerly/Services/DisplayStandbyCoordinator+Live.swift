@@ -11,13 +11,33 @@
     extension DisplayStandbyCoordinator {
         static let shared = live()
 
-        /// The shared coordinator while monitor standby is being desk-tested, otherwise `nil`.
+        static let qualificationsKey = "dimmerlyStandbyQualifications"
+
+        /// Whether this Mac has ever used monitor standby: a monitor passed Test Standby, or a wake
+        /// journal exists (a test or a session started, or one needs recovery).
         ///
-        /// Every caller outside the coordinator goes through this, so that a build without the
-        /// desk-test flag (every Release build) never creates the coordinator: it reads or moves
-        /// no wake journal, holds no DDC controls, starts no helper and observes nothing.
+        /// Until then the standby coordinator does not exist: no journal is read or moved, no DDC
+        /// control is held, no helper starts and nothing is observed, so Turn Displays Off, the Idle
+        /// Timer and brightness behave as in 1.5.1. The Settings test creates the journal before
+        /// its first monitor write, and from then on this is true.
+        static func hasUsedStandby(
+            defaults: UserDefaults = .standard, journal: URL = StandbyJournal.url
+        ) -> Bool {
+            let qualified = defaults.data(forKey: qualificationsKey).flatMap {
+                try? JSONDecoder().decode(Set<StandbyQualification>.self, from: $0)
+            }?.isEmpty == false
+            return qualified || FileManager.default.fileExists(atPath: journal.path)
+        }
+
+        /// The shared coordinator once this Mac has used monitor standby, otherwise `nil`.
+        ///
+        /// Every caller outside Settings goes through this. It also starts the workspace observers
+        /// the first time, so a monitor that passed its test during this run is covered at once.
         static var ifEnabled: DisplayStandbyCoordinator? {
-            resolve(enabled: DisplayStandbySystem.deskTesting) { shared }
+            let enabled = DisplayStandbySystem.isAvailable && hasUsedStandby()
+            guard let coordinator = resolve(enabled: enabled, make: { shared }) else { return nil }
+            coordinator.startObserving()
+            return coordinator
         }
 
         /// Calls `make` only when `enabled`. Separate from `ifEnabled` so tests can check the off state.
@@ -62,14 +82,14 @@
         static func live(journal: URL = StandbyJournal.url) -> DisplayStandbyCoordinator {
             let hardware = HardwareBrightnessManager.shared
             let defaults = UserDefaults.standard
-            let key = "dimmerlyStandbyQualifications"
+            let key = qualificationsKey
             let qualifications = defaults.data(forKey: key).flatMap {
                 try? JSONDecoder().decode(Set<StandbyQualification>.self, from: $0)
             } ?? []
             return DisplayStandbyCoordinator(
                 operations: .init(
                     targets: {
-                        guard DisplayStandbySystem.deskTesting else { return nil }
+                        guard DisplayStandbySystem.isAvailable else { return nil }
                         return await hardware.performStandbyIO { DDCController.standbyTargets() }
                     },
                     read: { target in
@@ -107,7 +127,6 @@
                         }
                     },
                     showPendingWakeAlert: { AlertPresenter.showError(.standbyWakeUnverified) },
-                    readLegacyShape: DisplayStandbySystem.useLegacyRead,
                     bootSession: StandbyJournal.bootSession,
                     displayLayout: DisplayStandbySystem.displayLayout
                 ),
@@ -118,11 +137,7 @@
         }
 
         private static func pendingOnLaunch(journal: URL) -> [StandbyRecord]? {
-            #if DEBUG
-                if ScreenshotStage.isActive {
-                    return []
-                }
-            #endif
+            guard DisplayStandbySystem.isAvailable || journal != StandbyJournal.url else { return [] }
             return StandbyJournal.loadForApp(from: journal)
         }
     }

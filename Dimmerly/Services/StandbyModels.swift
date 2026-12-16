@@ -19,8 +19,6 @@
     struct StandbyQualification: Codable, Hashable {
         let route: StandbyRoute
         let setup: Set<StandbyRoute>
-        /// A different read method requires a fresh desk test on the same connection.
-        var readLegacyShape = false
     }
 
     struct StandbyHelper {
@@ -97,6 +95,8 @@
         static let lockedIdleGrace = Duration.seconds(60)
         static let wakeBudget = Duration.seconds(15)
         static let quitBudget = Duration.seconds(20)
+        /// How long launch waits for a pending wake before the rest of the app starts.
+        static let launchRecoveryGrace = Duration.seconds(3)
         static let recoveryInterval = Duration.seconds(1)
         static let minimumRetryInterval = Duration.seconds(2)
         static let maximumRetryInterval = Duration.seconds(30)

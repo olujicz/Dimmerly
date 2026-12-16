@@ -30,7 +30,6 @@
             var holdDDC: (StandbyDDCHold) -> Void
             var native: () async -> Void
             var showPendingWakeAlert: () -> Void
-            var readLegacyShape = false
             var bootSession: String?
             var now: () -> ContinuousClock.Instant = { ContinuousClock.now }
             var sleep: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
@@ -69,7 +68,7 @@
 
         let operations: Operations
         private let saveQualifications: (Set<StandbyQualification>) -> Void
-        private var journalAvailable: Bool
+        private(set) var journalAvailable: Bool
         var needsQuarantineProbe: Bool
         private(set) var pending: [StandbyRecord]
         private(set) var qualifications: Set<StandbyQualification>
@@ -175,6 +174,42 @@
             saveQualifications(qualifications)
         }
 
+        /// The person's way out of a wake that cannot be confirmed: they can see the picture is back,
+        /// so stop retrying, drop the records and release the DDC hold on those monitors.
+        func stopWaitingForWake() async {
+            guard !terminating, !pending.isEmpty else { return }
+            interrupt()
+            retryTask?.cancel()
+            let deadline = operations.now() + .seconds(3)
+            while isBusy, operations.now() < deadline {
+                await operations.sleep(StandbyPolicy.shortPoll)
+            }
+            guard !isBusy else { return }
+            Self.logger.notice("Forgetting pending monitor wake at the person's request")
+            recoveryExpiryStarted.removeAll()
+            if !save([]) {
+                pending = []
+                journalAvailable = false
+                updateDDCHold()
+            }
+            disarmHelper()
+        }
+
+        /// Retries the wake now, or, when the recovery record could not be read or saved, tries to
+        /// make it usable again so monitor standby resumes without restarting Dimmerly.
+        func retryRecovery() async {
+            guard !terminating, !isBusy else { return }
+            await recoverPending()
+            guard pending.isEmpty, !journalAvailable, !isBusy else { return }
+            do {
+                try operations.persist([])
+                journalAvailable = true
+                Self.logger.notice("Monitor wake journal is usable again")
+            } catch {
+                Self.logger.error("Monitor wake journal is still unusable: \(error)")
+            }
+        }
+
         func interrupt() {
             if isBusy {
                 stopRequested = true
@@ -202,6 +237,7 @@
         }
 
         func startObserving() {
+            guard wakeMonitor == nil else { return }
             wakeMonitor = observeWorkspace()
         }
 
@@ -254,13 +290,6 @@
             guard !selected.isEmpty,
                   candidate != nil || entries.allSatisfy(qualifications.contains)
             else {
-                if entries.contains(where: { entry in
-                    var alternate = entry
-                    alternate.readLegacyShape.toggle()
-                    return !qualifications.contains(entry) && qualifications.contains(alternate)
-                }) {
-                    Self.logger.notice("Monitor standby qualification read shape differs; test standby again")
-                }
                 await useNativeFallback(enrolling: candidate, automatic: automatic)
                 return .couldNotStart
             }
@@ -493,7 +522,7 @@
         }
 
         private func qualification(for route: StandbyRoute, setup: Set<StandbyRoute>) -> StandbyQualification {
-            StandbyQualification(route: route, setup: setup, readLegacyShape: operations.readLegacyShape)
+            StandbyQualification(route: route, setup: setup)
         }
 
         private func revoke(_ targets: [StandbyTarget]) {
@@ -532,7 +561,7 @@
             var entered: [StandbyTarget] = []
             for target in targets {
                 let record = StandbyRecord(
-                    session: session, route: target.route, readLegacyShape: operations.readLegacyShape,
+                    session: session, route: target.route,
                     proxy: target.proxy, bootSession: operations.bootSession
                 )
                 guard canHold(permission),

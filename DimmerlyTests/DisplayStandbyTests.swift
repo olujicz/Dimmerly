@@ -3,9 +3,11 @@
 //  DimmerlyTests
 //
 
+import AppKit
 import CoreGraphics
 @testable import Dimmerly
 import Foundation
+import SwiftUI
 import Testing
 
 #if !APPSTORE
@@ -637,9 +639,10 @@ import Testing
                 #expect(events == ([2, 3, 4].contains(mode) ? ["read", "wake"] : ["read"]))
             }
 
-            @Test func alternateReadRegisterIsTriedBeforeFinalRetries() {
-                #expect(DDCController.standbyReadRegisters(legacy: false) == [0x51, 0x51, 0, 0x51, 0x51])
-                #expect(DDCController.standbyReadRegisters(legacy: true) == [0, 0, 0])
+            /// The only read shape, the one every desk pass used on both monitors: 11 bytes at offset 0.
+            @Test func readShapeIsTheDeskTestedOne() {
+                #expect(DDCController.standbyReadRegisters == [0, 0, 0])
+                #expect(DDCController.standbyReadLength == 11)
             }
         #endif
 
@@ -809,7 +812,7 @@ import Testing
             defer { try? FileManager.default.removeItem(at: directory) }
             let url = directory.appending(path: "wake.json")
             let record = StandbyRecord(
-                session: UUID(), route: StandbyFixture().target.route, readLegacyShape: true,
+                session: UUID(), route: StandbyFixture().target.route,
                 proxy: 55, bootSession: UUID().uuidString
             )
             #expect(StandbyJournal.read(from: url) == [])
@@ -1027,7 +1030,76 @@ import Testing
         }
     }
 
-    /// A build without the desk-test flag, which is every Release build, has no monitor standby.
+    /// The ways out of a monitor wake that cannot be confirmed, and of a recovery record that is unusable.
+    @MainActor
+    struct StandbyRecoveryControlTests {
+        @Test func stopWaitingForWakeForgetsTheRecordAndReleasesTheHold() async {
+            let fixture = StandbyFixture(pending: true)
+            fixture.wakeResult = { _ in .unverified(mode: 4) }
+            let coordinator = fixture.makeCoordinator()
+            #expect(coordinator.blocksSleep)
+            #expect(fixture.holds.last?.routes == [fixture.target.route])
+
+            await coordinator.stopWaitingForWake()
+
+            #expect(coordinator.pending.isEmpty)
+            #expect(!coordinator.blocksSleep)
+            #expect(fixture.events.contains("clear"))
+            #expect(fixture.holds.last?.routes == [])
+        }
+
+        @Test func stopWaitingForWakeWithNothingPendingChangesNothing() async {
+            let fixture = StandbyFixture()
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.stopWaitingForWake()
+            #expect(!fixture.events.contains("clear"))
+        }
+
+        @Test func anUnreadableJournalPausesStandbyUntilItCanBeRetried() async {
+            let fixture = StandbyFixture()
+            fixture.journalReadable = false
+            let coordinator = fixture.makeCoordinator()
+            #expect(!coordinator.journalAvailable)
+            #expect(coordinator.needsLaunchRecovery)
+
+            await coordinator.perform(enabled: true)
+            #expect(fixture.events == ["native"], "Turn Displays Off keeps working with plain display sleep")
+
+            await coordinator.retryRecovery()
+            #expect(coordinator.journalAvailable)
+            #expect(fixture.events.contains("quarantine probe"))
+            #expect(fixture.events.last == "clear")
+        }
+
+        @Test func retryRecoveryStaysPausedWhileTheJournalCannotBeWritten() async {
+            let fixture = StandbyFixture()
+            fixture.journalReadable = false
+            fixture.failJournal = true
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.retryRecovery()
+            #expect(!coordinator.journalAvailable)
+        }
+
+        @Test func retryRecoveryWakesAPendingMonitorNow() async {
+            let fixture = StandbyFixture(pending: true)
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.retryRecovery()
+            #expect(coordinator.pending.isEmpty)
+            #expect(fixture.events.prefix(2) == ["wake", "clear"])
+        }
+
+        @Test func launchRecoveryDoesNotWaitForAMonitorThatNeverAnswers() async {
+            let fixture = StandbyFixture(pending: true)
+            fixture.wakeResult = { _ in .unverified(mode: 4) }
+            fixture.sleepMultiplier = 1
+            let coordinator = fixture.makeCoordinator()
+            await coordinator.recoverPendingAtLaunch()
+            #expect(fixture.elapsed < .seconds(5), "launch waited \(fixture.elapsed) for recovery")
+            #expect(!coordinator.pending.isEmpty)
+        }
+    }
+
+    /// Until this Mac has used monitor standby, the feature does not exist: Release behaves as 1.5.1.
     @MainActor
     struct StandbyDisabledTests {
         private func scratchJournal(_ contents: Data?) throws -> (dir: URL, journal: URL) {
@@ -1042,6 +1114,58 @@ import Testing
 
         private func names(in dir: URL) throws -> [String] {
             try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted()
+        }
+
+        private func scratchDefaults() throws -> UserDefaults {
+            try #require(UserDefaults(suiteName: "StandbyUseTests-\(UUID().uuidString)"))
+        }
+
+        @Test func aMacThatNeverRanTestStandbyHasNotUsedIt() throws {
+            let (dir, journal) = try scratchJournal(nil)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            #expect(try !DisplayStandbyCoordinator.hasUsedStandby(defaults: scratchDefaults(), journal: journal))
+        }
+
+        @Test func aPassedMonitorTestCountsAsUse() throws {
+            let (dir, journal) = try scratchJournal(nil)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let defaults = try scratchDefaults()
+            let route = StandbyFixture().target.route
+            let saved = try JSONEncoder().encode(Set([StandbyQualification(route: route, setup: [route])]))
+            defaults.set(saved, forKey: DisplayStandbyCoordinator.qualificationsKey)
+            #expect(DisplayStandbyCoordinator.hasUsedStandby(defaults: defaults, journal: journal))
+        }
+
+        @Test func emptyOrUnreadableQualificationsDoNotCountAsUse() throws {
+            let (dir, journal) = try scratchJournal(nil)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let defaults = try scratchDefaults()
+            let key = DisplayStandbyCoordinator.qualificationsKey
+            try defaults.set(JSONEncoder().encode(Set<StandbyQualification>()), forKey: key)
+            #expect(!DisplayStandbyCoordinator.hasUsedStandby(defaults: defaults, journal: journal))
+            defaults.set(Data("nonsense".utf8), forKey: key)
+            #expect(!DisplayStandbyCoordinator.hasUsedStandby(defaults: defaults, journal: journal))
+        }
+
+        @Test(arguments: [Data("{\"revision\":1,\"records\":[]}".utf8), Data("not a journal".utf8)])
+        func anyJournalFileCountsAsUseSoRecoveryRuns(contents: Data) throws {
+            let (dir, journal) = try scratchJournal(contents)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            #expect(try DisplayStandbyCoordinator.hasUsedStandby(defaults: scratchDefaults(), journal: journal))
+        }
+
+        @Test func aUnitTestHostNeverEnablesStandby() {
+            #expect(!DisplayStandbySystem.isAvailable)
+            #expect(DisplayStandbyCoordinator.ifEnabled == nil)
+        }
+
+        @Test func releaseHasNoDeskTestHooks() {
+            // The hooks that force a lock timeout or post the lock chord exist only in Debug builds.
+            #if DEBUG
+                #expect(!DisplayStandbySystem.testHooks, "run without DIMMERLY_STANDBY_DESK_TEST")
+            #else
+                #expect(!DisplayStandbySystem.testHooks)
+            #endif
         }
 
         @Test func offStateNeverBuildsTheCoordinator() {
@@ -1092,9 +1216,7 @@ import Testing
             #expect(!FileManager.default.fileExists(atPath: journal.path))
         }
 
-        @Test func turnDisplaysOffUsesPlainDisplaySleepWithoutTheFlag() async throws {
-            try #require(!DisplayStandbySystem.deskTesting, "run without DIMMERLY_STANDBY_DESK_TEST")
-            #expect(DisplayStandbyCoordinator.ifEnabled == nil)
+        @Test func turnDisplaysOffUsesPlainDisplaySleepBeforeStandbyIsUsed() async throws {
             let defaults = try #require(UserDefaults(suiteName: "StandbyDisabledTests-\(UUID().uuidString)"))
             let settings = AppSettings(defaults: defaults)
             settings.preventScreenLock = false
@@ -1111,6 +1233,67 @@ import Testing
                 try await Task.sleep(for: .milliseconds(25))
             }
             #expect(slept, "Turn Displays Off did not reach display sleep within 5 seconds")
+        }
+    }
+
+    /// The Displays settings in English, German and French, rendered to PNG files for a visual check
+    /// that nothing is cut off. Runs only when `STANDBY_RENDER_DIR` names an existing directory, so it
+    /// writes nothing in CI. It builds its own settings and coordinator and never reads a real journal.
+    @MainActor
+    struct StandbySettingsRenderTests {
+        private func render(_ view: some View, locale: String, name: String, into dir: URL) throws {
+            let styled = view
+                .formStyle(.grouped)
+                .environment(\.locale, Locale(identifier: locale))
+                .frame(width: SettingsView.paneWidth)
+            let host = NSHostingView(rootView: styled)
+            host.frame = NSRect(x: 0, y: 0, width: SettingsView.paneWidth, height: 10)
+            let height = max(host.fittingSize.height, 10)
+            host.frame = NSRect(x: 0, y: 0, width: SettingsView.paneWidth, height: height)
+            host.layoutSubtreeIfNeeded()
+            let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: rep)
+            let png = try #require(rep.representation(using: .png, properties: [:]))
+            try png.write(to: dir.appending(path: "\(name)-\(locale).png"))
+        }
+
+        @Test(arguments: ["en", "de", "fr"])
+        func rendersTheStandbySettings(locale: String) throws {
+            guard let path = ProcessInfo.processInfo.environment["STANDBY_RENDER_DIR"],
+                  FileManager.default.fileExists(atPath: path) else { return }
+            let dir = URL(fileURLWithPath: path)
+            let defaults = try #require(UserDefaults(suiteName: "StandbyRender-\(UUID().uuidString)"))
+            let settings = AppSettings(defaults: defaults)
+            settings.preventScreenLock = false
+            settings.ddcEnabled = true
+            settings.idleTimerEnabled = true
+            settings.idleTimerFollowsDisplaySleep = true
+
+            let ready = StandbyFixture().makeCoordinator()
+            try render(
+                Form { DisplayStandbySettings(coordinator: ready).environment(settings) },
+                locale: locale, name: "ready", into: dir
+            )
+            let waiting = StandbyFixture(pending: true)
+            waiting.wakeResult = { _ in .unverified(mode: 4) }
+            try render(
+                Form { DisplayStandbySettings(coordinator: waiting.makeCoordinator()).environment(settings) },
+                locale: locale, name: "waiting", into: dir
+            )
+            let paused = StandbyFixture()
+            paused.journalReadable = false
+            try render(
+                Form { DisplayStandbySettings(coordinator: paused.makeCoordinator()).environment(settings) },
+                locale: locale, name: "paused", into: dir
+            )
+            try render(
+                DisplaySettingsTab()
+                    .environment(settings)
+                    .environment(BrightnessManager.shared)
+                    .environment(ColorTemperatureManager.shared)
+                    .environment(HardwareBrightnessManager.shared),
+                locale: locale, name: "displays-tab", into: dir
+            )
         }
     }
 

@@ -14,13 +14,27 @@
         private static let logger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "DisplayStandby")
 
         #if DEBUG
-            static let deskTesting = ProcessInfo.processInfo.environment["DIMMERLY_STANDBY_DESK_TEST"] == "1"
+            /// Debug builds only: lets a desk session force the lock timeout or the lock chord.
+            /// A Release build has no such hook, whatever its environment holds.
+            static let testHooks = ProcessInfo.processInfo.environment["DIMMERLY_STANDBY_DESK_TEST"] == "1"
                 && !ScreenshotStage.isActive
-            static let useLegacyRead = ProcessInfo.processInfo.environment["DIMMERLY_STANDBY_LEGACY_READ"] == "1"
         #else
-            static let deskTesting = false
-            static let useLegacyRead = false
+            static let testHooks = false
         #endif
+
+        /// Whether the standby machinery may run in this process at all. A unit-test host never
+        /// locks the Mac, writes to a monitor or reads the real wake journal, and Debug screenshot
+        /// runs show staged windows only. Tests that need the machinery inject their own coordinator.
+        static let isAvailable: Bool = {
+            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+                return false
+            }
+            #if DEBUG
+                return !ScreenshotStage.isActive
+            #else
+                return true
+            #endif
+        }()
 
         static func isLocked() -> Bool {
             let session = CGSessionCopyCurrentDictionary() as? [String: Any]
@@ -164,11 +178,11 @@
 
             #if DEBUG
                 let override = ProcessInfo.processInfo.environment["DIMMERLY_STANDBY_LOCK_TEST"]
-                if deskTesting, override == "timeout" {
+                if testHooks, override == "timeout" {
                     try? await clock.sleep(until: deadline)
                     return false
                 }
-                let useChord = deskTesting && override == "chord"
+                let useChord = testHooks && override == "chord"
             #else
                 let useChord = false
             #endif
@@ -226,7 +240,7 @@
             #if DEBUG
                 // This desk-only chord uses the ANSI Q position. On other mappings,
                 // missing lock confirmation falls back to native display sleep.
-                guard deskTesting, AXIsProcessTrusted(), let source = CGEventSource(stateID: .privateState),
+                guard testHooks, AXIsProcessTrusted(), let source = CGEventSource(stateID: .privateState),
                       let down = CGEvent(keyboardEventSource: source, virtualKey: 12, keyDown: true),
                       let up = CGEvent(keyboardEventSource: source, virtualKey: 12, keyDown: false)
                 else { return false }

@@ -84,9 +84,7 @@ struct DisplaySettingsTab: View {
                     )
                     .font(.caption)
 
-                    if DisplayStandbySystem.deskTesting {
-                        DisplayStandbySettings()
-                    }
+                    DisplayStandbySettings()
                 } else {
                     Text("Dims screens without putting displays to sleep. Your session stays unlocked.")
                         .font(.caption)
@@ -150,14 +148,18 @@ struct DisplaySettingsTab: View {
                 .help("Automatically dim displays after a period of inactivity")
 
             #if !APPSTORE
-                if settings.idleTimerEnabled, DisplayStandbySystem.deskTesting {
-                    Toggle(isOn: $settings.idleTimerFollowsDisplaySleep) {
-                        Text(verbatim: "Follow the macOS display sleep timer (desk test)")
-                    }
+                if settings.idleTimerEnabled {
+                    Toggle("Follow the macOS display sleep timer", isOn: $settings.idleTimerFollowsDisplaySleep)
                     if settings.idleTimerFollowsDisplaySleep {
-                        Text(verbatim: "Starts monitor standby seconds before macOS would turn the displays off.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        Text(
+                            """
+                            Instead of dimming after a set time, starts monitor standby a few seconds before \
+                            macOS would turn the displays off. Only monitors that passed Test Standby are used. \
+                            Otherwise macOS keeps its own timeout.
+                            """
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
                 }
                 let followsDisplaySleep = settings.followsDisplaySleepNow

@@ -164,9 +164,10 @@
 
 #if !APPSTORE
     extension AppSettings {
-        /// Follow mode is a direct-edition desk-test option. It never exists in release builds.
+        /// Follow mode is a direct-edition option, off until the person turns it on. The App Store
+        /// edition never has it.
         var followsDisplaySleepNow: Bool {
-            DisplayStandbySystem.deskTesting && idleTimerFollowsDisplaySleep
+            DisplayStandbySystem.isAvailable && idleTimerFollowsDisplaySleep
         }
 
         /// Follow mode only starts the qualified standby path. With monitor standby or hardware

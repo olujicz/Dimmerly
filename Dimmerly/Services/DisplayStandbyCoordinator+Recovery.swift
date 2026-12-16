@@ -38,6 +38,21 @@
             recovery.cancel()
         }
 
+        /// Recovery at launch. Returns when it is done or after the launch grace period, whichever is
+        /// first, so a monitor that will not answer cannot hold up shortcuts, schedules and the Idle
+        /// Timer. Recovery carries on in the background and Settings shows its state.
+        func recoverPendingAtLaunch() async {
+            var finished = false
+            Task {
+                await recoverPending()
+                finished = true
+            }
+            let deadline = operations.now() + StandbyPolicy.launchRecoveryGrace
+            while !finished, operations.now() < deadline {
+                await operations.sleep(StandbyPolicy.shortPoll)
+            }
+        }
+
         func recoverPending() async {
             guard !terminating, !isBusy, needsQuarantineProbe || !pending.isEmpty else { return }
             begin()

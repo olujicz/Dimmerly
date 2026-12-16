@@ -30,7 +30,6 @@
     struct StandbyRecord: Codable, Equatable, Sendable {
         let session: UUID
         let route: StandbyRoute
-        var readLegacyShape = false
         var proxy: UInt64?
         var bootSession: String?
     }

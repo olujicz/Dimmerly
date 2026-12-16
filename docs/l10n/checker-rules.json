@@ -468,7 +468,15 @@
           "Don’t Allow",
           "Port %@ is in use by another app, so Local Control is off.",
           "Local Control",
-          "Local Control couldn’t start."
+          "Local Control couldn’t start.",
+          "Follow the macOS display sleep timer",
+          "Instead of dimming after a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
+          "Monitors that show “No signal” after Turn Displays Off may work better with standby. Choose Test Standby… for each monitor.",
+          "No connected monitor can use standby yet.",
+          "A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. If the picture is back, choose Stop Waiting.",
+          "Wake Monitors Now",
+          "Stop Waiting",
+          "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep."
         ],
         "es": [
           "Click to wake",
@@ -530,7 +538,15 @@
           "Don’t Allow",
           "Port %@ is in use by another app, so Local Control is off.",
           "Local Control",
-          "Local Control couldn’t start."
+          "Local Control couldn’t start.",
+          "Follow the macOS display sleep timer",
+          "Instead of dimming after a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
+          "Monitors that show “No signal” after Turn Displays Off may work better with standby. Choose Test Standby… for each monitor.",
+          "No connected monitor can use standby yet.",
+          "A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. If the picture is back, choose Stop Waiting.",
+          "Wake Monitors Now",
+          "Stop Waiting",
+          "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep."
         ],
         "fr": [
           "\"%@\" will be permanently deleted.",
@@ -626,7 +642,15 @@
           "Don’t Allow",
           "Port %@ is in use by another app, so Local Control is off.",
           "Local Control",
-          "Local Control couldn’t start."
+          "Local Control couldn’t start.",
+          "Follow the macOS display sleep timer",
+          "Instead of dimming after a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
+          "Monitors that show “No signal” after Turn Displays Off may work better with standby. Choose Test Standby… for each monitor.",
+          "No connected monitor can use standby yet.",
+          "A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. If the picture is back, choose Stop Waiting.",
+          "Wake Monitors Now",
+          "Stop Waiting",
+          "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep."
         ],
         "it": [
           "Click to wake",
@@ -688,7 +712,15 @@
           "Don’t Allow",
           "Port %@ is in use by another app, so Local Control is off.",
           "Local Control",
-          "Local Control couldn’t start."
+          "Local Control couldn’t start.",
+          "Follow the macOS display sleep timer",
+          "Instead of dimming after a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
+          "Monitors that show “No signal” after Turn Displays Off may work better with standby. Choose Test Standby… for each monitor.",
+          "No connected monitor can use standby yet.",
+          "A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. If the picture is back, choose Stop Waiting.",
+          "Wake Monitors Now",
+          "Stop Waiting",
+          "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep."
         ],
         "ja": [
           "%@ brightness",
@@ -817,7 +849,15 @@
           "Don’t Allow",
           "Port %@ is in use by another app, so Local Control is off.",
           "Local Control",
-          "Local Control couldn’t start."
+          "Local Control couldn’t start.",
+          "Follow the macOS display sleep timer",
+          "Instead of dimming after a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
+          "Monitors that show “No signal” after Turn Displays Off may work better with standby. Choose Test Standby… for each monitor.",
+          "No connected monitor can use standby yet.",
+          "A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. If the picture is back, choose Stop Waiting.",
+          "Wake Monitors Now",
+          "Stop Waiting",
+          "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep."
         ],
         "ko": [
           "%@ is a standard system shortcut. Try a different combination.",
@@ -880,7 +920,15 @@
           "Don’t Allow",
           "Port %@ is in use by another app, so Local Control is off.",
           "Local Control",
-          "Local Control couldn’t start."
+          "Local Control couldn’t start.",
+          "Follow the macOS display sleep timer",
+          "Instead of dimming after a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
+          "Monitors that show “No signal” after Turn Displays Off may work better with standby. Choose Test Standby… for each monitor.",
+          "No connected monitor can use standby yet.",
+          "A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. If the picture is back, choose Stop Waiting.",
+          "Wake Monitors Now",
+          "Stop Waiting",
+          "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep."
         ],
         "nl": [
           "Apply",
@@ -944,7 +992,15 @@
           "Don’t Allow",
           "Port %@ is in use by another app, so Local Control is off.",
           "Local Control",
-          "Local Control couldn’t start."
+          "Local Control couldn’t start.",
+          "Follow the macOS display sleep timer",
+          "Instead of dimming after a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
+          "Monitors that show “No signal” after Turn Displays Off may work better with standby. Choose Test Standby… for each monitor.",
+          "No connected monitor can use standby yet.",
+          "A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. If the picture is back, choose Stop Waiting.",
+          "Wake Monitors Now",
+          "Stop Waiting",
+          "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep."
         ],
         "pt-br": [
           "Click to wake",
@@ -1006,7 +1062,15 @@
           "Don’t Allow",
           "Port %@ is in use by another app, so Local Control is off.",
           "Local Control",
-          "Local Control couldn’t start."
+          "Local Control couldn’t start.",
+          "Follow the macOS display sleep timer",
+          "Instead of dimming after a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
+          "Monitors that show “No signal” after Turn Displays Off may work better with standby. Choose Test Standby… for each monitor.",
+          "No connected monitor can use standby yet.",
+          "A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. If the picture is back, choose Stop Waiting.",
+          "Wake Monitors Now",
+          "Stop Waiting",
+          "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep."
         ],
         "ru": [
           "Click to wake",
@@ -1076,7 +1140,15 @@
           "Don’t Allow",
           "Port %@ is in use by another app, so Local Control is off.",
           "Local Control",
-          "Local Control couldn’t start."
+          "Local Control couldn’t start.",
+          "Follow the macOS display sleep timer",
+          "Instead of dimming after a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
+          "Monitors that show “No signal” after Turn Displays Off may work better with standby. Choose Test Standby… for each monitor.",
+          "No connected monitor can use standby yet.",
+          "A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. If the picture is back, choose Stop Waiting.",
+          "Wake Monitors Now",
+          "Stop Waiting",
+          "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep."
         ],
         "zh-hans": [
           "Click to wake",
@@ -1140,7 +1212,15 @@
           "Don’t Allow",
           "Port %@ is in use by another app, so Local Control is off.",
           "Local Control",
-          "Local Control couldn’t start."
+          "Local Control couldn’t start.",
+          "Follow the macOS display sleep timer",
+          "Instead of dimming after a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
+          "Monitors that show “No signal” after Turn Displays Off may work better with standby. Choose Test Standby… for each monitor.",
+          "No connected monitor can use standby yet.",
+          "A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. If the picture is back, choose Stop Waiting.",
+          "Wake Monitors Now",
+          "Stop Waiting",
+          "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep."
         ]
       }
     },

@@ -14,6 +14,9 @@ Semantic Versioning.
 - Each app has to ask first. Dimmerly shows the name the app gives itself and, when it can identify it, the program behind the request. Nothing is allowed until you choose **Allow**. **Remove** ends an app's access, and turning Local Control off pauses every approved app.
 - When an approved app has a developer signature Dimmerly can check, the signature is checked on every request, so a copied key alone doesn't work from another program. Other programs, including general tools such as `curl`, are protected by their key only. The prompt and the list tell you which applies.
 - Other user accounts, web pages and other computers are refused. Local Control can't stop software in your account that changes Dimmerly's saved settings or acts through an approved app, or software with administrator rights.
+- The direct download adds monitor standby for **Turn Displays Off**. If a monitor shows “No signal” afterwards, open Settings › Displays and choose **Test Standby…** for it. A monitor that passes the test goes into standby with its signal kept and wakes on any key or click. Until you test a monitor, Turn Displays Off works as before. Monitors that haven't passed, and built-in displays, use normal display sleep. Test Standby is offered only for the monitor models Dimmerly has been checked on so far.
+- The Idle Timer can optionally follow the macOS display sleep timer, starting monitor standby a few seconds before macOS would turn the displays off. It is off by default.
+- If a monitor can't be confirmed awake after standby, Settings says so and offers **Wake Monitors Now** and **Stop Waiting**.
 
 ## [1.5.1] - 2026-11-26
 
