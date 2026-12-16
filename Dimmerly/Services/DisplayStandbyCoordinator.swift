@@ -19,7 +19,18 @@
             var wake: (StandbyRecord) async -> StandbyWakeResult
             var targetIsActive: (StandbyTarget) -> Bool
             var canAgeRecovery: () -> Bool
-            var recoverQuarantinedJournal: () async -> Void
+            /// Wakes any monitor found in standby without a journal. `false` when one could not be confirmed awake.
+            var recoverQuarantinedJournal: () async -> Bool
+            /// Whether the helper can be started at all. Checked before the lock.
+            var helperAvailable: () -> Bool = { true }
+            /// Writes the journal as it is now, to learn before the lock whether it can be written.
+            var checkJournal: ([StandbyRecord]) throws -> Void = { _ in }
+            /// Removes the journal file, the last way to forget a record that cannot be rewritten.
+            var discardJournal: () throws -> Void = {}
+            /// A driver call that has not returned after this long is given up on.
+            var ioLimit: Duration = StandbyPolicy.ioLimit
+            /// How long a recovery may hold controls back before it lets go.
+            var holdLimit: Duration = StandbyPolicy.recoveryHoldLimit
             var assertDisplaySleep: () -> StandbyDisplayPower?
             var confirmLock: (_ automaticGuard: (@MainActor @Sendable () -> Bool)?) async -> Bool
             var isLocked: () -> Bool
@@ -66,9 +77,26 @@
             let helper: StandbyHelper
         }
 
+        /// Why standby is not usable or recovery needs the person, besides an unusable journal.
+        enum Problem: Equatable {
+            /// The helper that relaunches Dimmerly after a crash is missing or would not start.
+            case helper
+            /// A monitor was not confirmed awake after a crash or a lost journal.
+            case wakeUnconfirmed
+            /// Stop Waiting could not clear the saved record.
+            case clearFailed
+        }
+
         let operations: Operations
+        var problem: Problem?
+        /// Pending records that Dimmerly stopped holding controls for after `recoveryHoldLimit`.
+        var recoveryGaveUp = false
+        var recoveryStarted: ContinuousClock.Instant?
+        @ObservationIgnored var holdExpiryTask: Task<Void, Never>?
+        var recoveryGeneration = 0
+        private var journalFailedAfterLock = false
         private let saveQualifications: (Set<StandbyQualification>) -> Void
-        private(set) var journalAvailable: Bool
+        var journalAvailable: Bool
         var needsQuarantineProbe: Bool
         private(set) var pending: [StandbyRecord]
         private(set) var qualifications: Set<StandbyQualification>
@@ -91,19 +119,25 @@
             operations: Operations,
             pending: [StandbyRecord]?,
             qualifications: Set<StandbyQualification>,
-            saveQualifications: @escaping (Set<StandbyQualification>) -> Void
+            saveQualifications: @escaping (Set<StandbyQualification>) -> Void,
+            probeAtLaunch: Bool = false
         ) {
             self.operations = operations
             self.pending = pending ?? []
             journalAvailable = pending != nil
-            needsQuarantineProbe = pending == nil
-            self.qualifications = qualifications
+            needsQuarantineProbe = pending == nil || probeAtLaunch
+            self.qualifications = qualifications.filter(\.isCurrent)
             self.saveQualifications = saveQualifications
             updateDDCHold()
+            if !self.pending.isEmpty {
+                noteRecoveryStarted()
+            }
         }
 
+        /// Whether the Idle Timer and Turn Displays Off must wait. It ends `recoveryHoldLimit` after a
+        /// recovery began, even if the monitor never confirms, so a stuck monitor cannot block them.
         var blocksSleep: Bool {
-            isBusy || !pending.isEmpty
+            isBusy || (!pending.isEmpty && !recoveryGaveUp)
         }
 
         var needsLaunchRecovery: Bool {
@@ -158,7 +192,7 @@
 
         func enrollmentTargets() async -> [StandbyTarget] {
             guard !blocksSleep, !terminating, journalAvailable else { return [] }
-            return await operations.targets() ?? []
+            return await limitedTargets() ?? []
         }
 
         func enroll(_ target: StandbyTarget) async -> StandbyEnrollmentResult {
@@ -175,23 +209,42 @@
         }
 
         /// The person's way out of a wake that cannot be confirmed: they can see the picture is back,
-        /// so stop retrying, drop the records and release the DDC hold on those monitors.
+        /// so drop the records and release the DDC hold. It does not wait for a pass that is already
+        /// running, which is discarded when it returns.
         func stopWaitingForWake() async {
-            guard !terminating, !pending.isEmpty else { return }
-            interrupt()
+            guard !terminating else { return }
+            if pending.isEmpty {
+                // Nothing saved: the person says the monitor is fine, so stop asking.
+                if problem == .wakeUnconfirmed {
+                    needsQuarantineProbe = false
+                    problem = nil
+                }
+                return
+            }
             retryTask?.cancel()
-            let deadline = operations.now() + .seconds(3)
-            while isBusy, operations.now() < deadline {
-                await operations.sleep(StandbyPolicy.shortPoll)
+            retryTask = nil
+            interrupt()
+            recoveryGeneration += 1
+            do {
+                try operations.persist([])
+            } catch {
+                // The record could not be rewritten. Removing the file is the last way to forget it.
+                do {
+                    try operations.discardJournal()
+                } catch {
+                    Self.logger.error("Could not clear the monitor wake record: \(error)")
+                    problem = .clearFailed
+                    return
+                }
             }
-            guard !isBusy else { return }
             Self.logger.notice("Forgetting pending monitor wake at the person's request")
+            pending = []
+            problem = nil
+            recoveryStarted = nil
+            recoveryGaveUp = false
+            holdExpiryTask?.cancel()
             recoveryExpiryStarted.removeAll()
-            if !save([]) {
-                pending = []
-                journalAvailable = false
-                updateDDCHold()
-            }
+            updateDDCHold()
             disarmHelper()
         }
 
@@ -199,6 +252,15 @@
         /// make it usable again so monitor standby resumes without restarting Dimmerly.
         func retryRecovery() async {
             guard !terminating, !isBusy else { return }
+            if problem == .helper, operations.helperAvailable() {
+                problem = nil
+            }
+            if !pending.isEmpty {
+                recoveryGaveUp = false
+                recoveryStarted = nil
+                noteRecoveryStarted()
+                updateDDCHold()
+            }
             await recoverPending()
             guard pending.isEmpty, !journalAvailable, !isBusy else { return }
             do {
@@ -255,7 +317,7 @@
             }
         }
 
-        private func disarmHelper() {
+        func disarmHelper() {
             recoveryHelper?.disarm()
             recoveryHelper = nil
         }
@@ -279,7 +341,7 @@
                 finish()
             }
 
-            guard let targets = await operations.targets(), !targets.isEmpty else {
+            guard let targets = await limitedTargets(), !targets.isEmpty else {
                 await useNativeFallback(enrolling: candidate, automatic: automatic)
                 return .couldNotStart
             }
@@ -293,15 +355,10 @@
                 await useNativeFallback(enrolling: candidate, automatic: automatic)
                 return .couldNotStart
             }
-            guard layoutReadable(for: selected, automatic: automatic) else {
-                await useNativeFallback(enrolling: candidate, automatic: automatic)
+            guard await entryChecksPass(selected, enrolling: candidate, automatic: automatic) else {
                 return .couldNotStart
             }
-            guard await preflight(selected), !stopRequested, !Task.isCancelled else {
-                if !stopRequested, !Task.isCancelled {
-                    revoke(selected)
-                    await useNativeFallback(enrolling: candidate, automatic: automatic)
-                }
+            guard await lockPrerequisitesMet(enrolling: candidate, automatic: automatic) else {
                 return .couldNotStart
             }
             // Backing out costs nothing yet. Check before the hold so a start that ran late is not
@@ -336,9 +393,16 @@
             defer { power.release() }
 
             let id = UUID()
-            guard await waitForInvocationRelease(), let baseline = operations.input(),
-                  let helper = await operations.startHelper(id)
-            else { return .couldNotStart }
+            guard await waitForInvocationRelease(), let baseline = operations.input() else {
+                return .couldNotStart
+            }
+            guard let helper = await operations.startHelper(id) else {
+                // Locked already: say why standby did not start, and sleep the displays as usual.
+                problem = .helper
+                Self.logger.error("Monitor standby could not start its helper after the lock")
+                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                return .couldNotStart
+            }
             recoveryHelper = helper
             lockedDisplayPower = power
             lockedDisplaySlept = false
@@ -347,10 +411,51 @@
                 id: id, selected: selected, topology: targets,
                 assertionDeadline: assertionDeadline, helper: helper
             )
-            return await runLocked(
+            journalFailedAfterLock = false
+            let result = await runLocked(
                 session, baseline: baseline, power: power,
                 enrollment: candidate.map { qualification(for: $0.route, setup: setup) }
             )
+            if journalFailedAfterLock {
+                // Locked, but the first write failed, so no monitor was touched. Sleep the displays.
+                await useNativeFallback(enrolling: candidate, automatic: automatic)
+            }
+            return result
+        }
+
+        private func entryChecksPass(
+            _ selected: [StandbyTarget], enrolling candidate: StandbyTarget?, automatic: Bool
+        ) async -> Bool {
+            guard layoutReadable(for: selected, automatic: automatic) else {
+                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                return false
+            }
+            guard await preflight(selected), !stopRequested, !Task.isCancelled else {
+                if !stopRequested, !Task.isCancelled {
+                    revoke(selected)
+                    await useNativeFallback(enrolling: candidate, automatic: automatic)
+                }
+                return false
+            }
+            return true
+        }
+
+        /// Nothing is locked yet, so everything that standby needs later is checked now: the helper
+        /// that relaunches Dimmerly after a crash, and a journal that can be written. Otherwise the
+        /// Mac would lock and then be unable to enter standby.
+        private func lockPrerequisitesMet(enrolling candidate: StandbyTarget?, automatic: Bool) async -> Bool {
+            guard operations.helperAvailable() else {
+                problem = .helper
+                Self.logger.error("Monitor standby unavailable: the helper cannot be started")
+                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                return false
+            }
+            guard journalWritable() else {
+                await useNativeFallback(enrolling: candidate, automatic: automatic)
+                return false
+            }
+            problem = problem == .helper ? nil : problem
+            return true
         }
 
         private func runLocked(
@@ -493,7 +598,7 @@
             }
             // The full target list, not only its routes: a changed display id, proxy or origin
             // must also stop the lock.
-            guard await operations.targets() == targets, entry.readyToLock(.beforeLock, own) else { return nil }
+            guard await limitedTargets() == targets, entry.readyToLock(.beforeLock, own) else { return nil }
             Self.logger.notice("Automatic monitor standby requesting lock")
             return { [weak self] in
                 guard let self, !stopRequested, !terminating, !Task.isCancelled,
@@ -546,7 +651,7 @@
 
         private func preflight(_ targets: [StandbyTarget]) async -> Bool {
             for target in targets {
-                guard !stopRequested, !Task.isCancelled, await operations.read(target) == 1 else { return false }
+                guard !stopRequested, !Task.isCancelled, await limitedRead(target) == 1 else { return false }
             }
             return true
         }
@@ -566,10 +671,14 @@
                 )
                 guard canHold(permission),
                       await checkTopology(topology, entered: entered, baseline: baseline, permission: permission),
-                      canHold(permission), StandbyPolicy.inputUnchanged(since: baseline, in: operations.input()),
-                      save(pending + [record])
+                      canHold(permission), StandbyPolicy.inputUnchanged(since: baseline, in: operations.input())
                 else { return .aborted(writeAttempted: !entered.isEmpty) }
-                let result = await operations.standby(target, topology, baseline, permission)
+                guard save(pending + [record]) else {
+                    journalAvailable = false
+                    journalFailedAfterLock = true
+                    return .aborted(writeAttempted: !entered.isEmpty)
+                }
+                let result = await limitedStandby(target, topology, baseline, permission)
                 if case .readback = result {
                     entered.append(target)
                 }
@@ -614,7 +723,7 @@
             _ topology: [StandbyTarget], entered: [StandbyTarget], baseline: [Double],
             permission: StandbyEntryPermission
         ) async -> Bool {
-            let current = await operations.targets()
+            let current = await limitedTargets()
             if current == topology {
                 return true
             }
@@ -647,10 +756,16 @@
             }
         }
 
-        private func save(_ records: [StandbyRecord]) -> Bool {
+        func save(_ records: [StandbyRecord]) -> Bool {
             do {
                 try operations.persist(records)
                 pending = records
+                if records.isEmpty {
+                    recoveryStarted = nil
+                    recoveryGaveUp = false
+                    holdExpiryTask?.cancel()
+                    problem = problem == .clearFailed ? nil : problem
+                }
                 updateDDCHold()
                 return true
             } catch {
@@ -659,8 +774,9 @@
             }
         }
 
-        private func updateDDCHold() {
-            operations.holdDDC(StandbyDDCHold(routes: Set(pending.map(\.route))))
+        func updateDDCHold() {
+            let held = recoveryGaveUp ? [] : pending.map(\.route)
+            operations.holdDDC(StandbyDDCHold(routes: Set(held)))
         }
     }
 #endif

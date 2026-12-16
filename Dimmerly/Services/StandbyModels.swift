@@ -17,8 +17,48 @@
     }
 
     struct StandbyQualification: Codable, Hashable {
+        /// The D6 read that Release ships (11 bytes at offset 0), which a Test Standby must have used.
+        static let shippedReadShape = 1
+
         let route: StandbyRoute
         let setup: Set<StandbyRoute>
+        let readShape: Int
+
+        init(route: StandbyRoute, setup: Set<StandbyRoute>) {
+            self.route = route
+            self.setup = setup
+            readShape = Self.shippedReadShape
+        }
+
+        /// A saved test counts only if it used the shipped read. Development builds saved either no
+        /// read marker or `readLegacyShape`; only `true` means the shipped read, so anything else
+        /// needs a fresh Test Standby.
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            route = try container.decode(StandbyRoute.self, forKey: .route)
+            setup = try container.decode(Set<StandbyRoute>.self, forKey: .setup)
+            if let shape = try container.decodeIfPresent(Int.self, forKey: .readShape) {
+                readShape = shape
+            } else {
+                let legacy = try container.decodeIfPresent(Bool.self, forKey: .readLegacyShape) == true
+                readShape = legacy ? Self.shippedReadShape : 0
+            }
+        }
+
+        func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(route, forKey: .route)
+            try container.encode(setup, forKey: .setup)
+            try container.encode(readShape, forKey: .readShape)
+        }
+
+        var isCurrent: Bool {
+            readShape == Self.shippedReadShape
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case route, setup, readShape, readLegacyShape
+        }
     }
 
     struct StandbyHelper {
@@ -94,6 +134,12 @@
         static let enrollmentHold = Duration.seconds(8)
         static let lockedIdleGrace = Duration.seconds(60)
         static let wakeBudget = Duration.seconds(15)
+        /// One driver call (read, write or enumeration) that has not returned by now is given up on, so a
+        /// stalled call cannot keep the coordinator busy. The call itself may still be running.
+        static let ioLimit = Duration.seconds(5)
+        /// After this long without a confirmed wake the DDC hold and the Idle Timer veto end. The record
+        /// stays, and Settings keeps offering Wake Monitors Now and Stop Waiting.
+        static let recoveryHoldLimit = Duration.seconds(60)
         static let quitBudget = Duration.seconds(20)
         /// How long launch waits for a pending wake before the rest of the app starts.
         static let launchRecoveryGrace = Duration.seconds(3)

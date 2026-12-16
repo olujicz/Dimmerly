@@ -8,6 +8,15 @@
 
     @MainActor
     extension StandbyHelper {
+        /// Whether the helper can be started at all: it is in the bundle and there is a console session.
+        static func isInstalled() -> Bool {
+            guard StandbyJournal.consoleSessionID != nil,
+                  let executable = Bundle.main.executableURL?.deletingLastPathComponent()
+                      .appending(path: "DimmerlyStandbyHelper")
+            else { return false }
+            return FileManager.default.isExecutableFile(atPath: executable.path)
+        }
+
         static func start(session: UUID) async -> StandbyHelper? {
             guard let identity = StandbyJournal.consoleSessionID,
                   let executable = Bundle.main.executableURL?.deletingLastPathComponent()

@@ -41,6 +41,9 @@
             let records: [StandbyRecord]
         }
 
+        /// Passed by the helper when it relaunches the app after a crash.
+        static let recoveryArgument = "--recover-monitor-standby"
+
         static var consoleSessionID: UInt32? {
             let session = CGSessionCopyCurrentDictionary() as? [String: Any]
             guard session?["kCGSSessionOnConsoleKey"] as? Bool == true,
@@ -89,6 +92,14 @@
             return nil
         }
 
+        static func remove(at url: URL = url) throws {
+            do {
+                try FileManager.default.removeItem(at: url)
+            } catch let error as CocoaError where error.code == .fileNoSuchFile {
+                return
+            }
+        }
+
         static func write(_ records: [StandbyRecord], to url: URL = url) throws {
             try FileManager.default.createDirectory(
                 at: url.deletingLastPathComponent(), withIntermediateDirectories: true
@@ -96,10 +107,39 @@
             try JSONEncoder().encode(Contents(revision: 1, records: records)).write(to: url, options: .atomic)
         }
 
+        /// What is on disk, without treating a missing or damaged file as an empty list.
+        enum Presence: Equatable {
+            case missing
+            case unreadable
+            case readable([StandbyRecord])
+        }
+
+        static func inspect(at url: URL = url) -> Presence {
+            guard FileManager.default.fileExists(atPath: url.path) else { return .missing }
+            return read(from: url).map(Presence.readable) ?? .unreadable
+        }
+
+        /// Whether a journal on disk asks for recovery: damaged, or with records still pending.
+        /// A missing or empty one asks for nothing.
+        static func needsRecovery(at url: URL = url) -> Bool {
+            switch inspect(at: url) {
+            case .missing: false
+            case .unreadable: true
+            case let .readable(records): !records.isEmpty
+            }
+        }
+
+        /// An armed helper relaunches the app unless the journal shows this session is finished. A
+        /// journal that is gone or unreadable shows nothing of the kind, and the monitor may still
+        /// be in standby, so it counts as unfinished.
         static func shouldRelaunch(
-            session: UUID, records: [StandbyRecord]?, disarmed: Bool, consoleSessionActive: Bool
+            session: UUID, journal: Presence, disarmed: Bool, consoleSessionActive: Bool
         ) -> Bool {
-            !disarmed && consoleSessionActive && records?.contains { $0.session == session } == true
+            guard !disarmed, consoleSessionActive else { return false }
+            switch journal {
+            case .missing, .unreadable: return true
+            case let .readable(records): return records.contains { $0.session == session }
+            }
         }
     }
 #endif

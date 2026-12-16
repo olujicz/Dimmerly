@@ -39,8 +39,10 @@
             (vendor == 0x410C && product == 0xC18F) || (vendor == 0x4A8B && product == 0x2555)
         }
 
-        static func recoverQuarantinedStandby() {
-            guard let online = standbyOnlineDisplays() else { return }
+        /// Wakes any reference monitor that reports standby and checks that it came back. `false` when a
+        /// monitor in standby did not wake, or could not be read, so the caller must not call it clean.
+        static func recoverQuarantinedStandby() -> Bool {
+            guard let online = standbyOnlineDisplays() else { return false }
             let endpoints = online.filter {
                 isReferenceMonitor(vendor: CGDisplayVendorNumber($0), product: CGDisplayModelNumber($0))
             }.compactMap {
@@ -48,21 +50,32 @@
             }.filter {
                 isDeskCandidate($0.target.route)
             }
+            var clean = true
             for matches in Dictionary(grouping: endpoints, by: { $0.target.proxy }).values {
                 guard matches.count == 1, let endpoint = matches.first else { continue }
-                wakeQuarantinedMonitor(read: {
-                    readStandbyPower(endpoint.transport, singleAttempt: true)
+                let result = wakeQuarantinedMonitor(read: {
+                    readStandbyPower(endpoint.transport)
                 }, wake: {
                     _ = setStandbyPower(1, on: endpoint.transport)
                 })
+                clean = clean && result != .failed
             }
+            return clean
         }
 
-        static func wakeQuarantinedMonitor(read: () -> UInt16?, wake: () -> Void) {
-            let mode = read()
-            if StandbyPowerMode.isStandby(mode) {
-                wake()
-            }
+        enum QuarantineWake: Equatable {
+            case awake
+            case verified
+            case failed
+        }
+
+        /// One read: a monitor in standby gets a wake and is read again, a monitor that is on is left
+        /// alone, and one that cannot be read is a failure because it may be the dark one.
+        static func wakeQuarantinedMonitor(read: () -> UInt16?, wake: () -> Void) -> QuarantineWake {
+            guard let mode = read() else { return .failed }
+            guard StandbyPowerMode.isStandby(mode) else { return .awake }
+            wake()
+            return read() == 1 ? .verified : .failed
         }
 
         static func standbyRead(_ target: StandbyTarget) -> UInt16? {
@@ -273,12 +286,10 @@
         /// settle, then 11 bytes from offset 0, up to three attempts inside 700 ms. Every desk pass on
         /// the Philips PHL 276E8V and the ANMITE used it. The 12-byte read at 0x51 that darkdesk uses was
         /// never run through this code on either monitor, so it is not here as a fallback.
-        private static func readStandbyPower(
-            _ transport: AppleSiliconDDCTransport, singleAttempt: Bool = false
-        ) -> UInt16? {
+        private static func readStandbyPower(_ transport: AppleSiliconDDCTransport) -> UInt16? {
             let clock = ContinuousClock()
             let deadline = clock.now + .milliseconds(700)
-            let registers = standbyReadRegisters.prefix(singleAttempt ? 1 : standbyReadRegisters.count)
+            let registers = standbyReadRegisters
             for (attempt, register) in registers.enumerated() {
                 guard clock.now < deadline else { break }
                 var request = DDCPacketCodec.getRequest(for: .powerMode, includeHostAddress: false)
@@ -354,6 +365,8 @@
             .unverified()
         }
 
-        static func recoverQuarantinedStandby() {}
+        static func recoverQuarantinedStandby() -> Bool {
+            true
+        }
     }
 #endif

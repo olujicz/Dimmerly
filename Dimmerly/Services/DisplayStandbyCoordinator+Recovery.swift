@@ -59,7 +59,16 @@
             defer { finish() }
             if needsQuarantineProbe {
                 needsQuarantineProbe = false
-                await operations.recoverQuarantinedJournal()
+                if await limitedProbe() {
+                    problem = problem == .wakeUnconfirmed ? nil : problem
+                } else {
+                    // A monitor may still be in standby and nothing says which: never report this as clean.
+                    needsQuarantineProbe = true
+                    if problem != .wakeUnconfirmed {
+                        problem = .wakeUnconfirmed
+                        operations.showPendingWakeAlert()
+                    }
+                }
             } else {
                 _ = await recover()
             }
@@ -67,6 +76,7 @@
 
         func recover(until limit: ContinuousClock.Instant? = nil) async -> RecoveryOutcome {
             guard !pending.isEmpty else { return .verified }
+            noteRecoveryStarted()
             let budget = operations.now() + StandbyPolicy.wakeBudget
             let deadline = min(budget, limit ?? budget)
             var forgotRecord = false
@@ -94,14 +104,18 @@
             defer { lastRecoveryEnded = operations.now() }
             var forgotRecord = false
             var modes: [String] = []
+            let generation = recoveryGeneration
             for record in pending {
                 if let limit, Task.isCancelled || operations.now() >= limit {
                     break
                 }
+                // Stop Waiting clears the records while a pass runs; the rest of the pass is dropped.
+                guard generation == recoveryGeneration, pending.contains(record) else { break }
                 if !operations.canAgeRecovery() {
                     recoveryExpiryStarted.removeAll()
                 }
-                let result = await operations.wake(record)
+                let result = await limitedWake(record)
+                guard generation == recoveryGeneration else { break }
                 if result == .verified {
                     Self.logger.notice("Verified monitor wake with D6 readback 01")
                 } else if recoveryExpired(record, result: result) {

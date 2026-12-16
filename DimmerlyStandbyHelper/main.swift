@@ -40,13 +40,13 @@
             guard count == 0 else { exit(EXIT_SUCCESS) }
             DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(150)) {
                 #if DEBUG
-                    let records = StandbyJournal.read(from: testJournal ?? StandbyJournal.url)
+                    let journal = StandbyJournal.inspect(at: testJournal ?? StandbyJournal.url)
                 #else
-                    let records = StandbyJournal.read()
+                    let journal = StandbyJournal.inspect()
                 #endif
                 guard getppid() != parent,
                       StandbyJournal.shouldRelaunch(
-                          session: standbySession, records: records, disarmed: false,
+                          session: standbySession, journal: journal, disarmed: false,
                           consoleSessionActive: StandbyJournal.consoleSessionID == session
                       )
                 else { exit(EXIT_SUCCESS) }
@@ -58,6 +58,8 @@
                 #endif
                 let configuration = NSWorkspace.OpenConfiguration()
                 configuration.activates = false
+                // The journal may be the thing that was lost: the app must look at the monitors itself.
+                configuration.arguments = [StandbyJournal.recoveryArgument]
                 configuration.createsNewApplicationInstance = false
                 workspace.openApplication(at: app, configuration: configuration) { _, _ in exit(EXIT_SUCCESS) }
                 DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(5)) { exit(EXIT_FAILURE) }

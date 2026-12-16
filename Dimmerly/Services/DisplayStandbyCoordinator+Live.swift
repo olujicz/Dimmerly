@@ -13,8 +13,9 @@
 
         static let qualificationsKey = "dimmerlyStandbyQualifications"
 
-        /// Whether this Mac has ever used monitor standby: a monitor passed Test Standby, or a wake
-        /// journal exists (a test or a session started, or one needs recovery).
+        /// Whether this Mac has used monitor standby: a monitor passed Test Standby with the shipped
+        /// read, or a wake journal still asks for recovery (records pending, or damaged). An empty or
+        /// missing journal asks for nothing. A helper relaunch after a crash also counts.
         ///
         /// Until then the standby coordinator does not exist: no journal is read or moved, no DDC
         /// control is held, no helper starts and nothing is observed, so Turn Displays Off, the Idle
@@ -23,10 +24,16 @@
         static func hasUsedStandby(
             defaults: UserDefaults = .standard, journal: URL = StandbyJournal.url
         ) -> Bool {
-            let qualified = defaults.data(forKey: qualificationsKey).flatMap {
+            let qualified = savedQualifications(in: defaults).isEmpty == false
+            return qualified || StandbyJournal.needsRecovery(at: journal)
+        }
+
+        /// Qualifications that used the shipped read. Older or unmarked ones need a fresh Test Standby.
+        static func savedQualifications(in defaults: UserDefaults) -> Set<StandbyQualification> {
+            let saved = defaults.data(forKey: qualificationsKey).flatMap {
                 try? JSONDecoder().decode(Set<StandbyQualification>.self, from: $0)
-            }?.isEmpty == false
-            return qualified || FileManager.default.fileExists(atPath: journal.path)
+            } ?? []
+            return saved.filter(\.isCurrent)
         }
 
         /// The shared coordinator once this Mac has used monitor standby, otherwise `nil`.
@@ -34,7 +41,8 @@
         /// Every caller outside Settings goes through this. It also starts the workspace observers
         /// the first time, so a monitor that passed its test during this run is covered at once.
         static var ifEnabled: DisplayStandbyCoordinator? {
-            let enabled = DisplayStandbySystem.isAvailable && hasUsedStandby()
+            let enabled = DisplayStandbySystem.isAvailable
+                && (hasUsedStandby() || DisplayStandbySystem.recoveryRequestedAtLaunch)
             guard let coordinator = resolve(enabled: enabled, make: { shared }) else { return nil }
             coordinator.startObserving()
             return coordinator
@@ -83,9 +91,7 @@
             let hardware = HardwareBrightnessManager.shared
             let defaults = UserDefaults.standard
             let key = qualificationsKey
-            let qualifications = defaults.data(forKey: key).flatMap {
-                try? JSONDecoder().decode(Set<StandbyQualification>.self, from: $0)
-            } ?? []
+            let qualifications = savedQualifications(in: defaults)
             return DisplayStandbyCoordinator(
                 operations: .init(
                     targets: {
@@ -110,13 +116,16 @@
                     recoverQuarantinedJournal: {
                         await hardware.performStandbyIO { DDCController.recoverQuarantinedStandby() }
                     },
+                    helperAvailable: StandbyHelper.isInstalled,
+                    checkJournal: { try StandbyJournal.write($0, to: journal) },
+                    discardJournal: { try StandbyJournal.remove(at: journal) },
                     assertDisplaySleep: DisplayStandbySystem.holdDisplaySleep,
                     confirmLock: DisplayStandbySystem.confirmLock,
                     isLocked: DisplayStandbySystem.isLocked,
                     keysReleased: DisplayStandbySystem.keysReleased,
                     input: { DisplayStandbySystem.input() },
                     startHelper: StandbyHelper.start,
-                    persist: { try StandbyJournal.write($0) },
+                    persist: { try StandbyJournal.write($0, to: journal) },
                     holdDDC: { hardware.setStandbyDDCHold($0) },
                     native: {
                         #if DEBUG
@@ -132,7 +141,8 @@
                 ),
                 pending: pendingOnLaunch(journal: journal),
                 qualifications: qualifications,
-                saveQualifications: { defaults.set(try? JSONEncoder().encode($0), forKey: key) }
+                saveQualifications: { defaults.set(try? JSONEncoder().encode($0), forKey: key) },
+                probeAtLaunch: DisplayStandbySystem.recoveryRequestedAtLaunch
             )
         }
 

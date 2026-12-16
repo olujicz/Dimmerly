@@ -61,34 +61,52 @@ enum DisplayAction {
     ) -> Bool {
         #if APPSTORE
             // Sandbox prevents spawning pmset — always use gamma-based screen blanking
-            return blankWithSettings(settings)
+            blankWithSettings(settings)
         #else
+            performSleep(
+                settings: settings, sleepDisplays: sleepDisplays, standby: { DisplayStandbyCoordinator.ifEnabled }
+            )
+        #endif
+    }
+
+    #if !APPSTORE
+        /// The direct download's version, with the standby coordinator passed in so tests can use their own.
+        ///
+        /// The Idle Timer comes through here too, so with monitor standby on and every monitor tested it
+        /// also locks and uses standby. Settings says so. With the toggle off, or before a monitor passed
+        /// Test Standby, it is plain display sleep, as in 1.5.1.
+        @MainActor
+        @discardableResult
+        static func performSleep(
+            settings: AppSettings,
+            sleepDisplays: (() async -> Result<Void, DisplayError>)?,
+            standby: @MainActor () -> DisplayStandbyCoordinator?
+        ) -> Bool {
             if settings.preventScreenLock {
                 // User wants blanking to avoid triggering screen lock
                 return blankWithSettings(settings)
-            } else {
-                Task {
-                    // Until this Mac has used monitor standby it does not exist: plain display sleep, as in 1.5.1.
-                    if let standby = DisplayStandbyCoordinator.ifEnabled {
-                        await standby.perform(enabled: settings.monitorStandbyEnabled && settings.ddcEnabled)
+            }
+            let coordinator = standby()
+            Task {
+                if let coordinator {
+                    await coordinator.perform(enabled: settings.monitorStandbyEnabled && settings.ddcEnabled)
+                } else {
+                    #if DEBUG
+                        guard !ScreenshotStage.isActive else { return }
+                    #endif
+                    let result: Result<Void, DisplayError> = if let sleepDisplays {
+                        await sleepDisplays()
                     } else {
-                        #if DEBUG
-                            guard !ScreenshotStage.isActive else { return }
-                        #endif
-                        let result: Result<Void, DisplayError> = if let sleepDisplays {
-                            await sleepDisplays()
-                        } else {
-                            await DisplayController.sleepDisplays()
-                        }
-                        if case let .failure(error) = result {
-                            AlertPresenter.showError(error)
-                        }
+                        await DisplayController.sleepDisplays()
+                    }
+                    if case let .failure(error) = result {
+                        AlertPresenter.showError(error)
                     }
                 }
-                return true
             }
-        #endif
-    }
+            return true
+        }
+    #endif
 
     /// Turns dimming on or off for the Control Center dim toggle.
     ///

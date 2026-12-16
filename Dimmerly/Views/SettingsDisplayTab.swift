@@ -89,6 +89,7 @@ struct DisplaySettingsTab: View {
                     Text("Dims screens without putting displays to sleep. Your session stays unlocked.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    StandbyRecoveryStatus(coordinator: .shared)
                 }
             #endif
 
@@ -161,6 +162,18 @@ struct DisplaySettingsTab: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     }
+                }
+                if settings.idleTimerEnabled, !settings.followsDisplaySleepNow, !settings.preventScreenLock,
+                   settings.monitorStandbyEnabled, settings.ddcEnabled
+                {
+                    Text(
+                        """
+                        With Sleep & lock and monitor standby on, auto-dim also locks your Mac and uses standby \
+                        on monitors that passed Test Standby, like Turn Displays Off.
+                        """
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
                 let followsDisplaySleep = settings.followsDisplaySleepNow
             #else

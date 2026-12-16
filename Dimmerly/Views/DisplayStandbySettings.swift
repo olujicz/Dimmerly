@@ -48,20 +48,32 @@
                 .foregroundStyle(.secondary)
             Text(
                 """
-                Monitors that show “No signal” after Turn Displays Off may work better with standby. \
-                Choose Test Standby… for each monitor.
+                Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports \
+                itself as “ANMITE”. If any other display is connected, including a built-in one, \
+                Turn Displays Off uses normal display sleep for all displays.
                 """
             )
             .font(.caption)
             .foregroundStyle(.secondary)
-            if settings.ddcEnabled, targetsLoaded, targets.isEmpty, !coordinator.isBusy,
-               coordinator.pending.isEmpty, coordinator.journalAvailable
+            if settings.ddcEnabled, targetsLoaded, coordinator.pending.isEmpty, coordinator.journalAvailable,
+               !coordinator.isBusy
             {
-                Text("No connected monitor can use standby yet.")
+                if targets.isEmpty {
+                    Text("No connected monitor can use standby yet.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(
+                        """
+                        If your monitors show “No signal” after Turn Displays Off, choose Test Standby… \
+                        for each one. All connected monitors must pass.
+                        """
+                    )
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                }
             }
-            recoveryStatus
+            StandbyRecoveryStatus(coordinator: coordinator)
             Menu("Test Standby…") {
                 ForEach(targets, id: \.id) { target in
                     Button(displayName(for: target)) {
@@ -125,37 +137,6 @@
             }
         }
 
-        /// States that stop Turn Displays Off from using standby, each with a way out.
-        @ViewBuilder
-        private var recoveryStatus: some View {
-            if !coordinator.pending.isEmpty {
-                Text(
-                    """
-                    A monitor hasn’t confirmed that it woke from standby. Dimmerly keeps trying. \
-                    If the picture is back, choose Stop Waiting.
-                    """
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                HStack {
-                    Button("Wake Monitors Now") { Task { await coordinator.retryRecovery() } }
-                        .disabled(coordinator.isBusy)
-                    Button("Stop Waiting") { Task { await coordinator.stopWaitingForWake() } }
-                }
-            } else if !coordinator.journalAvailable {
-                Text(
-                    """
-                    Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. \
-                    Turn Displays Off uses normal display sleep.
-                    """
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                Button("Try Again") { Task { await coordinator.retryRecovery() } }
-                    .disabled(coordinator.isBusy)
-            }
-        }
-
         private func refreshTargets() async {
             targets = await coordinator.enrollmentTargets()
             targetsLoaded = true
@@ -190,6 +171,85 @@
             guard let pictureCheck else { return }
             coordinator.recordPicture(pictureCheck, passed: passed)
             self.pictureCheck = nil
+        }
+    }
+
+    /// States that stop Turn Displays Off from using standby, each with a way out. Shown in both
+    /// display modes, so choosing Dim only does not hide a monitor that may still be in standby.
+    struct StandbyRecoveryStatus: View {
+        let coordinator: DisplayStandbyCoordinator
+
+        var body: some View {
+            if !coordinator.pending.isEmpty {
+                caption(
+                    coordinator.recoveryGaveUp
+                        ? Text(
+                            """
+                            Dimmerly couldn’t confirm that a monitor woke from standby and has stopped holding back \
+                            brightness and the Idle Timer. If the picture is back, choose Stop Waiting. \
+                            If not, choose Wake Monitors Now.
+                            """
+                        )
+                        : Text(
+                            """
+                            A monitor hasn’t confirmed that it woke from standby. If the picture is back, \
+                            choose Stop Waiting. If not, choose Wake Monitors Now.
+                            """
+                        )
+                )
+                recoveryButtons
+            } else if coordinator.problem == .wakeUnconfirmed {
+                caption(
+                    Text(
+                        """
+                        A monitor may still be in standby after Dimmerly was interrupted, and its wake couldn’t be \
+                        confirmed. Choose Wake Monitors Now, or reconnect the monitor’s video cable.
+                        """
+                    )
+                )
+                recoveryButtons
+            }
+            if coordinator.problem == .clearFailed {
+                caption(
+                    // swiftlint:disable:next line_length
+                    Text("Dimmerly couldn’t clear its saved record of the monitor wake. Choose Stop Waiting to try again.")
+                )
+            }
+            if coordinator.problem == .helper {
+                caption(
+                    Text(
+                        """
+                        Monitor standby is unavailable because Dimmerly’s helper can’t start. \
+                        Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly.
+                        """
+                    )
+                )
+                Button("Try Again") { Task { await coordinator.retryRecovery() } }
+            }
+            if !coordinator.journalAvailable {
+                caption(
+                    Text(
+                        """
+                        Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. \
+                        Turn Displays Off uses normal display sleep.
+                        """
+                    )
+                )
+                Button("Try Again") { Task { await coordinator.retryRecovery() } }
+                    .disabled(coordinator.isBusy)
+            }
+        }
+
+        private var recoveryButtons: some View {
+            HStack {
+                Button("Wake Monitors Now") { Task { await coordinator.retryRecovery() } }
+                    .disabled(coordinator.isBusy)
+                Button("Stop Waiting") { Task { await coordinator.stopWaitingForWake() } }
+            }
+        }
+
+        private func caption(_ text: Text) -> some View {
+            text.font(.caption).foregroundStyle(.secondary)
         }
     }
 #endif

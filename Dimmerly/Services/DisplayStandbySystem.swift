@@ -22,6 +22,10 @@
             static let testHooks = false
         #endif
 
+        /// Set when the crash helper relaunched the app: monitors may be in standby with no journal to say so.
+        static let recoveryRequestedAtLaunch = isAvailable
+            && ProcessInfo.processInfo.arguments.contains(StandbyJournal.recoveryArgument)
+
         /// Whether the standby machinery may run in this process at all. A unit-test host never
         /// locks the Mac, writes to a monitor or reads the real wake journal, and Debug screenshot
         /// runs show staged windows only. Tests that need the machinery inject their own coordinator.
