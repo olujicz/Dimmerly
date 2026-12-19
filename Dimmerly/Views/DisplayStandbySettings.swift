@@ -18,6 +18,7 @@
         @State private var showInterruption = false
         @State private var showStartFailure = false
         @State private var candidatesLoaded = false
+        @State private var showInfo = false
 
         init(coordinator: DisplayStandbyCoordinator = .shared) {
             self.coordinator = coordinator
@@ -30,7 +31,7 @@
             Toggle(isOn: $settings.monitorStandbyEnabled) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Use monitor standby")
-                    Text("Keeps monitors’ signal on while displays are off.")
+                    Text("Turns monitors off without the “No signal” message.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -41,34 +42,26 @@
                     coordinator.interrupt()
                 }
             }
-            VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
                 Text(
                     """
-                    Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby \
-                    without cutting their signal. \
-                    Press any key or click to wake them. Your Mac stays awake while locked, for up to 8 hours.
+                    Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. \
+                    Press any key or click to wake them.
                     """
                 )
-                Text("If a connected monitor hasn’t passed Test Standby, Turn Displays Off uses normal display sleep.")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            LabeledContent("Supported monitors") {
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(verbatim: "Philips PHL 276E8V")
-                    Text("Monitors reporting as “ANMITE”")
-                }
+                .font(.caption)
                 .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    showInfo.toggle()
+                } label: {
+                    Image(systemName: "questionmark.circle")
+                }
+                .buttonStyle(.borderless)
+                .help("More about monitor standby")
+                .accessibilityLabel("More about monitor standby")
+                .popover(isPresented: $showInfo, arrowEdge: .bottom) { infoPopover }
             }
-            Text(
-                """
-                Requires an Apple Silicon Mac. With any other display connected, including a built-in one, \
-                Turn Displays Off uses normal display sleep for all displays.
-                """
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
             StandbyRecoveryStatus(coordinator: coordinator)
             LabeledContent {
                 Menu("Test Standby…") {
@@ -130,6 +123,28 @@
             } message: {
                 Text("Try again.")
             }
+        }
+
+        private var infoPopover: some View {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Your Mac stays awake while locked, for up to 8 hours.")
+                Text("If a connected monitor hasn’t passed Test Standby, Turn Displays Off uses normal display sleep.")
+                Text(
+                    """
+                    Requires an Apple Silicon Mac. With any other display connected, including a built-in one, \
+                    Turn Displays Off uses normal display sleep for all displays.
+                    """
+                )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Supported monitors").fontWeight(.semibold)
+                    Text(verbatim: "Philips PHL 276E8V")
+                    Text("Monitors reporting as “ANMITE”")
+                }
+            }
+            .font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: 300, alignment: .leading)
+            .padding()
         }
 
         @ViewBuilder

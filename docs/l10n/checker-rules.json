@@ -495,10 +495,13 @@
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
-          "Keeps monitors’ signal on while displays are off.",
           "Supported monitors",
           "Monitors reporting as “ANMITE”",
-          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
+          "Turns monitors off without the “No signal” message.",
+          "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. Press any key or click to wake them.",
+          "Your Mac stays awake while locked, for up to 8 hours.",
+          "More about monitor standby"
         ],
         "es": [
           "Click to wake",
@@ -588,10 +591,13 @@
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'many'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
-          "Keeps monitors’ signal on while displays are off.",
           "Supported monitors",
           "Monitors reporting as “ANMITE”",
-          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
+          "Turns monitors off without the “No signal” message.",
+          "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. Press any key or click to wake them.",
+          "Your Mac stays awake while locked, for up to 8 hours.",
+          "More about monitor standby"
         ],
         "fr": [
           "\"%@\" will be permanently deleted.",
@@ -715,10 +721,13 @@
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'many'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
-          "Keeps monitors’ signal on while displays are off.",
           "Supported monitors",
           "Monitors reporting as “ANMITE”",
-          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
+          "Turns monitors off without the “No signal” message.",
+          "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. Press any key or click to wake them.",
+          "Your Mac stays awake while locked, for up to 8 hours.",
+          "More about monitor standby"
         ],
         "it": [
           "Click to wake",
@@ -808,10 +817,13 @@
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'many'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
-          "Keeps monitors’ signal on while displays are off.",
           "Supported monitors",
           "Monitors reporting as “ANMITE”",
-          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
+          "Turns monitors off without the “No signal” message.",
+          "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. Press any key or click to wake them.",
+          "Your Mac stays awake while locked, for up to 8 hours.",
+          "More about monitor standby"
         ],
         "ja": [
           "%@ brightness",
@@ -966,10 +978,13 @@
           "When every connected monitor has passed Test Standby, this also locks your Mac and uses standby, like Turn Displays Off. Otherwise it uses normal display sleep.",
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
-          "Keeps monitors’ signal on while displays are off.",
           "Supported monitors",
           "Monitors reporting as “ANMITE”",
-          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
+          "Turns monitors off without the “No signal” message.",
+          "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. Press any key or click to wake them.",
+          "Your Mac stays awake while locked, for up to 8 hours.",
+          "More about monitor standby"
         ],
         "ko": [
           "%@ is a standard system shortcut. Try a different combination.",
@@ -1058,10 +1073,13 @@
           "When every connected monitor has passed Test Standby, this also locks your Mac and uses standby, like Turn Displays Off. Otherwise it uses normal display sleep.",
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
-          "Keeps monitors’ signal on while displays are off.",
           "Supported monitors",
           "Monitors reporting as “ANMITE”",
-          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
+          "Turns monitors off without the “No signal” message.",
+          "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. Press any key or click to wake them.",
+          "Your Mac stays awake while locked, for up to 8 hours.",
+          "More about monitor standby"
         ],
         "nl": [
           "Apply",
@@ -1152,10 +1170,13 @@
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
-          "Keeps monitors’ signal on while displays are off.",
           "Supported monitors",
           "Monitors reporting as “ANMITE”",
-          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
+          "Turns monitors off without the “No signal” message.",
+          "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. Press any key or click to wake them.",
+          "Your Mac stays awake while locked, for up to 8 hours.",
+          "More about monitor standby"
         ],
         "pt-br": [
           "Click to wake",
@@ -1245,10 +1266,13 @@
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'many'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
-          "Keeps monitors’ signal on while displays are off.",
           "Supported monitors",
           "Monitors reporting as “ANMITE”",
-          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
+          "Turns monitors off without the “No signal” message.",
+          "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. Press any key or click to wake them.",
+          "Your Mac stays awake while locked, for up to 8 hours.",
+          "More about monitor standby"
         ],
         "ru": [
           "Click to wake",
@@ -1346,10 +1370,13 @@
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'few'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
-          "Keeps monitors’ signal on while displays are off.",
           "Supported monitors",
           "Monitors reporting as “ANMITE”",
-          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
+          "Turns monitors off without the “No signal” message.",
+          "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. Press any key or click to wake them.",
+          "Your Mac stays awake while locked, for up to 8 hours.",
+          "More about monitor standby"
         ],
         "zh-hans": [
           "Click to wake",
@@ -1439,10 +1466,13 @@
           "When every connected monitor has passed Test Standby, this also locks your Mac and uses standby, like Turn Displays Off. Otherwise it uses normal display sleep.",
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
-          "Keeps monitors’ signal on while displays are off.",
           "Supported monitors",
           "Monitors reporting as “ANMITE”",
-          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
+          "Turns monitors off without the “No signal” message.",
+          "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. Press any key or click to wake them.",
+          "Your Mac stays awake while locked, for up to 8 hours.",
+          "More about monitor standby"
         ]
       }
     },
