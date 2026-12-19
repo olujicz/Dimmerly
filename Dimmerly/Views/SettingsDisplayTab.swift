@@ -195,19 +195,16 @@ struct DisplaySettingsTab: View {
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    } else if settings.monitorStandbyEnabled, settings.ddcEnabled {
+                        Text(
+                            """
+                            When every connected monitor has passed Test Standby, this also locks your Mac and uses \
+                            standby, like Turn Displays Off. Otherwise it uses normal display sleep.
+                            """
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
-                }
-                if settings.idleTimerEnabled, !followsDisplaySleep, turnsOff,
-                   settings.monitorStandbyEnabled, settings.ddcEnabled
-                {
-                    Text(
-                        """
-                        When every connected monitor has passed Test Standby, this also locks your Mac and uses \
-                        standby, like Turn Displays Off. Otherwise it uses normal display sleep.
-                        """
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
                 }
             #else
                 let followsDisplaySleep = false

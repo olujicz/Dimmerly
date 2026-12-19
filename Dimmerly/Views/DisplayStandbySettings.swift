@@ -18,6 +18,7 @@
         @State private var showInterruption = false
         @State private var showStartFailure = false
         @State private var candidatesLoaded = false
+        @State private var showInfo = false
 
         init(coordinator: DisplayStandbyCoordinator = .shared) {
             self.coordinator = coordinator
@@ -27,60 +28,56 @@
             @Bindable var settings = settings
             let screenChange = NSApplication.didChangeScreenParametersNotification
             let screenChanges = NotificationCenter.default.publisher(for: screenChange)
-            Toggle("Use monitor standby", isOn: $settings.monitorStandbyEnabled)
-                .disabled(!settings.ddcEnabled)
-                .onChange(of: settings.monitorStandbyEnabled) {
-                    if !settings.monitorStandbyEnabled {
-                        coordinator.interrupt()
-                    }
-                }
-            Text(
-                """
-                Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby \
-                without cutting their signal. \
-                Press any key or click to wake them. Your Mac stays awake while locked, for up to 8 hours.
-                """
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            Text("If a connected monitor hasn’t passed Test Standby, Turn Displays Off uses normal display sleep.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(
-                """
-                Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports \
-                itself as “ANMITE”. If any other display is connected, including a built-in one, \
-                Turn Displays Off uses normal display sleep for all displays.
-                """
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            if settings.ddcEnabled, candidatesLoaded, coordinator.canEnroll {
-                if candidates.isEmpty {
-                    Text("No connected monitor can use standby yet.")
+            Toggle(isOn: $settings.monitorStandbyEnabled) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Use monitor standby")
+                    Text("Turns monitors off without the “No signal” message.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                } else {
-                    Text(
-                        """
-                        If your monitors show “No signal” after Turn Displays Off, choose Test Standby… \
-                        for each one. All connected monitors must pass.
-                        """
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
                 }
+            }
+            .disabled(!settings.ddcEnabled)
+            .onChange(of: settings.monitorStandbyEnabled) {
+                if !settings.monitorStandbyEnabled {
+                    coordinator.interrupt()
+                }
+            }
+            HStack(alignment: .firstTextBaseline) {
+                Text(
+                    """
+                    Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. \
+                    Press any key or click to wake them.
+                    """
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    showInfo.toggle()
+                } label: {
+                    Image(systemName: "questionmark.circle")
+                }
+                .buttonStyle(.borderless)
+                .help("More about monitor standby")
+                .accessibilityLabel("More about monitor standby")
+                .popover(isPresented: $showInfo, arrowEdge: .bottom) { infoPopover }
             }
             StandbyRecoveryStatus(coordinator: coordinator)
-            Menu("Test Standby…") {
-                ForEach(candidates, id: \.id) { candidate in
-                    Button(displayName(for: candidate)) {
-                        testing = candidate
-                        showPreparation = true
+            LabeledContent {
+                Menu("Test Standby…") {
+                    ForEach(candidates, id: \.id) { candidate in
+                        Button(displayName(for: candidate)) {
+                            testing = candidate
+                            showPreparation = true
+                        }
                     }
                 }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .disabled(!settings.ddcEnabled || !coordinator.canEnroll || candidates.isEmpty || showPictureCheck)
+            } label: {
+                testHint
             }
-            .disabled(!settings.ddcEnabled || !coordinator.canEnroll || candidates.isEmpty || showPictureCheck)
             .onAppear { refreshCandidates() }
             .onReceive(screenChanges) { _ in refreshCandidates() }
             .alert("Test Standby", isPresented: $showPreparation) {
@@ -125,6 +122,48 @@
                 Button("OK", role: .cancel) {}
             } message: {
                 Text("Try again.")
+            }
+        }
+
+        private var infoPopover: some View {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Your Mac stays awake while locked, for up to 8 hours.")
+                Text("If a connected monitor hasn’t passed Test Standby, Turn Displays Off uses normal display sleep.")
+                Text(
+                    """
+                    Requires an Apple Silicon Mac. With any other display connected, including a built-in one, \
+                    Turn Displays Off uses normal display sleep for all displays.
+                    """
+                )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Supported monitors").fontWeight(.semibold)
+                    Text(verbatim: "Philips PHL 276E8V")
+                    Text("Monitors reporting as “ANMITE”")
+                }
+            }
+            .font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: 300, alignment: .leading)
+            .padding()
+        }
+
+        @ViewBuilder
+        private var testHint: some View {
+            if settings.ddcEnabled, candidatesLoaded, coordinator.canEnroll {
+                Group {
+                    if candidates.isEmpty {
+                        Text("No connected monitor can use standby yet.")
+                    } else {
+                        Text(
+                            """
+                            If your monitors show “No signal” after Turn Displays Off, choose Test Standby… \
+                            for each one. All connected monitors must pass.
+                            """
+                        )
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
         }
 

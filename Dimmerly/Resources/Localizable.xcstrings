@@ -995,6 +995,148 @@
         }
       }
     },
+    "Monitors reporting as “ANMITE”" : {
+      "comment" : "Value in the supported monitors row: monitors that identify themselves as ANMITE. Keep ANMITE as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitore, die sich als „ANMITE“ melden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitors reporting as “ANMITE”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitores que se identifican como «ANMITE»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Moniteurs qui s’identifient comme « ANMITE »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor che si identificano come «ANMITE»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「ANMITE」と表示されるモニター"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‘ANMITE’로 인식되는 모니터"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitoren die zich melden als ‘ANMITE’"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitores que se identificam como “ANMITE”"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitori koji se prijavljuju kao „ANMITE“"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "识别为“ANMITE”的显示器"
+          }
+        }
+      }
+    },
+    "More about monitor standby" : {
+      "comment" : "Tooltip and accessibility label of the info button beside the standby explanation.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mehr zum Monitor-Standby"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More about monitor standby"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Más información sobre el modo de espera del monitor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En savoir plus sur le mode veille des moniteurs"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Maggiori informazioni sullo standby del monitor"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "モニターのスタンバイについて"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모니터 대기 모드 자세히 보기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Meer over stand-by van de monitor"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mais sobre o modo de espera do monitor"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Više o pripravnosti monitora"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "了解更多关于显示器待机的信息"
+          }
+        }
+      }
+    },
     "No connected monitor can use standby yet." : {
       "comment" : "Caption shown when no connected monitor is eligible for the standby test.",
       "localizations" : {
@@ -1137,73 +1279,73 @@
         }
       }
     },
-    "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays." : {
-      "comment" : "Settings caption naming the monitors standby supports and what happens with any other display.",
+    "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays." : {
+      "comment" : "Settings caption under the supported monitors row: the Mac requirement and what happens with any other display.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Standby funktioniert auf Macs mit Apple Silicon mit dem Philips PHL 276E8V und dem Monitor, der sich als „ANMITE“ meldet. Ist ein anderes Display angeschlossen, auch ein eingebautes, nutzt „Displays ausschalten“ für alle Displays den normalen Ruhezustand."
+            "value" : "Erfordert einen Mac mit Apple Silicon. Ist ein anderes Display angeschlossen, auch ein eingebautes, nutzt „Displays ausschalten“ für alle Displays den normalen Ruhezustand."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+            "value" : "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "El modo de espera funciona en Mac con Apple Silicon con el Philips PHL 276E8V y con el monitor que se identifica como «ANMITE». Si hay conectada cualquier otra pantalla, incluida una integrada, Apagar pantallas usa la suspensión normal en todas las pantallas."
+            "value" : "Requiere un Mac con Apple Silicon. Si hay conectada cualquier otra pantalla, incluida una integrada, «Apagar pantallas» usa la suspensión normal en todas las pantallas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le mode veille fonctionne sur les Mac Apple Silicon avec le Philips PHL 276E8V et le moniteur qui s’identifie comme « ANMITE ». Si un autre écran est connecté, y compris un écran intégré, « Éteindre les écrans » utilise la mise en veille normale pour tous les écrans."
+            "value" : "Nécessite un Mac Apple Silicon. Si un autre écran est connecté, y compris un écran intégré, « Éteindre les écrans » utilise la mise en veille normale pour tous les écrans."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Lo standby funziona sui Mac con Apple Silicon con il Philips PHL 276E8V e con il monitor che si identifica come «ANMITE». Se è collegato un altro display, anche integrato, «Spegni i display» usa la normale sospensione per tutti i display."
+            "value" : "Richiede un Mac con Apple Silicon. Se è collegato un altro display, anche integrato, «Spegni i display» usa la normale sospensione per tutti i display."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "スタンバイは、Apple Siliconを搭載したMacで、Philips PHL 276E8Vと「ANMITE」と表示されるモニターで動作します。内蔵ディスプレイを含め、それ以外のディスプレイが接続されている場合、「ディスプレイをオフにする」はすべてのディスプレイで通常のディスプレイスリープを使います。"
+            "value" : "Apple Siliconを搭載したMacが必要です。内蔵ディスプレイを含め、それ以外のディスプレイが接続されている場合、「ディスプレイをオフにする」はすべてのディスプレイで通常のディスプレイスリープを使います。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "대기 모드는 Apple Silicon Mac에서 Philips PHL 276E8V와 ‘ANMITE’로 인식되는 모니터에서 작동합니다. 내장 디스플레이를 포함해 다른 디스플레이가 연결되어 있으면 ‘디스플레이 끄기’는 모든 디스플레이에 일반 디스플레이 잠자기를 사용합니다."
+            "value" : "Apple Silicon Mac이 필요합니다. 내장 디스플레이를 포함해 다른 디스플레이가 연결되어 있으면 ‘디스플레이 끄기’는 모든 디스플레이에 일반 디스플레이 잠자기를 사용합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Stand-by werkt op Macs met Apple Silicon met de Philips PHL 276E8V en de monitor die zich meldt als ‘ANMITE’. Is er een ander beeldscherm aangesloten, ook een ingebouwd scherm, dan gebruikt ‘Beeldschermen uitzetten’ voor alle beeldschermen de normale sluimerstand."
+            "value" : "Vereist een Mac met Apple Silicon. Is er een ander beeldscherm aangesloten, ook een ingebouwd scherm, dan gebruikt ‘Beeldschermen uitzetten’ voor alle beeldschermen de normale sluimerstand."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "O modo de espera funciona em Macs com Apple Silicon com o Philips PHL 276E8V e com o monitor que se identifica como “ANMITE”. Se qualquer outro monitor estiver conectado, inclusive um integrado, Desligar monitores usa o repouso normal em todos os monitores."
+            "value" : "Requer um Mac com Apple Silicon. Se qualquer outro monitor estiver conectado, inclusive um integrado, “Desligar monitores” usa o repouso normal em todos os monitores."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Pripravnost radi na Mac računarima sa Apple Silicon čipom sa monitorima Philips PHL 276E8V i onim koji se prijavljuje kao „ANMITE“. Ako je povezan bilo koji drugi ekran, uključujući ugrađeni, „Isključi ekrane“ koristi uobičajeno uspavljivanje za sve ekrane."
+            "value" : "Zahteva Mac sa Apple Silicon čipom. Ako je povezan bilo koji drugi ekran, uključujući ugrađeni, „Isključi ekrane“ koristi uobičajeno uspavljivanje za sve ekrane."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "待机适用于搭载 Apple 芯片的 Mac，以及 Philips PHL 276E8V 和识别为“ANMITE”的显示器。如果连接了任何其他显示器（包括内置显示器），“关闭显示器”会对所有显示器使用普通的显示器休眠。"
+            "value" : "需要搭载 Apple 芯片的 Mac。如果连接了任何其他显示器（包括内置显示器），“关闭显示器”会对所有显示器使用普通的显示器休眠。"
           }
         }
       }
@@ -1989,6 +2131,77 @@
         }
       }
     },
+    "Supported monitors" : {
+      "comment" : "Label of the row listing the monitors that support standby, in Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unterstützte Monitore"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supported monitors"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitores compatibles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Moniteurs compatibles"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor supportati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "対応モニター"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "지원되는 모니터"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ondersteunde monitoren"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitores compatíveis"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Podržani monitori"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "支持的显示器"
+          }
+        }
+      }
+    },
     "Switch" : {
       "comment" : "Confirmation button: switch a monitor's input source",
       "localizations" : {
@@ -2198,6 +2411,148 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重试"
+          }
+        }
+      }
+    },
+    "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. Press any key or click to wake them." : {
+      "comment" : "Short explanation below the standby toggle in Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„Displays ausschalten“ sperrt den Mac und versetzt Monitore, die den Standby-Test bestanden haben, in den Standby. Zum Aufwecken eine beliebige Taste drücken oder klicken."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby. Press any key or click to wake them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«Apagar pantallas» bloquea el Mac y pone en modo de espera los monitores que han superado la prueba del modo de espera. Pulsa cualquier tecla o haz clic para reactivarlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "« Éteindre les écrans » verrouille le Mac et active le mode veille des moniteurs qui ont réussi le test de veille. Appuyez sur une touche ou cliquez pour les réactiver."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«Spegni i display» blocca il Mac e mette in standby i monitor che hanno superato il test dello standby. Per riattivarli, premi un tasto qualsiasi o fai clic."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「ディスプレイをオフにする」は、Macをロックし、スタンバイテストに合格したモニターをスタンバイ状態にします。いずれかのキーを押すかクリックすると、モニターが復帰します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“디스플레이 끄기”는 Mac을 잠그고 대기 모드 테스트를 통과한 모니터를 대기 모드로 전환합니다. 아무 키나 누르거나 클릭하면 모니터가 깨어납니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‘Beeldschermen uitzetten’ vergrendelt je Mac en zet monitoren die voor de stand-bytest zijn geslaagd in stand-by. Druk op een toets of klik om de monitoren weer te activeren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“Desligar monitores” bloqueia o Mac e coloca os monitores que passaram no teste do modo de espera em modo de espera. Pressione qualquer tecla ou clique para reativá-los."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Opcija „Isključi ekrane“ zaključava Mac i prebacuje monitore koji su prošli test pripravnosti u režim pripravnosti. Pritisni bilo koji taster ili klikni da ih probudiš."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“关闭显示器”会锁定 Mac，让通过待机测试的显示器进入待机。按任意键或点按即可唤醒显示器。"
+          }
+        }
+      }
+    },
+    "Turns monitors off without the “No signal” message." : {
+      "comment" : "Subtitle under the Use monitor standby toggle in Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schaltet Monitore aus, ohne die Meldung „Kein Signal“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turns monitors off without the “No signal” message."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apaga los monitores sin mostrar el mensaje «Sin señal»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Éteint les moniteurs sans afficher le message « Aucun signal »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Spegne i monitor senza il messaggio «Nessun segnale»."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「信号なし」と表示させずにモニターをオフにします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‘신호 없음’ 메시지 없이 모니터를 끕니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zet monitoren uit zonder de melding ‘Geen signaal’."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliga os monitores sem a mensagem “Sem sinal”."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Isključuje monitore bez poruke „Nema signala“."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "关闭显示器时不显示“无信号”提示。"
           }
         }
       }
@@ -5422,6 +5777,77 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "立即唤醒显示器"
+          }
+        }
+      }
+    },
+    "Your Mac stays awake while locked, for up to 8 hours." : {
+      "comment" : "Line in the standby info popover about the 8-hour limit.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Mac bleibt trotz Sperre bis zu 8 Stunden wach."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Mac stays awake while locked, for up to 8 hours."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El Mac permanece activo hasta 8 horas mientras está bloqueado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le Mac reste actif jusqu’à 8 heures pendant qu’il est verrouillé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il Mac rimane attivo fino a 8 ore mentre è bloccato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Macはロック中も最長8時間スリープしません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac은 잠긴 상태에서 최대 8시간 동안 잠자기 상태로 전환되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Je Mac blijft in vergrendelde toestand maximaal 8 uur actief."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Mac fica ativo por até 8 horas enquanto está bloqueado."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac ostaje budan do 8 sati dok je zaključan."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac 锁定后最多可保持 8 小时不进入睡眠。"
           }
         }
       }
@@ -34277,77 +34703,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用显示器待机"
-          }
-        }
-      }
-    },
-    "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby without cutting their signal. Press any key or click to wake them. Your Mac stays awake while locked, for up to 8 hours." : {
-      "comment" : "Explanation below the standby toggle in Settings, including which monitors qualify, how to wake them, and the 8-hour limit.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Displays ausschalten“ sperrt den Mac und versetzt Monitore, die den Standby-Test bestanden haben, in den Standby, ohne das Bildsignal zu unterbrechen. Zum Aufwecken eine beliebige Taste drücken oder klicken. Der Mac bleibt trotz Sperre bis zu 8 Stunden wach."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn Displays Off locks your Mac and puts monitors that passed the standby test in standby without cutting their signal. Press any key or click to wake them. Your Mac stays awake while locked, for up to 8 hours."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Apagar pantallas» bloquea el Mac y pone en modo de espera los monitores que han superado la prueba del modo de espera, sin interrumpir la señal de vídeo. Pulsa cualquier tecla o haz clic para reactivarlos. El Mac permanece activo hasta 8 horas mientras está bloqueado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« Éteindre les écrans » verrouille le Mac et active le mode veille des moniteurs qui ont réussi le test de veille, sans couper le signal vidéo. Appuyez sur une touche ou cliquez pour les réactiver. Le Mac reste actif jusqu’à 8 heures pendant qu’il est verrouillé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Spegni i display» blocca il Mac e mette in standby, senza interrompere il segnale video, i monitor che hanno superato il test dello standby. Per riattivarli, premi un tasto qualsiasi o fai clic. Il Mac rimane attivo fino a 8 ore mentre è bloccato."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「ディスプレイをオフにする」は、Macをロックし、映像信号を維持したまま、スタンバイテストに合格したモニターをスタンバイ状態にします。いずれかのキーを押すかクリックすると、モニターが復帰します。Macはロック中も最長8時間スリープしません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“디스플레이 끄기”는 Mac을 잠그고 대기 모드 테스트를 통과한 모니터를 비디오 신호가 유지된 상태에서 대기 모드로 전환합니다. 아무 키나 누르거나 클릭하면 모니터가 깨어납니다. Mac은 잠긴 상태에서 최대 8시간 동안 잠자기 상태로 전환되지 않습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘Beeldschermen uitzetten’ vergrendelt je Mac en zet monitoren die voor de stand-bytest zijn geslaagd in stand-by zonder het videosignaal te onderbreken. Druk op een toets of klik om de monitoren weer te activeren. Je Mac blijft in vergrendelde toestand maximaal 8 uur actief."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Desligar monitores” bloqueia o Mac e coloca os monitores que passaram no teste do modo de espera em modo de espera sem interromper o sinal de vídeo. Pressione qualquer tecla ou clique para reativá-los. O Mac fica ativo por até 8 horas enquanto está bloqueado."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opcija „Isključi ekrane“ zaključava Mac i prebacuje monitore koji su prošli test pripravnosti u režim pripravnosti bez prekida video-signala. Pritisni bilo koji taster ili klikni da ih probudiš. Mac ostaje budan do 8 sati dok je zaključan."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“关闭显示器”会锁定 Mac，让通过待机测试的显示器在不切断视频信号的情况下进入待机。按任意键或点按即可唤醒显示器。Mac 锁定后最多可保持 8 小时不进入睡眠。"
           }
         }
       }
