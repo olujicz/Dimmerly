@@ -711,6 +711,77 @@
         }
       }
     },
+    "Keeps monitors’ signal on while displays are off." : {
+      "comment" : "Subtitle under the Use monitor standby toggle in Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Bildsignal der Monitore bleibt erhalten, während die Displays aus sind."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps monitors’ signal on while displays are off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mantiene la señal de los monitores mientras las pantallas están apagadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conserve le signal des moniteurs pendant que les écrans sont éteints."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mantiene il segnale dei monitor mentre i display sono spenti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ディスプレイがオフの間も、モニターの映像信号を維持します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "디스플레이가 꺼져 있는 동안에도 모니터의 신호를 유지합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Houdt het signaal van de monitoren aan terwijl de beeldschermen uit zijn."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mantém o sinal de vídeo ativo enquanto os monitores estão desligados."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zadržava signal monitora dok su ekrani isključeni."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在显示器关闭期间保持其视频信号。"
+          }
+        }
+      }
+    },
     "Local Control" : {
       "comment" : "Settings > General: section header for the feature that lets other apps on this Mac control brightness",
       "localizations" : {
@@ -995,6 +1066,77 @@
         }
       }
     },
+    "Monitors reporting as “ANMITE”" : {
+      "comment" : "Value in the supported monitors row: monitors that identify themselves as ANMITE. Keep ANMITE as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitore, die sich als „ANMITE“ melden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitors reporting as “ANMITE”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitores que se identifican como «ANMITE»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Moniteurs qui s’identifient comme « ANMITE »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor che si identificano come «ANMITE»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「ANMITE」と表示されるモニター"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "‘ANMITE’로 인식되는 모니터"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitoren die zich melden als ‘ANMITE’"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitores que se identificam como “ANMITE”"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitori koji se prijavljuju kao „ANMITE“"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "识别为“ANMITE”的显示器"
+          }
+        }
+      }
+    },
     "No connected monitor can use standby yet." : {
       "comment" : "Caption shown when no connected monitor is eligible for the standby test.",
       "localizations" : {
@@ -1137,73 +1279,73 @@
         }
       }
     },
-    "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays." : {
-      "comment" : "Settings caption naming the monitors standby supports and what happens with any other display.",
+    "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays." : {
+      "comment" : "Settings caption under the supported monitors row: the Mac requirement and what happens with any other display.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Standby funktioniert auf Macs mit Apple Silicon mit dem Philips PHL 276E8V und dem Monitor, der sich als „ANMITE“ meldet. Ist ein anderes Display angeschlossen, auch ein eingebautes, nutzt „Displays ausschalten“ für alle Displays den normalen Ruhezustand."
+            "value" : "Erfordert einen Mac mit Apple Silicon. Ist ein anderes Display angeschlossen, auch ein eingebautes, nutzt „Displays ausschalten“ für alle Displays den normalen Ruhezustand."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+            "value" : "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "El modo de espera funciona en Mac con Apple Silicon con el Philips PHL 276E8V y con el monitor que se identifica como «ANMITE». Si hay conectada cualquier otra pantalla, incluida una integrada, Apagar pantallas usa la suspensión normal en todas las pantallas."
+            "value" : "Requiere un Mac con Apple Silicon. Si hay conectada cualquier otra pantalla, incluida una integrada, «Apagar pantallas» usa la suspensión normal en todas las pantallas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le mode veille fonctionne sur les Mac Apple Silicon avec le Philips PHL 276E8V et le moniteur qui s’identifie comme « ANMITE ». Si un autre écran est connecté, y compris un écran intégré, « Éteindre les écrans » utilise la mise en veille normale pour tous les écrans."
+            "value" : "Nécessite un Mac Apple Silicon. Si un autre écran est connecté, y compris un écran intégré, « Éteindre les écrans » utilise la mise en veille normale pour tous les écrans."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Lo standby funziona sui Mac con Apple Silicon con il Philips PHL 276E8V e con il monitor che si identifica come «ANMITE». Se è collegato un altro display, anche integrato, «Spegni i display» usa la normale sospensione per tutti i display."
+            "value" : "Richiede un Mac con Apple Silicon. Se è collegato un altro display, anche integrato, «Spegni i display» usa la normale sospensione per tutti i display."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "スタンバイは、Apple Siliconを搭載したMacで、Philips PHL 276E8Vと「ANMITE」と表示されるモニターで動作します。内蔵ディスプレイを含め、それ以外のディスプレイが接続されている場合、「ディスプレイをオフにする」はすべてのディスプレイで通常のディスプレイスリープを使います。"
+            "value" : "Apple Siliconを搭載したMacが必要です。内蔵ディスプレイを含め、それ以外のディスプレイが接続されている場合、「ディスプレイをオフにする」はすべてのディスプレイで通常のディスプレイスリープを使います。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "대기 모드는 Apple Silicon Mac에서 Philips PHL 276E8V와 ‘ANMITE’로 인식되는 모니터에서 작동합니다. 내장 디스플레이를 포함해 다른 디스플레이가 연결되어 있으면 ‘디스플레이 끄기’는 모든 디스플레이에 일반 디스플레이 잠자기를 사용합니다."
+            "value" : "Apple Silicon Mac이 필요합니다. 내장 디스플레이를 포함해 다른 디스플레이가 연결되어 있으면 ‘디스플레이 끄기’는 모든 디스플레이에 일반 디스플레이 잠자기를 사용합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Stand-by werkt op Macs met Apple Silicon met de Philips PHL 276E8V en de monitor die zich meldt als ‘ANMITE’. Is er een ander beeldscherm aangesloten, ook een ingebouwd scherm, dan gebruikt ‘Beeldschermen uitzetten’ voor alle beeldschermen de normale sluimerstand."
+            "value" : "Vereist een Mac met Apple Silicon. Is er een ander beeldscherm aangesloten, ook een ingebouwd scherm, dan gebruikt ‘Beeldschermen uitzetten’ voor alle beeldschermen de normale sluimerstand."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "O modo de espera funciona em Macs com Apple Silicon com o Philips PHL 276E8V e com o monitor que se identifica como “ANMITE”. Se qualquer outro monitor estiver conectado, inclusive um integrado, Desligar monitores usa o repouso normal em todos os monitores."
+            "value" : "Requer um Mac com Apple Silicon. Se qualquer outro monitor estiver conectado, inclusive um integrado, “Desligar monitores” usa o repouso normal em todos os monitores."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Pripravnost radi na Mac računarima sa Apple Silicon čipom sa monitorima Philips PHL 276E8V i onim koji se prijavljuje kao „ANMITE“. Ako je povezan bilo koji drugi ekran, uključujući ugrađeni, „Isključi ekrane“ koristi uobičajeno uspavljivanje za sve ekrane."
+            "value" : "Zahteva Mac sa Apple Silicon čipom. Ako je povezan bilo koji drugi ekran, uključujući ugrađeni, „Isključi ekrane“ koristi uobičajeno uspavljivanje za sve ekrane."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "待机适用于搭载 Apple 芯片的 Mac，以及 Philips PHL 276E8V 和识别为“ANMITE”的显示器。如果连接了任何其他显示器（包括内置显示器），“关闭显示器”会对所有显示器使用普通的显示器休眠。"
+            "value" : "需要搭载 Apple 芯片的 Mac。如果连接了任何其他显示器（包括内置显示器），“关闭显示器”会对所有显示器使用普通的显示器休眠。"
           }
         }
       }
@@ -1985,6 +2127,77 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "当显示器待机已开启且每台已连接的显示器都通过待机测试后可用。在此之前，按设定的时间执行。"
+          }
+        }
+      }
+    },
+    "Supported monitors" : {
+      "comment" : "Label of the row listing the monitors that support standby, in Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unterstützte Monitore"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supported monitors"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitores compatibles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Moniteurs compatibles"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitor supportati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "対応モニター"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "지원되는 모니터"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ondersteunde monitoren"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monitores compatíveis"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Podržani monitori"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "支持的显示器"
           }
         }
       }

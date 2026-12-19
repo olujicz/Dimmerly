@@ -161,32 +161,26 @@
           "DDC/CI controls the monitor's hardware directly over the display cable. Not all monitors support DDC — built-in HDMI on Apple Silicon Macs, DisplayLink adapters, and most TVs do not work. Unsupported displays use software brightness automatically.",
           "Open the Dimmerly GitHub repository",
           "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS.",
-          "This display does not support DDC/CI hardware control. Common reasons: built-in HDMI on M1/M2 Macs, DisplayLink adapters, or the monitor has DDC/CI disabled in its OSD settings. Software brightness control (gamma) is still available.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "This display does not support DDC/CI hardware control. Common reasons: built-in HDMI on M1/M2 Macs, DisplayLink adapters, or the monitor has DDC/CI disabled in its OSD settings. Software brightness control (gamma) is still available."
         ],
         "es": [
-          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS."
         ],
         "fr": [
           "Controls the monitor's backlight directly via DDC/CI. Falls back to software brightness if DDC is not available.",
           "Could not read the display setting via DDC/CI. The monitor may be busy or the I2C bus encountered an error. Try again in a moment.",
           "Could not write the display setting via DDC/CI. The monitor may not support this control or the I2C bus encountered an error. Try again in a moment.",
           "Hardware control via DDC/CI",
-          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS."
         ],
         "it": [
-          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS."
         ],
         "ja": [
-          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS."
         ],
         "ko": [
-          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS."
         ],
         "nl": [
           "Control monitor brightness, volume, and input via DDC/CI protocol",
@@ -198,27 +192,23 @@
           "Open the Dimmerly GitHub repository",
           "The display wrangler service could not be found. This may indicate a system configuration issue.",
           "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS.",
-          "This display does not support DDC/CI hardware control. Common reasons: built-in HDMI on M1/M2 Macs, DisplayLink adapters, or the monitor has DDC/CI disabled in its OSD settings. Software brightness control (gamma) is still available.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "This display does not support DDC/CI hardware control. Common reasons: built-in HDMI on M1/M2 Macs, DisplayLink adapters, or the monitor has DDC/CI disabled in its OSD settings. Software brightness control (gamma) is still available."
         ],
         "pt-br": [
           "Controls the monitor's backlight directly via DDC/CI. Falls back to software brightness if DDC is not available.",
           "Could not read the display setting via DDC/CI. The monitor may be busy or the I2C bus encountered an error. Try again in a moment.",
           "Could not write the display setting via DDC/CI. The monitor may not support this control or the I2C bus encountered an error. Try again in a moment.",
           "Hardware control via DDC/CI",
-          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS."
         ],
         "ru": [
           "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS."
         ],
         "sr": [
-          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS."
         ],
         "zh-hans": [
-          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
+          "The pmset utility was not found at /usr/bin/pmset. This is unexpected — pmset is included with macOS."
         ]
       },
       "source-identical": {
@@ -492,7 +482,6 @@
           "Couldn’t Lock Your Mac",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record.",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
           "If your monitors show “No signal” after Turn Displays Off, choose Test Standby… for each one. All connected monitors must pass.",
           "A monitor hasn’t confirmed that it woke from standby. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now.",
           "Monitor standby is unavailable because Dimmerly’s helper can’t start. Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly.",
@@ -505,7 +494,11 @@
           "When every connected monitor has passed Test Standby, this also locks your Mac and uses standby, like Turn Displays Off. Otherwise it uses normal display sleep.",
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
-          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)"
+          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
+          "Keeps monitors’ signal on while displays are off.",
+          "Supported monitors",
+          "Monitors reporting as “ANMITE”",
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
         ],
         "es": [
           "Click to wake",
@@ -581,7 +574,6 @@
           "Couldn’t Lock Your Mac",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record.",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
           "If your monitors show “No signal” after Turn Displays Off, choose Test Standby… for each one. All connected monitors must pass.",
           "A monitor hasn’t confirmed that it woke from standby. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now.",
           "Monitor standby is unavailable because Dimmerly’s helper can’t start. Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly.",
@@ -595,7 +587,11 @@
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'many'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
-          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)"
+          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
+          "Keeps monitors’ signal on while displays are off.",
+          "Supported monitors",
+          "Monitors reporting as “ANMITE”",
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
         ],
         "fr": [
           "\"%@\" will be permanently deleted.",
@@ -705,7 +701,6 @@
           "Couldn’t Lock Your Mac",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record.",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
           "If your monitors show “No signal” after Turn Displays Off, choose Test Standby… for each one. All connected monitors must pass.",
           "A monitor hasn’t confirmed that it woke from standby. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now.",
           "Monitor standby is unavailable because Dimmerly’s helper can’t start. Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly.",
@@ -719,7 +714,11 @@
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'many'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
-          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)"
+          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
+          "Keeps monitors’ signal on while displays are off.",
+          "Supported monitors",
+          "Monitors reporting as “ANMITE”",
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
         ],
         "it": [
           "Click to wake",
@@ -795,7 +794,6 @@
           "Couldn’t Lock Your Mac",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record.",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
           "If your monitors show “No signal” after Turn Displays Off, choose Test Standby… for each one. All connected monitors must pass.",
           "A monitor hasn’t confirmed that it woke from standby. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now.",
           "Monitor standby is unavailable because Dimmerly’s helper can’t start. Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly.",
@@ -809,7 +807,11 @@
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'many'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
-          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)"
+          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
+          "Keeps monitors’ signal on while displays are off.",
+          "Supported monitors",
+          "Monitors reporting as “ANMITE”",
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
         ],
         "ja": [
           "%@ brightness",
@@ -952,7 +954,6 @@
           "Couldn’t Lock Your Mac",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record.",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
           "If your monitors show “No signal” after Turn Displays Off, choose Test Standby… for each one. All connected monitors must pass.",
           "A monitor hasn’t confirmed that it woke from standby. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now.",
           "Monitor standby is unavailable because Dimmerly’s helper can’t start. Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly.",
@@ -964,7 +965,11 @@
           "Automatically turn off displays after a period of inactivity",
           "When every connected monitor has passed Test Standby, this also locks your Mac and uses standby, like Turn Displays Off. Otherwise it uses normal display sleep.",
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
-          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)"
+          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
+          "Keeps monitors’ signal on while displays are off.",
+          "Supported monitors",
+          "Monitors reporting as “ANMITE”",
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
         ],
         "ko": [
           "%@ is a standard system shortcut. Try a different combination.",
@@ -1041,7 +1046,6 @@
           "Couldn’t Lock Your Mac",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record.",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
           "If your monitors show “No signal” after Turn Displays Off, choose Test Standby… for each one. All connected monitors must pass.",
           "A monitor hasn’t confirmed that it woke from standby. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now.",
           "Monitor standby is unavailable because Dimmerly’s helper can’t start. Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly.",
@@ -1053,7 +1057,11 @@
           "Automatically turn off displays after a period of inactivity",
           "When every connected monitor has passed Test Standby, this also locks your Mac and uses standby, like Turn Displays Off. Otherwise it uses normal display sleep.",
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
-          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)"
+          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
+          "Keeps monitors’ signal on while displays are off.",
+          "Supported monitors",
+          "Monitors reporting as “ANMITE”",
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
         ],
         "nl": [
           "Apply",
@@ -1131,7 +1139,6 @@
           "Couldn’t Lock Your Mac",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record.",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
           "If your monitors show “No signal” after Turn Displays Off, choose Test Standby… for each one. All connected monitors must pass.",
           "A monitor hasn’t confirmed that it woke from standby. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now.",
           "Monitor standby is unavailable because Dimmerly’s helper can’t start. Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly.",
@@ -1144,7 +1151,11 @@
           "When every connected monitor has passed Test Standby, this also locks your Mac and uses standby, like Turn Displays Off. Otherwise it uses normal display sleep.",
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
-          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)"
+          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
+          "Keeps monitors’ signal on while displays are off.",
+          "Supported monitors",
+          "Monitors reporting as “ANMITE”",
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
         ],
         "pt-br": [
           "Click to wake",
@@ -1220,7 +1231,6 @@
           "Couldn’t Lock Your Mac",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record.",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
           "If your monitors show “No signal” after Turn Displays Off, choose Test Standby… for each one. All connected monitors must pass.",
           "A monitor hasn’t confirmed that it woke from standby. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now.",
           "Monitor standby is unavailable because Dimmerly’s helper can’t start. Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly.",
@@ -1234,7 +1244,11 @@
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'many'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
-          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)"
+          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
+          "Keeps monitors’ signal on while displays are off.",
+          "Supported monitors",
+          "Monitors reporting as “ANMITE”",
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
         ],
         "ru": [
           "Click to wake",
@@ -1318,7 +1332,6 @@
           "Couldn’t Lock Your Mac",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record.",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
           "If your monitors show “No signal” after Turn Displays Off, choose Test Standby… for each one. All connected monitors must pass.",
           "A monitor hasn’t confirmed that it woke from standby. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now.",
           "Monitor standby is unavailable because Dimmerly’s helper can’t start. Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly.",
@@ -1332,7 +1345,11 @@
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'few'),)",
           "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'one'),)",
-          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)"
+          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
+          "Keeps monitors’ signal on while displays are off.",
+          "Supported monitors",
+          "Monitors reporting as “ANMITE”",
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
         ],
         "zh-hans": [
           "Click to wake",
@@ -1410,7 +1427,6 @@
           "Couldn’t Lock Your Mac",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record.",
           "Monitor standby is paused because Dimmerly couldn’t read or save its recovery record. Turn Displays Off uses normal display sleep.",
-          "Standby works on Apple Silicon Macs with the Philips PHL 276E8V and the monitor that reports itself as “ANMITE”. If any other display is connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays.",
           "If your monitors show “No signal” after Turn Displays Off, choose Test Standby… for each one. All connected monitors must pass.",
           "A monitor hasn’t confirmed that it woke from standby. If the picture is back, choose Stop Waiting. If not, choose Wake Monitors Now.",
           "Monitor standby is unavailable because Dimmerly’s helper can’t start. Turn Displays Off uses normal display sleep. Try reinstalling Dimmerly.",
@@ -1422,7 +1438,11 @@
           "Automatically turn off displays after a period of inactivity",
           "When every connected monitor has passed Test Standby, this also locks your Mac and uses standby, like Turn Displays Off. Otherwise it uses normal display sleep.",
           "Instead of waiting a set time, starts monitor standby a few seconds before macOS would turn the displays off. Only monitors that passed Test Standby are used. Otherwise macOS keeps its own timeout.",
-          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)"
+          "Displays will turn off automatically after %d minutes of inactivity. (('plural', 'other'),)",
+          "Keeps monitors’ signal on while displays are off.",
+          "Supported monitors",
+          "Monitors reporting as “ANMITE”",
+          "Requires an Apple Silicon Mac. With any other display connected, including a built-in one, Turn Displays Off uses normal display sleep for all displays."
         ]
       }
     },
