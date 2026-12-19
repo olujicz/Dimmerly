@@ -121,7 +121,8 @@ jobs:
           release_page='https://github.com/olujicz/Dimmerly/releases/latest'
           tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
           dmg_name="Dimmerly-${tag#v}.dmg"
-          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qxF "$dmg_name"; then
+          assets="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')" || assets=""
+          if ! grep -qxF "$dmg_name" <<<"$assets"; then
             echo "::warning::$tag has no $dmg_name asset; download buttons keep the release page"
             exit 0
           fi
