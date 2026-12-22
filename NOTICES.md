@@ -36,7 +36,7 @@ SOFTWARE.
 Included only in the direct-download build (DMG and Homebrew). The App Store edition does not contain it.
 
 - **Repository:** https://github.com/sparkle-project/Sparkle
-- **Version:** 2.10.1
+- **Version:** 2.11.0
 - **License:** MIT, with the notices of the code it bundles
 
 ```
