@@ -47,9 +47,9 @@ final class DimmerlyAppTests: XCTestCase {
         let pinURL = repositoryURL.appendingPathComponent("packaging/sparkle/sparkle-version.env")
         let pin = try String(contentsOf: pinURL, encoding: .utf8)
 
-        XCTAssertTrue(pin.contains("SPARKLE_VERSION=2.10.1\n"))
+        XCTAssertTrue(pin.contains("SPARKLE_VERSION=2.11.0\n"))
         XCTAssertTrue(pin.contains(
-            "SPARKLE_SHA256=1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27\n"
+            "SPARKLE_SHA256=34940e60a4f8a0b1c3bcbb8a6ecc15a0708b55d0b667e9a3bfc732df354bb89e\n"
         ))
     }
 
