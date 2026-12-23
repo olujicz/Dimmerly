@@ -102,14 +102,14 @@ jobs:
   workflow-lint:
     needs: changes
     if: needs.changes.outputs.full_ci == 'true'
-    runs-on: xcode-27
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
       - name: Install actionlint
-        run: brew install actionlint
+        run: bash .github/scripts/install-actionlint.sh
 
       - name: Lint Workflows
         run: actionlint
@@ -117,7 +117,7 @@ jobs:
   format:
     needs: changes
     if: needs.changes.outputs.full_ci == 'true'
-    runs-on: xcode-27
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout
