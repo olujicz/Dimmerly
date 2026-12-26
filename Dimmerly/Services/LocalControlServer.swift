@@ -700,6 +700,10 @@
             maximumPerProgram: LocalControlServer.maximumConnectionsPerProgram
         )
         @ObservationIgnored private var listener: NWListener?
+        /// The listener `stop()` cancelled, until it says it is gone. Its port is still taken
+        /// until then, so a new listener waits for that.
+        @ObservationIgnored private var closingListener: NWListener?
+        @ObservationIgnored private var startsOnceClosed = false
         @ObservationIgnored private(set) var isShutDown = false
         /// Every connection that holds a slot. A connection leaves this table exactly once, which
         /// is also what releases its slot, and `stop()` empties it.
@@ -764,6 +768,11 @@
 
         func start() {
             guard listener == nil, !isShutDown else { return }
+            guard closingListener == nil else {
+                startsOnceClosed = true
+                state = .starting
+                return
+            }
             let parameters = NWParameters.tcp
             parameters.acceptLocalOnly = true
             parameters.allowLocalEndpointReuse = true
@@ -798,7 +807,11 @@
         /// Stops listening, closes every open connection and drops a request for approval with its
         /// prompt, so nothing accepted before this call can still be answered. Approved apps stay.
         func stop() {
-            listener?.cancel()
+            startsOnceClosed = false
+            if let listener {
+                closingListener = listener
+                listener.cancel()
+            }
             listener = nil
             admission.retire()
             closeConnections()
@@ -851,6 +864,13 @@
         }
 
         private func listenerChanged(_ newState: NWListener.State, _ source: NWListener) {
+            if source === closingListener, case .cancelled = newState {
+                closingListener = nil
+                if startsOnceClosed {
+                    startsOnceClosed = false
+                    start()
+                }
+            }
             guard source === listener else { return }
             switch newState {
             case .ready:
@@ -865,6 +885,7 @@
             case let .failed(error):
                 Self.logger.error("Local Control stopped: \(error.localizedDescription, privacy: .public)")
                 stop()
+                closingListener = nil // It never served, so a later start need not wait for it.
                 state = .failed(Self.failure(for: error))
             default:
                 break

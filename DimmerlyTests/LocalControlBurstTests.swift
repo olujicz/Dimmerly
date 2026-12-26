@@ -2,8 +2,8 @@
 //  LocalControlBurstTests.swift
 //  DimmerlyTests
 //
-//  Local Control under load: who gets room when connections arrive in bursts, and the key that
-//  can be collected again after a lost answer, through a real listener.
+//  Local Control under load: who gets room when connections arrive in bursts, the key that
+//  can be collected again after a lost answer, and a quick off and on, through a real listener.
 //
 
 #if !APPSTORE
@@ -122,6 +122,49 @@
 
         private func httpStatus(of request: URLRequest) async throws -> Int {
             try await Self.fetch(request)
+        }
+
+        // MARK: Off and straight back on
+
+        /// Cancelling a listener takes a moment to free its port, so a start that follows at once
+        /// must wait for that instead of finding the port taken.
+        func testRestartsOnItsPortRightAfterStopping() async throws {
+            let probe = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: 0)
+            let port = try await listeningPort(of: probe)
+            probe.stop()
+            let server = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: port)
+            defer { server.stop() }
+            _ = try await listeningPort(of: server)
+
+            for round in 1 ... 60 {
+                // An open connection is what makes the old listener slow enough to be caught.
+                let client = try await connect(to: port)
+                defer { client.cancel() }
+                try await waitUntil("the connection to take a slot") { server.slotCountsForTesting != (0, 0) }
+                server.stop()
+                server.start()
+                try await waitUntil("round \(round) to settle") { server.state != .starting }
+                guard server.state == .listening(port: port) else {
+                    return XCTFail("Round \(round) ended \(server.state)")
+                }
+            }
+        }
+
+        func testAStopOrQuitWhileARestartWaitsKeepsTheServerOff() async throws {
+            for quits in [false, true] {
+                let server = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: 0)
+                _ = try await listeningPort(of: server)
+                server.stop()
+                server.start()
+                if quits {
+                    server.shutDown()
+                } else {
+                    server.stop()
+                }
+                try await Task.sleep(for: .milliseconds(200))
+                XCTAssertEqual(server.state, .stopped)
+                XCTAssertNil(server.listenerForTesting)
+            }
         }
 
         func testAdmissionKeepsTheKindsOfRoomApart() {
