@@ -126,12 +126,28 @@
 
         // MARK: Off and straight back on
 
+        /// A port that was free a moment ago. A closed socket gives it up at once, unlike a listener.
+        private func freePort() throws -> UInt16 {
+            let probe = socket(AF_INET, SOCK_STREAM, 0)
+            defer { close(probe) }
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_addr.s_addr = inet_addr("127.0.0.1")
+            var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+            let bound = withUnsafeMutablePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    Darwin.bind(probe, $0, length) == 0 && getsockname(probe, $0, &length) == 0
+                }
+            }
+            guard bound else { throw POSIXError(.EADDRNOTAVAIL) }
+            return UInt16(bigEndian: address.sin_port)
+        }
+
         /// Cancelling a listener takes a moment to free its port, so a start that follows at once
         /// must wait for that instead of finding the port taken.
         func testRestartsOnItsPortRightAfterStopping() async throws {
-            let probe = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: 0)
-            let port = try await listeningPort(of: probe)
-            probe.stop()
+            let port = try freePort()
             let server = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: port)
             defer { server.stop() }
             _ = try await listeningPort(of: server)
