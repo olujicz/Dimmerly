@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+- In the direct download, switching Local Control off and straight back on could leave it off, with Settings reporting that another app was using its port.
+
 ## [1.6.0] - 2026-12-16
 
 ### Added

@@ -2,8 +2,8 @@
 //  LocalControlBurstTests.swift
 //  DimmerlyTests
 //
-//  Local Control under load: who gets room when connections arrive in bursts, and the key that
-//  can be collected again after a lost answer, through a real listener.
+//  Local Control under load: who gets room when connections arrive in bursts, the key that
+//  can be collected again after a lost answer, and a quick off and on, through a real listener.
 //
 
 #if !APPSTORE
@@ -122,6 +122,65 @@
 
         private func httpStatus(of request: URLRequest) async throws -> Int {
             try await Self.fetch(request)
+        }
+
+        // MARK: Off and straight back on
+
+        /// A port that was free a moment ago. A closed socket gives it up at once, unlike a listener.
+        private func freePort() throws -> UInt16 {
+            let probe = socket(AF_INET, SOCK_STREAM, 0)
+            defer { close(probe) }
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_addr.s_addr = inet_addr("127.0.0.1")
+            var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+            let bound = withUnsafeMutablePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    Darwin.bind(probe, $0, length) == 0 && getsockname(probe, $0, &length) == 0
+                }
+            }
+            guard bound else { throw POSIXError(.EADDRNOTAVAIL) }
+            return UInt16(bigEndian: address.sin_port)
+        }
+
+        /// Cancelling a listener takes a moment to free its port, so a start that follows at once
+        /// must wait for that instead of finding the port taken.
+        func testRestartsOnItsPortRightAfterStopping() async throws {
+            let port = try freePort()
+            let server = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: port)
+            defer { server.stop() }
+            _ = try await listeningPort(of: server)
+
+            for round in 1 ... 60 {
+                // An open connection is what makes the old listener slow enough to be caught.
+                let client = try await connect(to: port)
+                defer { client.cancel() }
+                try await waitUntil("the connection to take a slot") { server.slotCountsForTesting != (0, 0) }
+                server.stop()
+                server.start()
+                try await waitUntil("round \(round) to settle") { server.state != .starting }
+                guard server.state == .listening(port: port) else {
+                    return XCTFail("Round \(round) ended \(server.state)")
+                }
+            }
+        }
+
+        func testAStopOrQuitWhileARestartWaitsKeepsTheServerOff() async throws {
+            for quits in [false, true] {
+                let server = LocalControlServer(access: fixture.access, displays: FakeDisplays(), port: 0)
+                _ = try await listeningPort(of: server)
+                server.stop()
+                server.start()
+                if quits {
+                    server.shutDown()
+                } else {
+                    server.stop()
+                }
+                try await Task.sleep(for: .milliseconds(200))
+                XCTAssertEqual(server.state, .stopped)
+                XCTAssertNil(server.listenerForTesting)
+            }
         }
 
         func testAdmissionKeepsTheKindsOfRoomApart() {
