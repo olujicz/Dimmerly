@@ -8,6 +8,7 @@ Semantic Versioning.
 ## [Unreleased]
 
 ### Fixed
+- Dimmerly no longer opens a blanking error alert behind the lock screen, where it could not be closed.
 - In the direct download, switching Local Control off and straight back on could leave it off, with Settings reporting that another app was using its port.
 
 ## [1.6.0] - 2026-12-16

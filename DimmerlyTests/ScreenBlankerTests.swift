@@ -1053,6 +1053,7 @@ struct ScreenBlankerHarness {
         let clock = FakeBlankingClock(now: 100)
         let displays = FakeActiveDisplayProvider(activeDisplayIDs: [7, 9])
         let failures = FailureRecorder()
+        let session = FakeSessionLock()
         let notificationCenter = NotificationCenter()
         let sut = ScreenBlanker(
             inputMonitor: input,
@@ -1062,7 +1063,8 @@ struct ScreenBlankerHarness {
             clock: clock,
             displays: displays,
             notificationCenter: notificationCenter,
-            failurePresenter: { error in failures.errors.append(error) }
+            failurePresenter: { error in failures.errors.append(error) },
+            isSessionLocked: { session.isLocked }
         )
         return ScreenBlankerHarness(
             sut: sut,
@@ -1073,6 +1075,7 @@ struct ScreenBlankerHarness {
             clock: clock,
             displays: displays,
             failures: failures,
+            session: session,
             notificationCenter: notificationCenter
         )
     }
@@ -1085,6 +1088,7 @@ struct ScreenBlankerHarness {
     let clock: FakeBlankingClock
     let displays: FakeActiveDisplayProvider
     let failures: FailureRecorder
+    let session: FakeSessionLock
     let notificationCenter: NotificationCenter
 
     /// Delivers AppKit's screen-parameters notification the way it arrives in the app, then lets
@@ -1120,6 +1124,11 @@ struct ScreenBlankerHarness {
 @MainActor
 final class FailureRecorder {
     var errors: [BlankingInputMonitorError] = []
+}
+
+@MainActor
+final class FakeSessionLock {
+    var isLocked = false
 }
 
 @MainActor
