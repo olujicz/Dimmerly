@@ -7,6 +7,9 @@
 
 import AppKit
 import Observation
+import OSLog
+
+private let screenBlankerLogger = Logger(subsystem: "rs.in.olujic.dimmerly", category: "ScreenBlanker")
 
 @MainActor
 @Observable
@@ -61,6 +64,7 @@ final class ScreenBlanker {
     private let clock: BlankingClock
     private let displays: ActiveDisplayProviding
     private let failurePresenter: @MainActor (BlankingInputMonitorError) -> Void
+    private let isSessionLocked: @MainActor () -> Bool
     private let gracePeriod: TimeInterval
     private let captureVerificationDelay: Duration
 
@@ -142,6 +146,10 @@ final class ScreenBlanker {
             if response == .alertFirstButtonReturn, let settingsURL = error.settingsURL {
                 NSWorkspace.shared.open(settingsURL)
             }
+        },
+        isSessionLocked: @escaping @MainActor () -> Bool = {
+            let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+            return session?["CGSSessionScreenIsLocked"] as? Bool == true
         }
     ) {
         self.inputMonitor = inputMonitor
@@ -153,6 +161,7 @@ final class ScreenBlanker {
         self.gracePeriod = gracePeriod
         self.captureVerificationDelay = captureVerificationDelay
         self.failurePresenter = failurePresenter
+        self.isSessionLocked = isSessionLocked
         windows.onOverlayMouseDown = { [weak self] displayID in
             self?.overlayWasPressed(displayID)
         }
@@ -511,6 +520,16 @@ final class ScreenBlanker {
         } else if isPerDisplayFullBlanked {
             forceUnblankAllDisplays()
         }
+        reportFailure(error)
+    }
+
+    /// Explains an input monitor failure in an alert, or only logs it behind the lock screen,
+    /// where nobody could close the alert.
+    private func reportFailure(_ error: BlankingInputMonitorError) {
+        guard !isSessionLocked() else {
+            screenBlankerLogger.error("Blanking ended while locked: \(error.localizedDescription, privacy: .public)")
+            return
+        }
         failurePresenter(error)
     }
 
@@ -632,7 +651,7 @@ final class ScreenBlanker {
             try startDismissMonitoring(action: { [weak self] in self?.unblankAllDisplays() })
         } catch {
             forceUnblankAllDisplays()
-            failurePresenter(error as? BlankingInputMonitorError ?? .unavailable)
+            reportFailure(error as? BlankingInputMonitorError ?? .unavailable)
             return
         }
 

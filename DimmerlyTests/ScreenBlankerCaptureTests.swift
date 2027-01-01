@@ -22,6 +22,30 @@ final class ScreenBlankerCaptureTests: XCTestCase {
         }
     }
 
+    func testMonitorFailureWhileLockedRecoversWithoutAnAlert() throws {
+        let harness = makeHarness()
+        harness.sut.blank()
+        harness.session.isLocked = true
+
+        try harness.input.sendFailure(.invalidated)
+
+        XCTAssertFalse(harness.sut.isBlanking)
+        XCTAssertEqual(harness.gamma.restoredDisplayIDs, [7, 9])
+        XCTAssertTrue(harness.failures.errors.isEmpty)
+    }
+
+    func testPerDisplayRecoveryThatCannotStartWhileLockedShowsNoAlert() {
+        let harness = makeHarness()
+        harness.input.startError = .unavailable
+        harness.session.isLocked = true
+
+        harness.sut.blankDisplay(7)
+        harness.sut.blankDisplay(9)
+
+        XCTAssertTrue(harness.sut.blankedDisplayIDs.isEmpty)
+        XCTAssertTrue(harness.failures.errors.isEmpty)
+    }
+
     func testGlobalBlankEndsWhenActivationNeverEstablishesCapture() async {
         let harness = makeHarness()
         harness.input.requiresActiveApp = true
